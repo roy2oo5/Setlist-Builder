@@ -2,7 +2,10 @@ package httpapi
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"setlist-builder/backend/internal/config"
 	"setlist-builder/backend/internal/database"
@@ -24,7 +27,7 @@ func NewRouter(db *database.MongoDB, cfg config.Config) http.Handler {
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		if origin == "http://localhost:5173" || origin == "http://127.0.0.1:5173" {
+		if isAllowedOrigin(origin, r.Host) {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
 		}
@@ -36,6 +39,30 @@ func corsMiddleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func isAllowedOrigin(origin, requestHost string) bool {
+	if origin == "" {
+		return false
+	}
+
+	parsedOrigin, err := url.Parse(origin)
+	if err != nil || parsedOrigin.Scheme != "http" || parsedOrigin.Hostname() == "" ||
+		parsedOrigin.User != nil || parsedOrigin.Path != "" || parsedOrigin.RawQuery != "" ||
+		parsedOrigin.Fragment != "" {
+		return false
+	}
+
+	requestHostname, _, err := net.SplitHostPort(requestHost)
+	if err != nil {
+		requestHostname = strings.Trim(requestHost, "[]")
+	}
+
+	originHostname := parsedOrigin.Hostname()
+	if originHostname == "localhost" || originHostname == "127.0.0.1" {
+		return parsedOrigin.Port() == "5173"
+	}
+	return strings.EqualFold(originHostname, requestHostname)
 }
 
 func healthHandler(db *database.MongoDB) http.HandlerFunc {
