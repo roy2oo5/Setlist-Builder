@@ -1,6 +1,6 @@
 /* Notices: the non-blocking replacement for window.alert. They float above
    the page, so they get the one floating shadow the system allows. */
-@layer reset, console, console-overrides, components;
+@layer reset, console, components;
 
 @layer components {
 .notice-host {

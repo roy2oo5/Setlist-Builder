@@ -3,7 +3,7 @@
    console's own rules live in styles.css and load with the admin screens. */
 /* Cascade order for every stylesheet: later layers win. Each file repeats
    this line so the order holds whichever file the browser sees first. */
-@layer reset, console, console-overrides, components;
+@layer reset, console, components;
 
 @layer reset {
 :root {
