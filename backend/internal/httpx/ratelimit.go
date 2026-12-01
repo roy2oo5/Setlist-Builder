@@ -61,11 +61,11 @@ func (l *IPRateLimiter) Allow(clientIP string) (bool, time.Duration) {
 		if len(l.visitors) >= l.maxClients {
 			l.sweepLocked(now, true)
 		}
-		if len(l.visitors) >= l.maxClients {
-			// The table is full (likely an attacker cycling addresses).
-			// Tracked clients keep their limits, so nobody can reset their
-			// own throttle; new clients share one strict overflow bucket, so
-			// real users can still sign in, slowly.
+		if len(l.visitors) >= l.maxClients && !l.evictUnthrottledLocked(now) {
+			// Every tracked client is mid-throttle, which takes thousands of
+			// attacking addresses. Keep their limits (nobody can reset their
+			// own throttle) and let new clients share one strict bucket;
+			// an attack this size needs network-level protection.
 			return reserve(l.overflow, now)
 		}
 		entry = &visitor{limiter: rate.NewLimiter(l.limit, l.burst)}
@@ -73,6 +73,19 @@ func (l *IPRateLimiter) Allow(clientIP string) (bool, time.Duration) {
 	}
 	entry.lastSeen = now
 	return reserve(entry.limiter, now)
+}
+
+// evictUnthrottledLocked frees one slot by forgetting a client whose bucket
+// is full. That loses nothing (a new bucket starts full too), so eviction can
+// never hand a throttled client a fresh allowance.
+func (l *IPRateLimiter) evictUnthrottledLocked(now time.Time) bool {
+	for key, entry := range l.visitors {
+		if entry.limiter.TokensAt(now) >= float64(l.burst) {
+			delete(l.visitors, key)
+			return true
+		}
+	}
+	return false
 }
 
 func reserve(limiter *rate.Limiter, now time.Time) (bool, time.Duration) {

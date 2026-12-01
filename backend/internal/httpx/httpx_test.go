@@ -188,23 +188,44 @@ func TestIPRateLimiterGroupsIPv6ByNetwork(t *testing.T) {
 	}
 }
 
-func TestIPRateLimiterFullTableUsesSharedOverflowBucket(t *testing.T) {
+func TestIPRateLimiterFullTableEvictsOnlyUnthrottledClients(t *testing.T) {
+	clock := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	limiter := NewIPRateLimiter(time.Hour, 2)
+	limiter.now = func() time.Time { return clock }
+	limiter.maxClients = 3
+	limiter.idleAfter = 24 * time.Hour // keep the idle sweep out of this test
+	for range 2 {
+		limiter.Allow("10.0.0.1") // bucket drained to 0 tokens
+		limiter.Allow("10.0.0.2") // bucket drained to 0 tokens
+	}
+	limiter.Allow("10.0.0.3") // 1 of 2 tokens left
+	// One refill: 10.0.0.3 is back to a full bucket, the others are not.
+	clock = clock.Add(time.Hour)
+
+	if allowed, _ := limiter.Allow("10.0.0.4"); !allowed {
+		t.Fatal("a new client was refused although an unthrottled entry could be freed")
+	}
+	if _, kept := limiter.visitors["10.0.0.3"]; kept {
+		t.Fatal("the client with a full bucket should have been the one forgotten")
+	}
+	if len(limiter.visitors) != 3 {
+		t.Fatalf("table holds %d clients, want it capped at 3", len(limiter.visitors))
+	}
+}
+
+func TestIPRateLimiterThrottledClientsCannotFlushTheirLimit(t *testing.T) {
 	clock := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 	limiter := NewIPRateLimiter(time.Hour, 1)
 	limiter.now = func() time.Time { return clock }
 	limiter.maxClients = 3
 	for _, ip := range []string{"10.0.0.1", "10.0.0.2", "10.0.0.3"} {
-		limiter.Allow(ip)
+		limiter.Allow(ip) // every tracked client is now throttled
 	}
-
-	if allowed, _ := limiter.Allow("10.0.0.4"); !allowed {
-		t.Fatal("the first new client on a full table was refused")
-	}
-	if allowed, _ := limiter.Allow("10.0.0.5"); allowed {
-		t.Fatal("overflow clients were not sharing one strict bucket")
+	for _, ip := range []string{"10.0.0.4", "10.0.0.5", "10.0.0.6"} {
+		limiter.Allow(ip) // flood of new addresses
 	}
 	if allowed, _ := limiter.Allow("10.0.0.1"); allowed {
-		t.Fatal("a throttled client got a fresh bucket because the table filled up")
+		t.Fatal("a throttled client got a fresh bucket after a flood of new addresses")
 	}
 	if len(limiter.visitors) != 3 {
 		t.Fatalf("table holds %d clients, want it capped at 3", len(limiter.visitors))
