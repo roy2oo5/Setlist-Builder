@@ -61,6 +61,21 @@ func requireLeader(next http.Handler) http.Handler {
 	})
 }
 
+func requireAdmin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		if user.Role != "leader" && user.Role != "admin" {
+			writeError(w, http.StatusForbidden, errors.New("Admin Console access required"))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func userFromContext(ctx context.Context) (models.User, bool) {
 	user, ok := ctx.Value(userContextKey{}).(models.User)
 	return user, ok

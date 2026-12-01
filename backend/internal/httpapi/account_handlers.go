@@ -74,6 +74,9 @@ func leaderLoginHandler(db *database.MongoDB) http.HandlerFunc {
 		}
 		user, err := db.AuthenticateLeader(r.Context(), input.Phone, input.Password)
 		if errors.Is(err, database.ErrInvalidCredentials) {
+			user, err = db.AuthenticateBandAdmin(r.Context(), input.Phone, input.Password)
+		}
+		if errors.Is(err, database.ErrInvalidCredentials) {
 			writeError(w, http.StatusUnauthorized, err)
 			return
 		}

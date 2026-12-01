@@ -101,6 +101,7 @@ type Band struct {
 	ID                string    `json:"id" bson:"_id,omitempty"`
 	Name              string    `json:"name" bson:"name"`
 	EncryptedTeamCode string    `json:"-" bson:"teamCodeCiphertext,omitempty"`
+	AdminPasswordHash string    `json:"-" bson:"adminPasswordHash,omitempty"`
 	CreatedAt         time.Time `json:"createdAt" bson:"createdAt"`
 }
 

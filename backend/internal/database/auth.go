@@ -19,6 +19,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -31,6 +32,7 @@ var (
 	ErrInvalidTeamCode     = errors.New("invalid team code")
 	ErrAlreadyExists       = errors.New("an account with this phone number already exists")
 	ErrTeamCodeUnavailable = errors.New("team code has not been encrypted for display")
+	ErrAdminPasswordNotSet = errors.New("set the shared Admin password before granting Admin access")
 	legacyDataMu           sync.Mutex
 )
 
@@ -187,6 +189,44 @@ func (db *MongoDB) AuthenticateLeader(ctx context.Context, phone, password strin
 	return user, nil
 }
 
+func (db *MongoDB) AuthenticateBandAdmin(ctx context.Context, phone, password string) (models.User, error) {
+	phoneNormalized, err := NormalizePhone(phone)
+	if err != nil {
+		return models.User{}, ErrInvalidCredentials
+	}
+	cursor, err := db.Database.Collection("users").Find(ctx, bson.M{
+		"role":            "admin",
+		"phoneNormalized": phoneNormalized,
+	})
+	if err != nil {
+		return models.User{}, fmt.Errorf("find band admin accounts: %w", err)
+	}
+	defer cursor.Close(ctx)
+	var candidates []models.User
+	if err := cursor.All(ctx, &candidates); err != nil {
+		return models.User{}, fmt.Errorf("decode band admin accounts: %w", err)
+	}
+	var authenticated models.User
+	for _, candidate := range candidates {
+		band, err := db.GetBand(ctx, candidate.BandID)
+		if err != nil {
+			return models.User{}, err
+		}
+		if band.AdminPasswordHash == "" ||
+			bcrypt.CompareHashAndPassword([]byte(band.AdminPasswordHash), []byte(password)) != nil {
+			continue
+		}
+		if authenticated.ID != "" {
+			return models.User{}, ErrInvalidCredentials
+		}
+		authenticated = candidate
+	}
+	if authenticated.ID == "" {
+		return models.User{}, ErrInvalidCredentials
+	}
+	return authenticated, nil
+}
+
 func (db *MongoDB) JoinBand(ctx context.Context, name, phone, teamCode string) (models.User, models.Band, error) {
 	phoneNormalized, err := NormalizePhone(phone)
 	if err != nil {
@@ -305,6 +345,86 @@ func (db *MongoDB) GetBand(ctx context.Context, bandID string) (models.Band, err
 		return models.Band{}, fmt.Errorf("find band: %w", err)
 	}
 	return band, nil
+}
+
+func (db *MongoDB) SetBandAdminPassword(ctx context.Context, bandID, password string) error {
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("hash shared Admin password: %w", err)
+	}
+	result, err := db.Database.Collection("bands").UpdateOne(ctx,
+		bson.M{"_id": bandID},
+		bson.M{"$set": bson.M{"adminPasswordHash": string(passwordHash)}},
+	)
+	if err != nil {
+		return fmt.Errorf("set shared Admin password: %w", err)
+	}
+	if result.MatchedCount == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (db *MongoDB) ListBandMembers(ctx context.Context, bandID string) ([]models.User, error) {
+	cursor, err := db.Database.Collection("users").Find(ctx, bson.M{
+		"bandId": bandID,
+		"role":   bson.M{"$in": bson.A{"member", "admin"}},
+	}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: 1}}))
+	if err != nil {
+		return nil, fmt.Errorf("list band members: %w", err)
+	}
+	defer cursor.Close(ctx)
+	var members []models.User
+	if err := cursor.All(ctx, &members); err != nil {
+		return nil, fmt.Errorf("decode band members: %w", err)
+	}
+	return members, nil
+}
+
+func (db *MongoDB) SetBandMemberRole(ctx context.Context, bandID, memberID, role string) (models.User, error) {
+	if role != "member" && role != "admin" {
+		return models.User{}, errors.New("role must be member or admin")
+	}
+	if role == "admin" {
+		band, err := db.GetBand(ctx, bandID)
+		if err != nil {
+			return models.User{}, err
+		}
+		if band.AdminPasswordHash == "" {
+			return models.User{}, ErrAdminPasswordNotSet
+		}
+	}
+	memberFilter := bson.M{
+		"_id":    memberID,
+		"bandId": bandID,
+		"role":   bson.M{"$in": bson.A{"member", "admin"}},
+	}
+	var existing models.User
+	if err := db.Database.Collection("users").FindOne(ctx, memberFilter).Decode(&existing); errors.Is(err, mongo.ErrNoDocuments) {
+		return models.User{}, ErrNotFound
+	} else if err != nil {
+		return models.User{}, fmt.Errorf("find band member before role change: %w", err)
+	}
+	if _, err := db.Database.Collection("auth_sessions").DeleteMany(ctx, bson.M{"userId": memberID}); err != nil {
+		return models.User{}, fmt.Errorf("revoke member sessions before changing role: %w", err)
+	}
+	result, err := db.Database.Collection("users").UpdateOne(ctx,
+		memberFilter,
+		bson.M{"$set": bson.M{"role": role, "updatedAt": time.Now().UTC()}},
+	)
+	if err != nil {
+		return models.User{}, fmt.Errorf("update band member role: %w", err)
+	}
+	if result.MatchedCount == 0 {
+		return models.User{}, ErrNotFound
+	}
+	var member models.User
+	if err := db.Database.Collection("users").FindOne(ctx, bson.M{
+		"_id": memberID, "bandId": bandID,
+	}).Decode(&member); err != nil {
+		return models.User{}, fmt.Errorf("find updated band member: %w", err)
+	}
+	return member, nil
 }
 
 func (db *MongoDB) CreateSession(ctx context.Context, userID string) (string, time.Time, error) {

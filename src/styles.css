@@ -2139,6 +2139,46 @@ h1, h2, h3, th, td, .brand strong,
   .stage-song-search { flex: 1 1 100%; max-width: none; }
 }
 
+.members-page .page-heading p { color: var(--brown-2); margin: 8px 0 0; }
+.members-password-panel,
+.members-list-panel {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 20px;
+  padding: 22px;
+}
+.members-password-panel { align-items: start; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(280px, 1.1fr); }
+.members-password-panel h2,
+.members-list-panel h2 { color: var(--brown); font-size: 19px; margin: 0 0 8px; }
+.members-password-panel p { color: var(--brown-2); font: 13px/1.5 system-ui, sans-serif; margin: 0; }
+.members-password-form { display: grid; gap: 12px; }
+.members-password-form label { color: var(--brown-2); display: grid; font: 12px system-ui, sans-serif; gap: 6px; }
+.members-password-form input { background: var(--paper); border: 1px solid var(--border); border-radius: 7px; color: var(--brown); min-height: 40px; outline: 0; padding: 9px 11px; }
+.members-password-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(169, 111, 70, .16); }
+.members-password-form .amber-button { justify-self: start; }
+.members-password-note { color: var(--brown-2); font: 12px/1.5 system-ui, sans-serif; margin: -8px 0 20px; }
+.members-feedback { background: #e8f4e8; border-radius: 7px; color: #315b36; font: 13px system-ui, sans-serif; margin: 0 0 18px; padding: 10px 12px; }
+.members-feedback--error { background: #f9e8e4; color: #8d3c31; }
+.members-list-panel h2 { align-items: center; display: flex; gap: 9px; }
+.members-list-panel h2 span { background: var(--beige); border-radius: 20px; color: var(--brown-2); font: 600 12px system-ui, sans-serif; padding: 4px 9px; }
+.members-empty { color: var(--brown-2); font: 13px system-ui, sans-serif; margin: 12px 0 0; }
+.members-table-wrap { overflow-x: auto; }
+.members-table { border-collapse: collapse; min-width: 620px; width: 100%; }
+.members-table th { background: var(--beige); color: var(--brown-2); font: 700 10px system-ui, sans-serif; letter-spacing: .08em; padding: 12px; text-align: left; text-transform: uppercase; }
+.members-table td { border-bottom: 1px solid var(--border); color: var(--brown); font: 13px system-ui, sans-serif; padding: 13px 12px; white-space: nowrap; }
+.member-role-badge { background: var(--beige); border-radius: 20px; color: var(--brown-2); display: inline-block; font-size: 11px; font-weight: 700; padding: 5px 9px; }
+.member-role-badge--admin { background: #f5e1c4; color: #81512e; }
+.member-role-button { background: #a96f46; border: 1px solid #9a633f; border-radius: 6px; color: white; font: 600 11px system-ui, sans-serif; padding: 7px 10px; }
+.member-role-button--revoke { background: transparent; color: #8d3c31; border-color: #d7a69d; }
+.member-role-button:disabled { cursor: not-allowed; opacity: .5; }
+
+@media (max-width: 750px) {
+  .members-password-panel { grid-template-columns: 1fr; padding: 17px; }
+  .members-list-panel { padding: 17px; }
+  .members-page .page-heading { margin-bottom: 22px; }
+}
+
 .stage-app-shell--player > .view-stage {
   margin-left: 0;
   width: 100%;

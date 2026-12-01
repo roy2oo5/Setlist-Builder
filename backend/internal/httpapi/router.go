@@ -17,7 +17,7 @@ func NewRouter(db *database.MongoDB) http.Handler {
 	mux.Handle("/api/", authenticationMiddleware(db, api))
 	adminMux := http.NewServeMux()
 	registerAdminRoutes(adminMux, db)
-	mux.Handle("/api/admin/", authenticationMiddleware(db, requireLeader(corsMiddleware(adminMux))))
+	mux.Handle("/api/admin/", authenticationMiddleware(db, requireAdmin(corsMiddleware(adminMux))))
 	return corsMiddleware(mux)
 }
 

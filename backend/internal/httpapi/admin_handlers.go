@@ -23,6 +23,87 @@ import (
 var errSetlistSongOutsideBand = errors.New("setlists can only include songs from this band's library")
 
 func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
+	mux.Handle("GET /api/admin/members", requireLeader(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		members, err := db.ListBandMembers(r.Context(), user.BandID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		band, err := db.GetBand(r.Context(), user.BandID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"members":                 members,
+			"adminPasswordConfigured": band.AdminPasswordHash != "",
+		})
+	})))
+	mux.Handle("PUT /api/admin/admin-password", requireLeader(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Password string `json:"password"`
+		}
+		if err := decodeJSON(r, &input); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		if len(input.Password) < 8 || len(input.Password) > 72 {
+			writeError(w, http.StatusBadRequest, errors.New("Admin password must be between 8 and 72 bytes"))
+			return
+		}
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		if err := db.SetBandAdminPassword(r.Context(), user.BandID, input.Password); err != nil {
+			if errors.Is(err, database.ErrNotFound) {
+				writeError(w, http.StatusNotFound, err)
+				return
+			}
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]bool{"configured": true})
+	})))
+	mux.Handle("PUT /api/admin/members/{id}/role", requireLeader(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Role string `json:"role"`
+		}
+		if err := decodeJSON(r, &input); err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		if input.Role != "member" && input.Role != "admin" {
+			writeError(w, http.StatusBadRequest, errors.New("role must be member or admin"))
+			return
+		}
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		member, err := db.SetBandMemberRole(r.Context(), user.BandID, r.PathValue("id"), input.Role)
+		if errors.Is(err, database.ErrNotFound) {
+			writeError(w, http.StatusNotFound, err)
+			return
+		}
+		if errors.Is(err, database.ErrAdminPasswordNotSet) {
+			writeError(w, http.StatusConflict, err)
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, member)
+	})))
 	mux.HandleFunc("GET /api/admin/team-code", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		user, ok := userFromContext(r.Context())
