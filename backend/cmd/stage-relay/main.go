@@ -18,16 +18,21 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
+	"setlist-builder/backend/internal/httpx"
 	stagews "setlist-builder/backend/ws"
 )
 
 //go:embed web/dist
 var embeddedFrontend embed.FS
 
-const maxGigPackBytes = 32 << 20
+const (
+	maxGigPackBytes   = 32 << 20
+	defaultListenAddr = "0.0.0.0:8080"
+)
 
 func main() {
 	gigPackPath := os.Getenv("STAGE_GIG_PACK_PATH")
@@ -66,14 +71,22 @@ func main() {
 	mux.HandleFunc("/api/stage/gig-pack", gigPackHandler(packStore, hub))
 	mux.Handle("/", staticHandler(frontend))
 
+	listenAddr := os.Getenv("STAGE_RELAY_ADDR")
+	if listenAddr == "" {
+		listenAddr = defaultListenAddr
+	}
 	server := &http.Server{
-		Addr:              "0.0.0.0:8080",
-		Handler:           localCORS(mux),
+		Addr:              listenAddr,
+		Handler:           httpx.SecurityHeaders(httpx.Gzip(localCORS(mux))),
 		ReadHeaderTimeout: 5 * time.Second,
+		// Generous enough for a 32 MB gig pack over a weak hotspot. No
+		// WriteTimeout: websocket connections stay open for the whole gig.
+		ReadTimeout: 60 * time.Second,
+		IdleTimeout: 120 * time.Second,
 	}
 	serverErrors := make(chan error, 1)
 	go func() {
-		log.Printf("Local Stage Relay listening on http://0.0.0.0:8080 (gig pack: %s)", gigPackPath)
+		log.Printf("Local Stage Relay listening on http://%s (gig pack: %s)", listenAddr, gigPackPath)
 		serverErrors <- server.ListenAndServe()
 	}()
 
@@ -94,9 +107,13 @@ func main() {
 }
 
 func gigPackHandler(store *gigPackStore, hub *stagews.StageHub) http.HandlerFunc {
+	// publishMu keeps disk, memory and the live hub state in the same order
+	// when two devices upload a gig pack at the same moment.
+	var publishMu sync.Mutex
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
+			w.Header().Set("Cache-Control", "no-store")
 			pack, ok := store.Get()
 			if !ok {
 				writeJSON(w, http.StatusNotFound, map[string]string{"error": "no gig pack has been installed"})
@@ -104,18 +121,38 @@ func gigPackHandler(store *gigPackStore, hub *stagews.StageHub) http.HandlerFunc
 			}
 			writeJSON(w, http.StatusOK, pack)
 		case http.MethodPost:
+			// Requiring JSON forces a CORS preflight, so a web page opened on
+			// a bandmate's phone cannot silently overwrite the gig pack.
+			if mediaType, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mediaType != "application/json" {
+				writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "send the gig pack as application/json"})
+				return
+			}
 			r.Body = http.MaxBytesReader(w, r.Body, maxGigPackBytes)
 			var pack GigPack
 			if err := json.NewDecoder(r.Body).Decode(&pack); err != nil {
+				var maxBytesErr *http.MaxBytesError
+				if errors.As(err, &maxBytesErr) {
+					writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "gig pack is larger than 32 MB"})
+					return
+				}
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid gig pack JSON"})
 				return
 			}
+			publishMu.Lock()
 			saved, err := store.Save(pack)
-			if err != nil {
+			if err == nil {
+				hub.SetState(initialStageState(saved))
+			}
+			publishMu.Unlock()
+			if errors.Is(err, errInvalidGigPack) {
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 				return
 			}
-			hub.SetState(initialStageState(saved))
+			if err != nil {
+				log.Printf("save gig pack: %v", err)
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "the relay could not save the gig pack"})
+				return
+			}
 			writeJSON(w, http.StatusOK, saved)
 		default:
 			w.Header().Set("Allow", "GET, POST, OPTIONS")
@@ -126,9 +163,11 @@ func gigPackHandler(store *gigPackStore, hub *stagews.StageHub) http.HandlerFunc
 
 func initialStageState(pack GigPack) stagews.StageState {
 	songID := ""
+	categoryID := ""
 	for _, category := range pack.Setlist.Categories {
 		if len(category.SongIDs) > 0 {
 			songID = category.SongIDs[0]
+			categoryID = category.ID
 			break
 		}
 	}
@@ -139,6 +178,7 @@ func initialStageState(pack GigPack) stagews.StageState {
 		Type:        "STATE_UPDATE",
 		SetlistID:   pack.Setlist.ID,
 		SongID:      songID,
+		CategoryID:  categoryID,
 		Transpose:   0,
 		ScrollSpeed: 1,
 		UpdatedAt:   time.Now().Unix(),
@@ -173,6 +213,13 @@ func staticHandler(frontend fs.FS) http.Handler {
 			contentType = "application/octet-stream"
 		}
 		w.Header().Set("Content-Type", contentType)
+		// Vite fingerprints everything under /assets, so those files never
+		// change; the HTML must always be revalidated to pick up new builds.
+		if strings.HasPrefix(name, "assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
 		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
 	})
 }
@@ -182,7 +229,7 @@ func localCORS(next http.Handler) http.Handler {
 		origin := r.Header.Get("Origin")
 		if sameOriginHost(origin, r.Host) {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Vary", "Origin")
+			w.Header().Add("Vary", "Origin")
 		}
 		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")

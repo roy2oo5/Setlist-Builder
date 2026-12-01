@@ -71,6 +71,62 @@ func TestStageHubSendsInitialStateAndBroadcastsLeaderChanges(t *testing.T) {
 	assertStageScrollPosition(t, follower, scrollLine, scrollOffset)
 }
 
+func TestStageHubCarriesTheCategoryOfARepeatedSong(t *testing.T) {
+	hub := NewStageHub()
+	hub.applyCommand(command{Type: "CHANGE_SONG", SetlistID: "gig", SongID: "reprise", CategoryID: "encore"})
+	state := hub.Snapshot()
+	if state.SongID != "reprise" || state.CategoryID != "encore" {
+		t.Fatalf("state = %+v, want the song and its Encore category", state)
+	}
+	hub.applyCommand(command{Type: "CHANGE_SONG", SetlistID: "gig", SongID: "opener"})
+	if got := hub.Snapshot().CategoryID; got != "" {
+		t.Fatalf("category %q leaked from the previous song to a client that sent none", got)
+	}
+}
+
+func TestStageHubIgnoresOutOfRangeTranspose(t *testing.T) {
+	hub := NewStageHub()
+	hub.SetState(StageState{SetlistID: "setlist-a", SongID: "song-a"})
+	for _, transpose := range []int{-500, 13, -13} {
+		hub.applyCommand(command{Type: "TRANSPOSE", Transpose: &transpose})
+		if got := hub.Snapshot().Transpose; got != 0 {
+			t.Fatalf("transpose %d was applied (state now %d), want it ignored", transpose, got)
+		}
+	}
+	valid := -12
+	hub.applyCommand(command{Type: "TRANSPOSE", Transpose: &valid})
+	if got := hub.Snapshot().Transpose; got != valid {
+		t.Fatalf("transpose = %d, want %d", got, valid)
+	}
+}
+
+func TestStageHubRejectsConnectionsBeyondCapacity(t *testing.T) {
+	hub := NewStageHub()
+	server := httptest.NewServer(hub)
+	defer server.Close()
+	url := "ws" + server.URL[len("http"):]
+
+	connections := make([]*websocket.Conn, 0, maxClients)
+	defer func() {
+		for _, connection := range connections {
+			connection.Close()
+		}
+	}()
+	for range maxClients {
+		connections = append(connections, dialStageClient(t, url))
+	}
+	for _, connection := range connections {
+		assertStageState(t, connection, "", "", 0)
+	}
+	_, response, err := websocket.DefaultDialer.Dial(url, nil)
+	if err == nil {
+		t.Fatal("connection beyond capacity was accepted")
+	}
+	if response == nil || response.StatusCode != 503 {
+		t.Fatalf("over-capacity response = %v, want HTTP 503", response)
+	}
+}
+
 func assertStageAutoScroll(t *testing.T, connection *websocket.Conn, enabled bool, speed float64) {
 	t.Helper()
 	if err := connection.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {

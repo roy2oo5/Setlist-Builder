@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -8,6 +9,14 @@ import (
 	"path/filepath"
 	"sync"
 )
+
+// errInvalidGigPack marks problems with the uploaded content (HTTP 400), as
+// opposed to failures writing it to disk (HTTP 500).
+var errInvalidGigPack = errors.New("invalid gig pack")
+
+// utf8BOM is added by some Windows editors; json.Unmarshal rejects it, which
+// would stop the relay from starting before a gig.
+var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
 
 type GigPack struct {
 	Version int        `json:"version"`
@@ -55,7 +64,7 @@ func newGigPackStore(path string) (*gigPackStore, error) {
 		return nil, fmt.Errorf("read gig pack: %w", err)
 	}
 	var pack GigPack
-	if err := json.Unmarshal(data, &pack); err != nil {
+	if err := json.Unmarshal(bytes.TrimPrefix(data, utf8BOM), &pack); err != nil {
 		return nil, fmt.Errorf("decode gig pack: %w", err)
 	}
 	normalized, err := normalizeGigPack(pack)
@@ -115,18 +124,24 @@ func (s *gigPackStore) Save(pack GigPack) (GigPack, error) {
 
 func normalizeGigPack(pack GigPack) (GigPack, error) {
 	if pack.Setlist.ID == "" {
-		return GigPack{}, errors.New("setlist id is required")
+		return GigPack{}, fmt.Errorf("%w: setlist id is required", errInvalidGigPack)
 	}
 	if pack.Version == 0 {
 		pack.Version = 1
 	}
+	if pack.Songs == nil {
+		pack.Songs = []GigSong{}
+	}
+	if pack.Setlist.Categories == nil {
+		pack.Setlist.Categories = []GigCategory{}
+	}
 	songsByID := make(map[string]struct{}, len(pack.Songs))
 	for _, song := range pack.Songs {
 		if song.ID == "" {
-			return GigPack{}, errors.New("every song must have an id")
+			return GigPack{}, fmt.Errorf("%w: every song must have an id", errInvalidGigPack)
 		}
 		if _, exists := songsByID[song.ID]; exists {
-			return GigPack{}, fmt.Errorf("duplicate song id %q", song.ID)
+			return GigPack{}, fmt.Errorf("%w: duplicate song id %q", errInvalidGigPack, song.ID)
 		}
 		songsByID[song.ID] = struct{}{}
 	}
@@ -138,9 +153,12 @@ func normalizeGigPack(pack GigPack) (GigPack, error) {
 		if category.ID == "" {
 			category.ID = fmt.Sprintf("category-%d", categoryIndex+1)
 		}
+		if category.SongIDs == nil {
+			category.SongIDs = []string{}
+		}
 		for _, songID := range category.SongIDs {
 			if _, exists := songsByID[songID]; !exists {
-				return GigPack{}, fmt.Errorf("category %q references missing song %q", category.Name, songID)
+				return GigPack{}, fmt.Errorf("%w: category %q references missing song %q", errInvalidGigPack, category.Name, songID)
 			}
 			if _, exists := seenIDs[songID]; !exists {
 				orderedIDs = append(orderedIDs, songID)
@@ -153,7 +171,7 @@ func normalizeGigPack(pack GigPack) (GigPack, error) {
 	} else {
 		for _, songID := range pack.Setlist.SongIDs {
 			if _, exists := songsByID[songID]; !exists {
-				return GigPack{}, fmt.Errorf("setlist references missing song %q", songID)
+				return GigPack{}, fmt.Errorf("%w: setlist references missing song %q", errInvalidGigPack, songID)
 			}
 		}
 	}

@@ -17,12 +17,21 @@ const (
 	pongWait       = 45 * time.Second
 	pingPeriod     = 15 * time.Second
 	maxMessageSize = 4096
+	// maxClients is far above any band's device count but stops a flood of
+	// connections from exhausting the phone hosting the hotspot.
+	maxClients     = 64
+	maxTranspose   = 12
+	minScrollSpeed = 0.5
+	maxScrollSpeed = 3
 )
 
 type StageState struct {
-	Type         string  `json:"type"`
-	SetlistID    string  `json:"setlistId"`
-	SongID       string  `json:"songId"`
+	Type      string `json:"type"`
+	SetlistID string `json:"setlistId"`
+	SongID    string `json:"songId"`
+	// CategoryID tells followers which occurrence of a song the leader is on
+	// when a song appears twice (for example a reprise in the Encore).
+	CategoryID   string  `json:"categoryId,omitempty"`
 	Transpose    int     `json:"transpose"`
 	AutoScroll   bool    `json:"autoScroll"`
 	ScrollSpeed  float64 `json:"scrollSpeed"`
@@ -35,6 +44,7 @@ type command struct {
 	Type         string   `json:"type"`
 	SetlistID    string   `json:"setlistId"`
 	SongID       string   `json:"songId"`
+	CategoryID   string   `json:"categoryId"`
 	Transpose    *int     `json:"transpose"`
 	AutoScroll   *bool    `json:"autoScroll"`
 	ScrollSpeed  *float64 `json:"scrollSpeed"`
@@ -97,8 +107,11 @@ func (h *StageHub) Snapshot() StageState {
 
 func (h *StageHub) SetState(state StageState) {
 	state.Type = "STATE_UPDATE"
-	if state.ScrollSpeed < 0.5 {
+	if state.ScrollSpeed < minScrollSpeed || state.ScrollSpeed > maxScrollSpeed {
 		state.ScrollSpeed = 1
+	}
+	if state.Transpose < -maxTranspose || state.Transpose > maxTranspose {
+		state.Transpose = 0
 	}
 	if state.ScrollOffset < 0 || state.ScrollOffset > 1 {
 		state.ScrollOffset = 0
@@ -111,6 +124,13 @@ func (h *StageHub) SetState(state StageState) {
 }
 
 func (h *StageHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h.mu.RLock()
+	full := len(h.clients) >= maxClients
+	h.mu.RUnlock()
+	if full {
+		http.Error(w, "too many Stage View devices are connected", http.StatusServiceUnavailable)
+		return
+	}
 	connection, err := h.upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
@@ -223,18 +243,20 @@ func (h *StageHub) applyCommand(incoming command) {
 		}
 		h.state.SetlistID = incoming.SetlistID
 		h.state.SongID = incoming.SongID
+		h.state.CategoryID = incoming.CategoryID
 		h.state.ScrollLine = 0
 		h.state.ScrollOffset = 0
 		changed = true
 	case "TRANSPOSE":
-		if incoming.Transpose == nil {
+		if incoming.Transpose == nil || *incoming.Transpose < -maxTranspose || *incoming.Transpose > maxTranspose {
 			h.mu.Unlock()
 			return
 		}
 		h.state.Transpose = *incoming.Transpose
 		changed = true
 	case "AUTO_SCROLL":
-		if incoming.AutoScroll == nil || incoming.ScrollSpeed == nil || *incoming.ScrollSpeed < 0.5 || *incoming.ScrollSpeed > 3 {
+		if incoming.AutoScroll == nil || incoming.ScrollSpeed == nil ||
+			*incoming.ScrollSpeed < minScrollSpeed || *incoming.ScrollSpeed > maxScrollSpeed {
 			h.mu.Unlock()
 			return
 		}
