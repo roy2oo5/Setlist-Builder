@@ -18,6 +18,7 @@ import { parseChordEditorContent, serializeChordEditorContent } from './utils/ch
 import { queueNoticeForNextPage, showNotice } from './utils/noticeStore';
 import { insertAtSelection } from './utils/textInsert';
 import useUnsavedChangesGuard from './hooks/useUnsavedChangesGuard';
+import useAppNavigate from './hooks/useAppNavigate';
 import { leaveGuard } from './utils/leaveGuard';
 import StageView from './pages/StageView';
 
@@ -298,6 +299,7 @@ function LoginPage({ onUnlock }) {
 }
 
 function AddSongPage() {
+  const appNavigate = useAppNavigate();
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [bpm, setBpm] = useState('');
@@ -391,7 +393,7 @@ function AddSongPage() {
       setBpm('');
       setTimeSignature('4/4');
       setLyrics('');
-      window.location.assign('/admin/songs');
+      appNavigate('/admin/songs');
     } catch (error) {
       showNotice(`Could not save the song. ${error.message}`);
     } finally {
@@ -437,6 +439,7 @@ function AddSongPage() {
 }
 
 function SongLibraryPage({ onAddSong }) {
+  const appNavigate = useAppNavigate();
   const [query, setQuery] = useState('');
   const [tempo, setTempo] = useState('any');
   const [songs, setSongs] = useState([]);
@@ -483,7 +486,7 @@ function SongLibraryPage({ onAddSong }) {
       </div>
       <div className="library-table-wrap">
         <table className="library-table"><thead><tr><th>#</th><th>Song Title</th><th>Artist</th><th>Key</th><th>Tempo &amp; Meter</th><th>Actions</th></tr></thead><tbody>
-          {filteredSongs.map((song, index) => <tr key={song.id || song.title}><td className="row-number">{String(index + 1).padStart(2, '0')}</td><td><div className="song-name"><span><strong>{song.title}</strong></span></div></td><td>{song.artist}</td><td>{song.key ? <b className="key-badge">{song.key}</b> : 'No key'}</td><td><span className="tempo-value">{song.bpm ? `${song.bpm} BPM` : 'No tempo'}</span>{song.meter ? <><em> • </em>{song.meter}</> : null}</td><td><div className="row-actions"><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/chords`)} type="button">Edit Chords</button><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/lyrics`)} type="button">Edit Lyrics</button><button className="deck-action deck-action--delete" title="Delete song" onClick={async () => {
+          {filteredSongs.map((song, index) => <tr key={song.id || song.title}><td className="row-number">{String(index + 1).padStart(2, '0')}</td><td><div className="song-name"><span><strong>{song.title}</strong></span></div></td><td>{song.artist}</td><td>{song.key ? <b className="key-badge">{song.key}</b> : 'No key'}</td><td><span className="tempo-value">{song.bpm ? `${song.bpm} BPM` : 'No tempo'}</span>{song.meter ? <><em> • </em>{song.meter}</> : null}</td><td><div className="row-actions"><button className="deck-action" onClick={() => appNavigate(`/admin/songs/${song.id}/edit/chords`)} type="button">Edit Chords</button><button className="deck-action" onClick={() => appNavigate(`/admin/songs/${song.id}/edit/lyrics`)} type="button">Edit Lyrics</button><button className="deck-action deck-action--delete" title="Delete song" onClick={async () => {
             if (!window.confirm(`Delete ${song.title}?`)) return;
             try {
               await adminRequest(`/api/admin/songs/${song.id}`, { method: 'DELETE' });
@@ -635,6 +638,7 @@ function TeamMembersPage() {
 }
 
 function ChordBuilderPage({ editSongId = '' }) {
+  const appNavigate = useAppNavigate();
   const [activeChord, setActiveChord] = useState('');
   const [customChord, setCustomChord] = useState('');
   const [customChords, setCustomChords] = useState([]);
@@ -946,7 +950,7 @@ function ChordBuilderPage({ editSongId = '' }) {
         window.setTimeout(() => setSaved(false), 1800);
       } else {
         sessionStorage.removeItem('band_song_draft');
-        window.setTimeout(() => window.location.assign('/admin/songs'), 500);
+        window.setTimeout(() => appNavigate('/admin/songs'), 500);
       }
     } catch (error) {
       showNotice(`Could not save the song. ${error.message}`);
@@ -1140,6 +1144,7 @@ function ChordBuilderPage({ editSongId = '' }) {
 }
 
 function EditSongPage() {
+  const appNavigate = useAppNavigate();
   const [offset, setOffset] = useState(0);
   const location = useLocation();
   const [mode, setMode] = useState('lyrics');
@@ -1207,8 +1212,8 @@ function EditSongPage() {
     if (!window.confirm(`Delete "${song.title}"? It will also be removed from every setlist.`)) return;
     try {
       await adminRequest(`/api/admin/songs/${songId}`, { method: 'DELETE' });
-      leaveGuard.allowLeave();
-      window.location.assign('/admin/songs');
+      // The song is gone, so its unsaved edits are moot: no prompt.
+      appNavigate('/admin/songs', { skipUnsavedCheck: true });
     } catch (error) {
       showNotice(`Could not delete the song. ${error.message}`);
     }
@@ -1217,7 +1222,7 @@ function EditSongPage() {
   return (
     <div className="edit-song-page">
       <header className="edit-command-bar">
-        <div className="edit-song-identity"><button aria-label="Back to Song Library" type="button" onClick={() => window.location.assign('/admin/songs')}>←</button><div><h1 title={song?.title || undefined}>{song?.title || 'Loading song…'}</h1><p>{song?.artist || ''}{song?.defaultKey && <> &nbsp;•&nbsp; <b>Key: {song.defaultKey}</b></>}{song?.bpm ? <> &nbsp;•&nbsp; {song.bpm} BPM</> : ''}{song?.timeSignature ? <> &nbsp;•&nbsp; {song.timeSignature}</> : ''}</p></div></div>
+        <div className="edit-song-identity"><button aria-label="Back to Song Library" type="button" onClick={() => appNavigate('/admin/songs')}>←</button><div><h1 title={song?.title || undefined}>{song?.title || 'Loading song…'}</h1><p>{song?.artist || ''}{song?.defaultKey && <> &nbsp;•&nbsp; <b>Key: {song.defaultKey}</b></>}{song?.bpm ? <> &nbsp;•&nbsp; {song.bpm} BPM</> : ''}{song?.timeSignature ? <> &nbsp;•&nbsp; {song.timeSignature}</> : ''}</p></div></div>
         <div className="edit-header-actions"><div className="transpose"><button onClick={() => {
           const nextKey = transposeKey(song?.defaultKey || 'C', -1);
           setOffset((value) => value - 1);
@@ -1228,7 +1233,7 @@ function EditSongPage() {
           setOffset((value) => value + 1);
           setChordPro((value) => transposeContent(value, 1, { preferFlats: keyPrefersFlats(nextKey) }));
           setSong((value) => value ? { ...value, defaultKey: nextKey } : value);
-        }} type="button">+1</button></div><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button onClick={() => window.location.assign(`/admin/songs/${songId}/edit/chords`)} type="button">⌖ Edit Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" onClick={deleteSong} type="button">Delete Song</button><button className="save-song-button" disabled={!song || saving} onClick={save} type="button">{saving ? 'Saving…' : saved ? '✓ Saved' : 'Save'}</button></div>
+        }} type="button">+1</button></div><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button onClick={() => appNavigate(`/admin/songs/${songId}/edit/chords`)} type="button">⌖ Edit Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" onClick={deleteSong} type="button">Delete Song</button><button className="save-song-button" disabled={!song || saving} onClick={save} type="button">{saving ? 'Saving…' : saved ? '✓ Saved' : 'Save'}</button></div>
       </header>
       <div className="edit-grid">
         <section className="edit-main">
@@ -1559,6 +1564,7 @@ function PrintSongLyrics({ content }) {
 }
 
 function ViewSetlistPage() {
+  const appNavigate = useAppNavigate();
   const location = useLocation();
   const [setlists, setSetlists] = useState([]);
   const [songs, setSongs] = useState([]);
@@ -1650,7 +1656,7 @@ function ViewSetlistPage() {
                   <button className="view-setlist-export" onClick={exportGigPack} type="button">Export Gig Pack (.json)</button>
                   <button
                     className="view-setlist-edit"
-                    onClick={() => window.location.assign(`/admin/setlists?edit=${encodeURIComponent(selected.id)}`)}
+                    onClick={() => appNavigate(`/admin/setlists?edit=${encodeURIComponent(selected.id)}`)}
                     type="button"
                   >
                     Edit Setlist
@@ -1694,6 +1700,7 @@ function ViewSetlistPage() {
 }
 
 function SetlistBuilderPage() {
+  const appNavigate = useAppNavigate();
   const location = useLocation();
   const editSetlistID = new URLSearchParams(location.search).get('edit') || '';
   const [title, setTitle] = useState('');
@@ -1817,7 +1824,7 @@ function SetlistBuilderPage() {
         }),
       });
       if (editSetlistID) {
-        window.location.assign(`/admin/setlists/view?selected=${encodeURIComponent(saved.id || editSetlistID)}`);
+        appNavigate(`/admin/setlists/view?selected=${encodeURIComponent(saved.id || editSetlistID)}`);
         return;
       }
       setPushed(true);
@@ -1844,7 +1851,7 @@ function SetlistBuilderPage() {
           <input onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Friday Gig" value={title} />
         </div>
         <div className="setlist-header-actions">
-          {editSetlistID && <button onClick={() => window.location.assign(`/admin/setlists/view?selected=${encodeURIComponent(editSetlistID)}`)} type="button">Cancel Edit</button>}
+          {editSetlistID && <button onClick={() => appNavigate(`/admin/setlists/view?selected=${encodeURIComponent(editSetlistID)}`)} type="button">Cancel Edit</button>}
           <button className="amber-button" disabled={saving} onClick={pushStage} type="button">{saveLabel}</button>
         </div>
         <div className="setlist-metrics">
@@ -1940,8 +1947,13 @@ function Workspace({ onViewStage }) {
       : location.pathname.startsWith('/admin/songs')
         ? 'library'
         : 'setlist-builder';
-  const [activePage, setActivePage] = useState(routePage);
-  useEffect(() => setActivePage(routePage), [routePage]);
+  // Derived, not copied into state: a state copy lags the URL by one render,
+  // which would mount the previous page against the new route.
+  const activePage = routePage;
+  const appNavigate = useAppNavigate();
+  const mainRef = useRef(null);
+  const routeKey = `${location.pathname}${location.search}`;
+  const firstRoute = useRef(routeKey);
   const page = pages.find((item) => item.id === activePage)
     ?? (activePage === 'edit-song' ? { label: location.pathname.endsWith('/lyrics') ? 'Edit Lyrics' : 'Edit Chords', icon: '✎' } : pages[0]);
 
@@ -1955,13 +1967,25 @@ function Workspace({ onViewStage }) {
       'team-members': '/admin/members',
       'edit-song': '/admin/songs',
     };
-    window.location.assign(routes[pageID] || '/admin/songs');
+    appNavigate(routes[pageID] || '/admin/songs');
   }
+
+  useEffect(() => {
+    document.title = `${page.label} | Setlist Builder`;
+  }, [page.label]);
+
+  useEffect(() => {
+    // Full page loads used to reset these; in-app navigation has to.
+    if (firstRoute.current === routeKey) return;
+    firstRoute.current = null;
+    window.scrollTo(0, 0);
+    mainRef.current?.focus({ preventScroll: true });
+  }, [routeKey]);
 
   return (
     <div className="app-shell">
       <Sidebar activePage={activePage} onNavigate={navigatePage} onViewStage={onViewStage} />
-      <main className="main-content">
+      <main className="main-content" ref={mainRef} tabIndex={-1}>
         <header className="topbar">
           <div className="breadcrumb"><span>{getAdminUser()?.band?.name || 'Band'}</span><b>/</b><strong>{page.label}</strong></div>
           <div className="topbar-actions">
@@ -1970,7 +1994,9 @@ function Workspace({ onViewStage }) {
             <SignOutButton />
           </div>
         </header>
+        <React.Fragment key={routeKey}>
         {activePage === 'library' ? <SongLibraryPage onAddSong={() => navigatePage('add-song')} /> : activePage === 'team-members' ? <TeamMembersPage /> : activePage === 'add-song' ? <AddSongPage /> : activePage === 'chord-builder' ? <ChordBuilderPage /> : activePage === 'edit-song' ? location.pathname.endsWith('/chords') ? <ChordBuilderPage editSongId={location.pathname.split('/')[3]} /> : <EditSongPage /> : activePage === 'setlist-builder' ? <SetlistBuilderPage /> : activePage === 'view-setlist' ? <ViewSetlistPage /> : <div className="content"><div className="page-heading"><h1>{page.label}</h1></div><section className="empty-state"><span className="empty-state__icon">{page.icon}</span><h2>{page.label}</h2><p>No content configured.</p></section></div>}
+        </React.Fragment>
       </main>
     </div>
   );

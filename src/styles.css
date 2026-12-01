@@ -2552,3 +2552,7 @@ p {
 .edit-chord-buttons button:disabled { cursor: not-allowed; opacity: .5; }
 .save-song-button:disabled, .chord-actions button:disabled { cursor: progress; opacity: .7; }
 .chord-actions .save-state { color: var(--brown-2); font-size: 12px; }
+
+/* In-app navigation moves focus to the page so screen readers start there;
+   the container itself is not a control, so it shows no focus ring. */
+main.main-content[tabindex="-1"]:is(:focus, :focus-visible) { outline: none !important; }
