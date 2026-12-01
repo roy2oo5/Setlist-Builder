@@ -199,7 +199,7 @@
 }
 .offline-stage-song-heading p {
   color: var(--stage-amber);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .08em;
   margin: 0 0 2px;
@@ -264,10 +264,14 @@
 }
 .offline-stage-chord {
   color: var(--stage-amber);
-  font-size: .65em;
+  /* Chords are what musicians read first; they were the smallest text
+     on the stage screen at .65em. */
+  font-size: .85em;
   font-weight: 800;
   line-height: 1.1;
   min-height: 1.1em;
+  /* Keeps chords on neighbouring syllables from running together. */
+  padding-right: .45em;
   white-space: pre-wrap;
 }
 .offline-stage-chord--hidden {
