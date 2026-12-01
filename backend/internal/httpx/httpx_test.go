@@ -188,21 +188,23 @@ func TestIPRateLimiterGroupsIPv6ByNetwork(t *testing.T) {
 	}
 }
 
-func TestIPRateLimiterFullTableNeverLocksOutNewClients(t *testing.T) {
+func TestIPRateLimiterFullTableUsesSharedOverflowBucket(t *testing.T) {
 	clock := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 	limiter := NewIPRateLimiter(time.Hour, 1)
 	limiter.now = func() time.Time { return clock }
 	limiter.maxClients = 3
 	for _, ip := range []string{"10.0.0.1", "10.0.0.2", "10.0.0.3"} {
-		clock = clock.Add(time.Second)
 		limiter.Allow(ip)
 	}
-	clock = clock.Add(time.Second)
+
 	if allowed, _ := limiter.Allow("10.0.0.4"); !allowed {
-		t.Fatal("a new client was refused because the table was full")
+		t.Fatal("the first new client on a full table was refused")
 	}
-	if _, kept := limiter.visitors["10.0.0.1"]; kept {
-		t.Fatal("the least recently seen client was not the one evicted")
+	if allowed, _ := limiter.Allow("10.0.0.5"); allowed {
+		t.Fatal("overflow clients were not sharing one strict bucket")
+	}
+	if allowed, _ := limiter.Allow("10.0.0.1"); allowed {
+		t.Fatal("a throttled client got a fresh bucket because the table filled up")
 	}
 	if len(limiter.visitors) != 3 {
 		t.Fatalf("table holds %d clients, want it capped at 3", len(limiter.visitors))
