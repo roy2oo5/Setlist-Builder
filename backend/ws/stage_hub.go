@@ -59,8 +59,11 @@ type stageClient struct {
 }
 
 type StageHub struct {
-	mu       sync.RWMutex
-	state    StageState
+	mu    sync.RWMutex
+	state StageState
+	// pending counts connections reserved but still upgrading, so the
+	// client cap holds even when many devices connect at the same moment.
+	pending  int
 	clients  map[*stageClient]struct{}
 	upgrader websocket.Upgrader
 }
@@ -124,15 +127,19 @@ func (h *StageHub) SetState(state StageState) {
 }
 
 func (h *StageHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	h.mu.RLock()
-	full := len(h.clients) >= maxClients
-	h.mu.RUnlock()
-	if full {
+	h.mu.Lock()
+	if len(h.clients)+h.pending >= maxClients {
+		h.mu.Unlock()
 		http.Error(w, "too many Stage View devices are connected", http.StatusServiceUnavailable)
 		return
 	}
+	h.pending++
+	h.mu.Unlock()
 	connection, err := h.upgrader.Upgrade(w, r, nil)
 	if err != nil {
+		h.mu.Lock()
+		h.pending--
+		h.mu.Unlock()
 		return
 	}
 	client := &stageClient{
@@ -141,6 +148,7 @@ func (h *StageHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		done:       make(chan struct{}),
 	}
 	h.mu.Lock()
+	h.pending--
 	h.clients[client] = struct{}{}
 	initialState, marshalErr := json.Marshal(h.state)
 	if marshalErr == nil {

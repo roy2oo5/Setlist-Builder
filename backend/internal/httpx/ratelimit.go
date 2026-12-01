@@ -15,13 +15,14 @@ import (
 // IPRateLimiter hands out one token bucket per client IP. Idle buckets are
 // evicted so the map cannot grow without bound.
 type IPRateLimiter struct {
-	mu        sync.Mutex
-	visitors  map[string]*visitor
-	limit     rate.Limit
-	burst     int
-	idleAfter time.Duration
-	lastSweep time.Time
-	now       func() time.Time
+	mu         sync.Mutex
+	visitors   map[string]*visitor
+	limit      rate.Limit
+	burst      int
+	idleAfter  time.Duration
+	maxClients int
+	lastSweep  time.Time
+	now        func() time.Time
 }
 
 type visitor struct {
@@ -33,11 +34,12 @@ type visitor struct {
 // interval for each client IP.
 func NewIPRateLimiter(interval time.Duration, burst int) *IPRateLimiter {
 	return &IPRateLimiter{
-		visitors:  make(map[string]*visitor),
-		limit:     rate.Every(interval),
-		burst:     burst,
-		idleAfter: 10 * time.Minute,
-		now:       time.Now,
+		visitors:   make(map[string]*visitor),
+		limit:      rate.Every(interval),
+		burst:      burst,
+		idleAfter:  10 * time.Minute,
+		maxClients: maxTrackedClients,
+		now:        time.Now,
 	}
 }
 
@@ -53,11 +55,13 @@ func (l *IPRateLimiter) Allow(clientIP string) (bool, time.Duration) {
 	key := limiterKey(clientIP)
 	entry, ok := l.visitors[key]
 	if !ok {
-		if len(l.visitors) >= maxTrackedClients {
+		if len(l.visitors) >= l.maxClients {
 			l.sweepLocked(now, true)
 		}
-		if len(l.visitors) >= maxTrackedClients {
-			return false, time.Minute
+		if len(l.visitors) >= l.maxClients {
+			// Never lock out new clients when the table is full: forget the
+			// client seen longest ago instead.
+			l.evictLeastRecentLocked()
 		}
 		entry = &visitor{limiter: rate.NewLimiter(l.limit, l.burst)}
 		l.visitors[key] = entry
@@ -69,6 +73,17 @@ func (l *IPRateLimiter) Allow(clientIP string) (bool, time.Duration) {
 		return false, delay
 	}
 	return true, 0
+}
+
+func (l *IPRateLimiter) evictLeastRecentLocked() {
+	oldestKey := ""
+	var oldest time.Time
+	for key, entry := range l.visitors {
+		if oldestKey == "" || entry.lastSeen.Before(oldest) {
+			oldestKey, oldest = key, entry.lastSeen
+		}
+	}
+	delete(l.visitors, oldestKey)
 }
 
 func (l *IPRateLimiter) sweepLocked(now time.Time, force bool) {

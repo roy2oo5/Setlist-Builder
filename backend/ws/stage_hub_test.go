@@ -3,6 +3,7 @@ package ws
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -81,6 +82,39 @@ func TestStageHubCarriesTheCategoryOfARepeatedSong(t *testing.T) {
 	hub.applyCommand(command{Type: "CHANGE_SONG", SetlistID: "gig", SongID: "opener"})
 	if got := hub.Snapshot().CategoryID; got != "" {
 		t.Fatalf("category %q leaked from the previous song to a client that sent none", got)
+	}
+}
+
+func TestStageHubCapHoldsUnderSimultaneousConnects(t *testing.T) {
+	hub := NewStageHub()
+	server := httptest.NewServer(hub)
+	defer server.Close()
+	url := "ws" + server.URL[len("http"):]
+
+	var mu sync.Mutex
+	accepted := make([]*websocket.Conn, 0, maxClients+20)
+	var wg sync.WaitGroup
+	for range maxClients + 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			connection, _, err := websocket.DefaultDialer.Dial(url, nil)
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			accepted = append(accepted, connection)
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+	defer func() {
+		for _, connection := range accepted {
+			connection.Close()
+		}
+	}()
+	if len(accepted) != maxClients {
+		t.Fatalf("%d simultaneous connections were accepted, want exactly %d", len(accepted), maxClients)
 	}
 }
 
