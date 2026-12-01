@@ -1,18 +1,44 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE =
+  import.meta.env.VITE_ADMIN_API_BASE_URL ||
+  `${window.location.protocol}//${window.location.hostname}:8080`;
 
 export function getAdminToken() {
   return localStorage.getItem('band_admin_token') || sessionStorage.getItem('band_admin_token');
 }
 
-export function setAdminToken(token, remember) {
+export function getAdminUser() {
+  const stored = localStorage.getItem('band_admin_user') || sessionStorage.getItem('band_admin_user');
+  if (!stored) return null;
+  try {
+    return JSON.parse(stored);
+  } catch {
+    clearAdminToken();
+    return null;
+  }
+}
+
+export function getAdminAuthHeaders(url) {
+  const targetOrigin = new URL(url, window.location.href).origin;
+  const apiOrigin = new URL(API_BASE, window.location.href).origin;
+  const token = targetOrigin === apiOrigin ? getAdminToken() : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function setAdminToken(token, remember, user) {
   localStorage.removeItem('band_admin_token');
+  localStorage.removeItem('band_admin_user');
   sessionStorage.removeItem('band_admin_token');
-  (remember ? localStorage : sessionStorage).setItem('band_admin_token', token);
+  sessionStorage.removeItem('band_admin_user');
+  const storage = remember ? localStorage : sessionStorage;
+  storage.setItem('band_admin_token', token);
+  if (user) storage.setItem('band_admin_user', JSON.stringify(user));
 }
 
 export function clearAdminToken() {
   localStorage.removeItem('band_admin_token');
+  localStorage.removeItem('band_admin_user');
   sessionStorage.removeItem('band_admin_token');
+  sessionStorage.removeItem('band_admin_user');
 }
 
 export async function adminRequest(path, options = {}) {
@@ -21,7 +47,12 @@ export async function adminRequest(path, options = {}) {
   headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch {
+    throw new Error('Cannot connect to the backend. Check that the API is running and reachable.');
+  }
   if (response.status === 401) {
     clearAdminToken();
     if (window.location.pathname !== '/admin/login') {

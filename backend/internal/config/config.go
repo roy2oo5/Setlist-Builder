@@ -14,10 +14,6 @@ type Config struct {
 	MongoPassword string
 	MongoDatabase string
 	ServerPort    string
-	AdminUsername string
-	AdminPasscode string
-	AdminPIN      string
-	JWTSecret     string
 }
 
 func Load() (Config, error) {
@@ -31,10 +27,6 @@ func Load() (Config, error) {
 		MongoPassword: os.Getenv("MONGODB_PASSWORD"),
 		MongoDatabase: os.Getenv("MONGODB_DATABASE"),
 		ServerPort:    os.Getenv("SERVER_PORT"),
-		AdminUsername: os.Getenv("ADMIN_USERNAME"),
-		AdminPasscode: os.Getenv("ADMIN_PASSCODE"),
-		AdminPIN:      os.Getenv("ADMIN_PIN"),
-		JWTSecret:     os.Getenv("JWT_SECRET"),
 	}
 	if cfg.MongoURI == "" {
 		return Config{}, errors.New("MONGODB_URI is required")
@@ -44,21 +36,6 @@ func Load() (Config, error) {
 	}
 	if cfg.ServerPort == "" {
 		cfg.ServerPort = "8080"
-	}
-	if cfg.AdminUsername == "" {
-		cfg.AdminUsername = "admin"
-	}
-	if cfg.AdminPasscode == "" {
-		cfg.AdminPasscode = cfg.AdminPIN
-	}
-	if cfg.AdminPIN == "" {
-		return Config{}, errors.New("ADMIN_PIN is required")
-	}
-	if len(cfg.AdminPIN) != 4 {
-		return Config{}, errors.New("ADMIN_PIN must contain exactly 4 digits")
-	}
-	if cfg.JWTSecret == "" {
-		return Config{}, errors.New("JWT_SECRET is required")
 	}
 	return cfg, nil
 }

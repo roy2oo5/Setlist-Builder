@@ -43,7 +43,7 @@ func (db *MongoDB) Close(ctx context.Context) error {
 	return db.Client.Disconnect(ctx)
 }
 
-func (db *MongoDB) EnsureCollections(ctx context.Context, adminUsername, adminPasscode string) error {
+func (db *MongoDB) EnsureCollections(ctx context.Context) error {
 	for _, name := range []string{
 		"songs",
 		"chord_charts",
@@ -52,15 +52,14 @@ func (db *MongoDB) EnsureCollections(ctx context.Context, adminUsername, adminPa
 		"stage_snapshots",
 		"users",
 		"auth_sessions",
+		"bands",
+		"system_migrations",
 	} {
 		if err := db.createCollection(ctx, name); err != nil {
 			return err
 		}
 	}
 	if err := db.EnsureIndexes(ctx); err != nil {
-		return err
-	}
-	if err := db.SeedAdminUser(ctx, adminUsername, adminPasscode); err != nil {
 		return err
 	}
 	return nil
@@ -83,6 +82,7 @@ func (db *MongoDB) EnsureIndexes(ctx context.Context) error {
 		{Keys: bson.D{{Key: "title", Value: 1}}},
 		{Keys: bson.D{{Key: "artist", Value: 1}}},
 		{Keys: bson.D{{Key: "tags", Value: 1}}},
+		{Keys: bson.D{{Key: "bandId", Value: 1}, {Key: "title", Value: 1}}},
 	})
 	if err != nil {
 		return fmt.Errorf("create song indexes: %w", err)
@@ -99,16 +99,40 @@ func (db *MongoDB) EnsureIndexes(ctx context.Context) error {
 	}); err != nil {
 		return fmt.Errorf("create stage snapshot index: %w", err)
 	}
+	if _, err := db.Database.Collection("setlists").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys: bson.D{{Key: "bandId", Value: 1}, {Key: "updatedAt", Value: -1}},
+	}); err != nil {
+		return fmt.Errorf("create band setlist index: %w", err)
+	}
 	if _, err := db.Database.Collection("setlist_entries").Indexes().CreateOne(ctx, mongo.IndexModel{
 		Keys: bson.D{{Key: "setlistId", Value: 1}, {Key: "position", Value: 1}},
 	}); err != nil {
 		return fmt.Errorf("create setlist entry index: %w", err)
 	}
 	if _, err := db.Database.Collection("users").Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: "username", Value: 1}},
+		Keys: bson.D{{Key: "phoneNormalized", Value: 1}},
+		Options: options.Index().
+			SetUnique(true).
+			SetPartialFilterExpression(bson.M{"role": "leader"}),
+	}); err != nil {
+		return fmt.Errorf("create leader phone index: %w", err)
+	}
+	if _, err := db.Database.Collection("users").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys: bson.D{{Key: "bandId", Value: 1}, {Key: "phoneNormalized", Value: 1}},
+		Options: options.Index().
+			SetUnique(true).
+			SetPartialFilterExpression(bson.M{
+				"bandId":          bson.M{"$type": "string"},
+				"phoneNormalized": bson.M{"$type": "string"},
+			}),
+	}); err != nil {
+		return fmt.Errorf("create band member phone index: %w", err)
+	}
+	if _, err := db.Database.Collection("bands").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "teamCodeHash", Value: 1}},
 		Options: options.Index().SetUnique(true),
 	}); err != nil {
-		return fmt.Errorf("create user index: %w", err)
+		return fmt.Errorf("create team code index: %w", err)
 	}
 	if _, err := db.Database.Collection("auth_sessions").Indexes().CreateMany(ctx, []mongo.IndexModel{
 		{

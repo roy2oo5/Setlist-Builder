@@ -8,6 +8,7 @@ import (
 
 type Song struct {
 	ID            primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+	BandID        string             `json:"-" bson:"bandId"`
 	Title         string             `json:"title" bson:"title"`
 	Artist        string             `json:"artist" bson:"artist"`
 	DefaultKey    string             `json:"defaultKey" bson:"defaultKey"`
@@ -19,6 +20,7 @@ type Song struct {
 
 type ChordChart struct {
 	ID        string         `json:"id" bson:"_id,omitempty"`
+	BandID    string         `json:"-" bson:"bandId"`
 	SongID    string         `json:"songId" bson:"songId"`
 	Key       string         `json:"key" bson:"key"`
 	Sections  []ChordSection `json:"sections" bson:"sections"`
@@ -43,6 +45,7 @@ type ChordAnchor struct {
 
 type Setlist struct {
 	ID         primitive.ObjectID   `json:"id" bson:"_id,omitempty"`
+	BandID     string               `json:"-" bson:"bandId"`
 	GigName    string               `json:"gigName" bson:"gigName"`
 	SongIDs    []primitive.ObjectID `json:"songIds" bson:"songIds"`
 	Categories []SetlistCategory    `json:"categories" bson:"categories"`
@@ -58,6 +61,7 @@ type SetlistCategory struct {
 
 type SetlistEntry struct {
 	ID          string `json:"id" bson:"_id,omitempty"`
+	BandID      string `json:"-" bson:"bandId"`
 	SetlistID   string `json:"setlistId" bson:"setlistId"`
 	SongID      string `json:"songId" bson:"songId"`
 	Section     string `json:"section" bson:"section"`
@@ -71,6 +75,7 @@ type SetlistEntry struct {
 
 type StageSnapshot struct {
 	ID             string    `json:"id" bson:"_id,omitempty"`
+	BandID         string    `json:"-" bson:"bandId"`
 	SetlistID      string    `json:"setlistId" bson:"setlistId"`
 	CurrentEntryID string    `json:"currentEntryId" bson:"currentEntryId"`
 	Mode           string    `json:"mode" bson:"mode"`
@@ -80,12 +85,22 @@ type StageSnapshot struct {
 }
 
 type User struct {
-	ID           string    `json:"id" bson:"_id,omitempty"`
-	Username     string    `json:"username" bson:"username"`
-	PasscodeHash string    `json:"-" bson:"passcodeHash"`
-	Role         string    `json:"role" bson:"role"`
-	CreatedAt    time.Time `json:"createdAt" bson:"createdAt"`
-	UpdatedAt    time.Time `json:"updatedAt" bson:"updatedAt"`
+	ID              string    `json:"id" bson:"_id,omitempty"`
+	Username        string    `json:"-" bson:"username,omitempty"`
+	Name            string    `json:"name" bson:"name"`
+	Phone           string    `json:"phone" bson:"phone"`
+	PhoneNormalized string    `json:"-" bson:"phoneNormalized"`
+	PasswordHash    string    `json:"-" bson:"passwordHash,omitempty"`
+	Role            string    `json:"role" bson:"role"`
+	BandID          string    `json:"-" bson:"bandId"`
+	CreatedAt       time.Time `json:"createdAt" bson:"createdAt"`
+	UpdatedAt       time.Time `json:"updatedAt" bson:"updatedAt"`
+}
+
+type Band struct {
+	ID        string    `json:"id" bson:"_id,omitempty"`
+	Name      string    `json:"name" bson:"name"`
+	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
 }
 
 type AuthSession struct {

@@ -1,9 +1,21 @@
+import { getAdminUser } from '../api/adminClient';
+
 const DATABASE_NAME = 'setlist-builder-stage';
 const DATABASE_VERSION = 1;
 const STORE_NAME = 'gig-packs';
 const ACTIVE_PACK_KEY = 'active';
 const PACK_FALLBACK_KEY = 'stage_gig_pack';
 const SETTINGS_KEY = 'stage_device_settings';
+
+function activePackKey() {
+  const bandID = getAdminUser()?.band?.id;
+  return bandID ? `band:${bandID}` : ACTIVE_PACK_KEY;
+}
+
+function fallbackPackKey() {
+  const bandID = getAdminUser()?.band?.id;
+  return bandID ? `${PACK_FALLBACK_KEY}:${bandID}` : PACK_FALLBACK_KEY;
+}
 
 function openStageDatabase() {
   return new Promise((resolve, reject) => {
@@ -25,7 +37,7 @@ function openStageDatabase() {
 
 function readLocalPack() {
   try {
-    const stored = window.localStorage.getItem(PACK_FALLBACK_KEY);
+    const stored = window.localStorage.getItem(fallbackPackKey());
     return stored ? JSON.parse(stored) : null;
   } catch (error) {
     console.warn('Could not read the local gig-pack fallback:', error);
@@ -40,7 +52,7 @@ export async function loadGigPack() {
       const pack = await new Promise((resolve, reject) => {
         const request = database.transaction(STORE_NAME, 'readonly')
           .objectStore(STORE_NAME)
-          .get(ACTIVE_PACK_KEY);
+          .get(activePackKey());
         request.onsuccess = () => resolve(request.result || null);
         request.onerror = () => reject(request.error || new Error('Unable to read the offline gig pack.'));
       });
@@ -61,7 +73,7 @@ export async function saveGigPack(pack) {
     try {
       await new Promise((resolve, reject) => {
         const transaction = database.transaction(STORE_NAME, 'readwrite');
-        transaction.objectStore(STORE_NAME).put(pack, ACTIVE_PACK_KEY);
+        transaction.objectStore(STORE_NAME).put(pack, activePackKey());
         transaction.oncomplete = resolve;
         transaction.onerror = () => reject(transaction.error || new Error('Unable to cache the gig pack.'));
         transaction.onabort = () => reject(transaction.error || new Error('The gig-pack cache transaction was aborted.'));
@@ -75,7 +87,7 @@ export async function saveGigPack(pack) {
   }
 
   try {
-    window.localStorage.setItem(PACK_FALLBACK_KEY, JSON.stringify(pack));
+    window.localStorage.setItem(fallbackPackKey(), JSON.stringify(pack));
     return 'localStorage';
   } catch (fallbackError) {
     throw new Error(`Could not save this gig pack offline. IndexedDB: ${indexedDBError.message} Local storage: ${fallbackError.message}`);

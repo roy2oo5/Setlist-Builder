@@ -5,61 +5,19 @@ import (
 	"net/http"
 	"strings"
 
-	"setlist-builder/backend/internal/config"
 	"setlist-builder/backend/internal/database"
 	"setlist-builder/backend/internal/models"
 )
 
-func NewAPIHandler(db *database.MongoDB, cfg config.Config) http.Handler {
+func NewAPIHandler(db *database.MongoDB) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/auth/unlock", unlockHandler(db, cfg))
+	mux.HandleFunc("POST /api/auth/register", registerLeaderHandler(db))
+	mux.HandleFunc("POST /api/auth/login", leaderLoginHandler(db))
+	mux.HandleFunc("POST /api/auth/join", joinBandHandler(db))
 	mux.HandleFunc("GET /api/auth/me", currentUserHandler(db))
-	mux.HandleFunc("GET /api/songs", listSongsHandler(db))
-	mux.HandleFunc("POST /api/songs", createSongHandler(db))
-	mux.HandleFunc("GET /api/songs/{id}", getSongHandler(db))
-	mux.HandleFunc("PATCH /api/songs/{id}", updateSongHandler(db))
-	mux.HandleFunc("DELETE /api/songs/{id}", deleteSongHandler(db))
-	mux.HandleFunc("GET /api/songs/{id}/chords", getChordChartHandler(db))
-	mux.HandleFunc("PUT /api/songs/{id}/chords", saveChordChartHandler(db))
-	mux.HandleFunc("GET /api/setlists", listSetlistsHandler(db))
-	mux.HandleFunc("POST /api/setlists", createSetlistHandler(db))
-	mux.HandleFunc("GET /api/setlists/{id}/entries", listEntriesHandler(db))
-	mux.HandleFunc("POST /api/setlists/{id}/entries", addEntryHandler(db))
-	mux.HandleFunc("DELETE /api/setlists/{id}/entries/{entryID}", deleteEntryHandler(db))
-	mux.HandleFunc("GET /api/setlists/{id}/stage", getStageSnapshotHandler(db))
-	mux.HandleFunc("PUT /api/setlists/{id}/stage", saveStageSnapshotHandler(db))
+	mux.HandleFunc("POST /api/auth/logout", logoutHandler(db))
+	mux.HandleFunc("GET /api/stage/gig-pack", bandGigPackHandler(db))
 	return mux
-}
-
-func unlockHandler(db *database.MongoDB, cfg config.Config) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var input struct {
-			Passcode string `json:"passcode"`
-		}
-		if err := decodeJSON(r, &input); err != nil {
-			writeError(w, http.StatusBadRequest, err)
-			return
-		}
-		user, err := db.AuthenticateUser(r.Context(), cfg.AdminUsername, input.Passcode)
-		if errors.Is(err, database.ErrNotFound) || errors.Is(err, database.ErrInvalidCredentials) {
-			writeError(w, http.StatusUnauthorized, errors.New("invalid passcode"))
-			return
-		}
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, err)
-			return
-		}
-		token, expiresAt, err := db.CreateSession(r.Context(), user.ID)
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]interface{}{
-			"token":     token,
-			"expiresAt": expiresAt,
-			"user":      user,
-		})
-	}
 }
 
 func currentUserHandler(db *database.MongoDB) http.HandlerFunc {
@@ -69,7 +27,12 @@ func currentUserHandler(db *database.MongoDB) http.HandlerFunc {
 			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
 			return
 		}
-		writeJSON(w, http.StatusOK, user)
+		band, err := db.GetBand(r.Context(), user.BandID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]interface{}{"user": user, "band": band})
 	}
 }
 

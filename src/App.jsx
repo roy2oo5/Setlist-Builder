@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { adminRequest, setAdminToken } from './api/adminClient';
+import { adminRequest, clearAdminToken, getAdminUser, setAdminToken } from './api/adminClient';
 import ProtectedRoute from './components/ProtectedRoute';
 import { getDiatonicChords, parseChordProLine, transposeChord, transposeContent } from './utils/chordPro';
 import { createGigPack, downloadGigPack } from './utils/gigPack';
@@ -16,47 +16,138 @@ const pages = [
 ];
 
 function Sidebar({ activePage, onNavigate, onViewStage }) {
+  const user = getAdminUser();
   return <aside className="sidebar">
     <div className="brand"><div className="brand__mark">♪</div><div><strong>Setlist</strong><span>Builder</span></div></div>
     <nav className="sidebar__nav" aria-label="Main navigation">
       <span className="sidebar__label">Workspace</span>
       {pages.map((item) => <button className={`nav-item ${activePage === item.id ? 'nav-item--active' : ''}`} key={item.id} onClick={() => item.id === 'view-song' ? onViewStage() : onNavigate(item.id)} type="button"><span>{item.icon}</span>{item.label}</button>)}
     </nav>
-    <div className="sidebar__footer"><span className="avatar" aria-hidden="true">B</span><div title="Band Velvet Street workspace"><strong>Band Velvet Street</strong><span>Workspace</span></div><button className="icon-button" aria-label="Workspace settings" type="button">•••</button></div>
+    <div className="sidebar__footer">
+      <span className="avatar" aria-hidden="true">{(user?.band?.name || 'B').slice(0, 1).toUpperCase()}</span>
+      <div title={user?.band?.name || 'Band workspace'}>
+        <strong>{user?.band?.name || 'Band workspace'}</strong>
+        <span>{user?.name || 'Leader'} · Leader</span>
+      </div>
+    </div>
   </aside>;
 }
 
+function TeamCodeButton() {
+  const [teamCode, setTeamCode] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
+
+  async function rotateTeamCode() {
+    if (!window.confirm('Generate a new team code? The current code will stop working.')) return;
+    try {
+      const result = await adminRequest('/api/admin/team-code', { method: 'POST' });
+      setTeamCode(result.teamCode);
+      setCopied(false);
+      setError('');
+    } catch (error) {
+      window.alert(error.message);
+    }
+  }
+
+  async function copyTeamCode() {
+    try {
+      await navigator.clipboard.writeText(teamCode);
+      setCopied(true);
+      setError('');
+    } catch {
+      setError('Copy is unavailable here; select the code above to copy it.');
+    }
+  }
+
+  return <>
+    <button className="team-code-button" onClick={rotateTeamCode} type="button">Team code</button>
+    {teamCode && (
+      <div className="team-code-overlay" role="presentation">
+        <section aria-labelledby="team-code-title" aria-modal="true" className="team-code-dialog" role="dialog">
+          <h2 id="team-code-title">New team code</h2>
+          <p>The previous code is no longer valid. Share this new code with members.</p>
+          <input aria-label="New team code" readOnly value={teamCode} />
+          {error && <p role="alert" className="auth-error">{error}</p>}
+          <div className="team-code-dialog-actions">
+            <button className="team-code-button" onClick={copyTeamCode} type="button">{copied ? 'Copied' : 'Copy code'}</button>
+            <button className="sign-out-button" onClick={() => setTeamCode('')} type="button">Close</button>
+          </div>
+        </section>
+      </div>
+    )}
+  </>;
+}
+
+function SignOutButton() {
+  async function signOut() {
+    try {
+      await adminRequest('/api/auth/logout', { method: 'POST' });
+    } catch (error) {
+      window.alert(`Signed out on this device, but the server session could not be revoked: ${error.message}`);
+    } finally {
+      clearAdminToken();
+      window.location.assign('/admin/login');
+    }
+  }
+
+  return <button className="sign-out-button" onClick={signOut} type="button">Sign out</button>;
+}
+
 function LoginPage({ onUnlock }) {
-  const [pin, setPin] = useState(['', '', '', '']);
+  const [accessMode, setAccessMode] = useState('leader');
+  const [leaderMode, setLeaderMode] = useState('register');
+  const [form, setForm] = useState({ name: '', bandName: '', phone: '', password: '', teamCode: '' });
   const [rememberDevice, setRememberDevice] = useState(true);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
-  function updatePin(index, value) {
-    const digit = value.replace(/\D/g, '').slice(-1);
-    const nextPin = [...pin];
-    nextPin[index] = digit;
-    setPin(nextPin);
+  const [registeredTeamCode, setRegisteredTeamCode] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  function updateField(event) {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (pin.some((digit) => !digit)) {
-      setError('Enter the complete 4-digit PIN');
-      return;
-    }
     setStatus('loading');
     setError('');
     try {
-      const result = await adminRequest('/api/admin/login', {
+      const endpoint = accessMode === 'member'
+        ? '/api/auth/join'
+        : leaderMode === 'register'
+          ? '/api/auth/register'
+          : '/api/auth/login';
+      const body = accessMode === 'member'
+        ? { name: form.name, phone: form.phone, teamCode: form.teamCode }
+        : leaderMode === 'register'
+          ? { name: form.name, bandName: form.bandName, phone: form.phone, password: form.password }
+          : { phone: form.phone, password: form.password };
+      const result = await adminRequest(endpoint, {
         method: 'POST',
-        body: JSON.stringify({ pin: pin.join('') }),
+        body: JSON.stringify(body),
       });
-      setAdminToken(result.token, rememberDevice);
+      setAdminToken(result.token, rememberDevice, { ...result.user, band: result.band });
       setStatus('ready');
-      window.setTimeout(onUnlock, 300);
+      if (accessMode === 'member') {
+        window.location.assign('/stage');
+      } else if (leaderMode === 'register') {
+        setRegisteredTeamCode(result.teamCode);
+      } else {
+        window.setTimeout(onUnlock, 300);
+      }
     } catch (requestError) {
       setStatus('idle');
-      setError(requestError.message || 'Invalid PIN');
+      setError(requestError.message || 'Unable to continue');
+    }
+  }
+
+  async function copyTeamCode() {
+    try {
+      await navigator.clipboard.writeText(registeredTeamCode);
+      setCopied(true);
+    } catch {
+      setError('Copy was unavailable in this browser. Select and copy the team code.');
     }
   }
 
@@ -74,52 +165,74 @@ function LoginPage({ onUnlock }) {
         <div className="login-card__body">
           <div className="stage-logo">♪</div>
           <h1>STAGECHORD</h1>
-          <p className="login-subtitle">Band Leader &amp; Musician Console</p>
+          <p className="login-subtitle">Your band's private setlist workspace</p>
 
-          <form onSubmit={handleSubmit}>
-            <div className="pin-label">
-              <label htmlFor="pin-0">⌁ &nbsp; ENTER BAND ADMIN PASSCODE</label>
-              <span>DIGITS: 4</span>
+          <div aria-label="Account type" className="auth-tabs" role="tablist">
+            <button aria-selected={accessMode === 'leader'} className={accessMode === 'leader' ? 'auth-tab auth-tab--active' : 'auth-tab'} onClick={() => { setAccessMode('leader'); setRegisteredTeamCode(''); setError(''); }} role="tab" type="button">Leader</button>
+            <button aria-selected={accessMode === 'member'} className={accessMode === 'member' ? 'auth-tab auth-tab--active' : 'auth-tab'} onClick={() => { setAccessMode('member'); setRegisteredTeamCode(''); setError(''); }} role="tab" type="button">Join as Member</button>
+          </div>
+
+          {accessMode === 'leader' && !registeredTeamCode && (
+            <div aria-label="Leader account action" className="auth-mode-tabs" role="tablist">
+              <button aria-selected={leaderMode === 'register'} className={leaderMode === 'register' ? 'auth-mode-tab auth-mode-tab--active' : 'auth-mode-tab'} onClick={() => { setLeaderMode('register'); setError(''); }} role="tab" type="button">Register a Band</button>
+              <button aria-selected={leaderMode === 'login'} className={leaderMode === 'login' ? 'auth-mode-tab auth-mode-tab--active' : 'auth-mode-tab'} onClick={() => { setLeaderMode('login'); setError(''); }} role="tab" type="button">Leader Login</button>
             </div>
-            <div className="pin-grid">
-              {pin.map((digit, index) => (
-                <input
-                  aria-label={`Passcode digit ${index + 1}`}
-                  className="pin-input"
-                  id={`pin-${index}`}
-                  inputMode="numeric"
-                  key={index}
-                  maxLength={1}
-                  onChange={(event) => updatePin(index, event.target.value)}
-                  placeholder="·"
-                  type="text"
-                  value={digit}
-                />
-              ))}
-            </div>
+          )}
 
-            <div className="login-help"><span>⚿ &nbsp; Authorized Band Administrator</span></div>
-            {error && <p role="alert" style={{ color: '#ff9f43', margin: '8px 0', fontSize: 13 }}>{error}</p>}
+          {registeredTeamCode ? (
+            <section className="team-code-card">
+              <p>Band created. Share this team code with members so they can join.</p>
+              <strong aria-label="Your band team code">{registeredTeamCode}</strong>
+              {error && <p role="alert" className="auth-error">{error}</p>}
+              <button className="unlock-button" onClick={copyTeamCode} type="button">{copied ? 'Copied' : 'Copy team code'}</button>
+              <p className="team-code-warning">Keep this code private. Anyone with it can join your band.</p>
+              <button className="auth-link-button" onClick={onUnlock} type="button">Continue to {form.bandName || 'your band'} →</button>
+            </section>
+          ) : (
+            <form className="auth-form" onSubmit={handleSubmit}>
+              {(accessMode === 'member' || leaderMode === 'register') && (
+                <label>
+                  {accessMode === 'member' ? 'Your name' : 'Leader name'}
+                  <input autoComplete="name" name="name" onChange={updateField} required value={form.name} />
+                </label>
+              )}
+              {accessMode === 'leader' && leaderMode === 'register' && (
+                <label>
+                  Band name
+                  <input autoComplete="organization" name="bandName" onChange={updateField} required value={form.bandName} />
+                </label>
+              )}
+              <label>
+                Phone number
+                <input autoComplete="tel" inputMode="tel" name="phone" onChange={updateField} required type="tel" value={form.phone} />
+              </label>
+              {accessMode === 'member' ? (
+                <label>
+                  Team code
+                  <input autoCapitalize="characters" autoComplete="off" name="teamCode" onChange={updateField} required value={form.teamCode} />
+                </label>
+              ) : (
+                <label>
+                  Password
+                  <input autoComplete={leaderMode === 'register' ? 'new-password' : 'current-password'} minLength={8} name="password" onChange={updateField} required type="password" value={form.password} />
+                </label>
+              )}
 
-            <label className="remember-device">
-              <input
-                checked={rememberDevice}
-                onChange={(event) => setRememberDevice(event.target.checked)}
-                type="checkbox"
-              />
-              <span className="checkbox-mark">✓</span>
-              Remember this stage device for 30 days
-            </label>
+              {error && <p role="alert" className="auth-error">{error}</p>}
+              <label className="remember-device">
+                <input checked={rememberDevice} onChange={(event) => setRememberDevice(event.target.checked)} type="checkbox" />
+                <span className="checkbox-mark">✓</span>
+                Keep me signed in on this device
+              </label>
+              <button className="unlock-button" disabled={status === 'loading'} type="submit">
+                {status === 'loading' ? 'Please wait…' : accessMode === 'member' ? 'Join Band' : leaderMode === 'register' ? 'Create Band' : 'Log In'}
+              </button>
+            </form>
+          )}
 
-            <button className="unlock-button" disabled={status === 'loading'} type="submit">
-              <span>{status === 'loading' ? '◌' : status === 'ready' ? '✓' : '↗'}</span>
-              {status === 'loading' ? 'Authenticating Mesh...' : status === 'ready' ? 'Stage Console Ready' : 'Unlock Admin Console'}
-            </button>
-          </form>
-
-          <div className="patch-status"><span><i /> Secure Admin Session</span></div>
+          <div className="patch-status"><span><i /> Private band workspace</span></div>
         </div>
-        <footer className="login-footer">♢ &nbsp; ENCRYPTED LOCAL STAGE MESH NETWORK • V3.8.2</footer>
+        <footer className="login-footer">♢ &nbsp; BAND SETLIST &amp; SONG WORKSPACE</footer>
       </section>
 
     </main>
@@ -1683,7 +1796,14 @@ function Workspace({ onViewStage }) {
     <div className="app-shell">
       <Sidebar activePage={activePage} onNavigate={navigatePage} onViewStage={onViewStage} />
       <main className="main-content">
-        <header className="topbar"><div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{page.label}</strong></div><button aria-label="Band Admin account" className="profile-button" type="button"><span aria-hidden="true" className="avatar avatar--small">B</span><span className="hide-mobile">Band Admin</span><span aria-hidden="true">⌄</span></button></header>
+        <header className="topbar">
+          <div className="breadcrumb"><span>{getAdminUser()?.band?.name || 'Band'}</span><b>/</b><strong>{page.label}</strong></div>
+          <div className="topbar-actions">
+            <TeamCodeButton />
+            <span className="profile-button"><span aria-hidden="true" className="avatar avatar--small">{(getAdminUser()?.name || 'L').slice(0, 1).toUpperCase()}</span><span className="hide-mobile">{getAdminUser()?.name || 'Leader'}</span></span>
+            <SignOutButton />
+          </div>
+        </header>
         {activePage === 'library' ? <SongLibraryPage onAddSong={() => navigatePage('add-song')} /> : activePage === 'add-song' ? <AddSongPage /> : activePage === 'chord-builder' ? <ChordBuilderPage /> : activePage === 'edit-song' ? location.pathname.endsWith('/chords') ? <ChordBuilderPage editSongId={location.pathname.split('/')[3]} /> : <EditSongPage /> : activePage === 'setlist-builder' ? <SetlistBuilderPage /> : activePage === 'view-setlist' ? <ViewSetlistPage /> : <div className="content"><div className="page-heading"><h1>{page.label}</h1></div><section className="empty-state"><span className="empty-state__icon">{page.icon}</span><h2>{page.label}</h2><p>No content configured.</p></section></div>}
       </main>
     </div>

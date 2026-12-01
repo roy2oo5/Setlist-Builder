@@ -3,6 +3,7 @@ import { parseChordProLine, transposeChord, transposeContent } from '../utils/ch
 import { downloadGigPack } from '../utils/gigPack';
 import { loadDeviceSettings, loadGigPack, saveDeviceSettings, saveGigPack } from '../db/stageStore';
 import useStageSync, { getGigPackURL } from '../hooks/useStageSync';
+import { getAdminAuthHeaders } from '../api/adminClient';
 import './stage-view.css';
 
 const defaultSettings = {
@@ -119,6 +120,7 @@ export default function StageView() {
   const [remoteScroll, setRemoteScroll] = useState(null);
   const [setupOpen, setSetupOpen] = useState(false);
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
+  const [songSearch, setSongSearch] = useState('');
   const [loadingPack, setLoadingPack] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
@@ -136,6 +138,10 @@ export default function StageView() {
   const suppressScrollUntilRef = useRef(0);
 
   const entriesFromPack = useMemo(() => getSetlistEntries(pack), [pack]);
+  const searchQuery = songSearch.trim().toLowerCase();
+  const matchingEntries = searchQuery
+    ? entries.filter(({ song }) => `${song.title || ''} ${song.artist || ''}`.toLowerCase().includes(searchQuery))
+    : entries;
   const currentEntry = entries.find((entry) => entry.song.id === activeSongId) || entries[0] || null;
 
   function applyRemoteState(remoteState, sourceEntries = entries) {
@@ -215,7 +221,8 @@ export default function StageView() {
   const refreshPack = useCallback(async (showFeedback = true) => {
     if (showFeedback) setSyncing(true);
     try {
-      const response = await fetch(getGigPackURL(), { cache: 'no-store' });
+      const gigPackURL = getGigPackURL();
+      const response = await fetch(gigPackURL, { cache: 'no-store', headers: getAdminAuthHeaders(gigPackURL) });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || `Gig sync failed (${response.status}).`);
@@ -504,9 +511,13 @@ export default function StageView() {
         throw new Error('This file is not a valid Setlist Builder gig pack.');
       }
       try {
-        const response = await fetch(getGigPackURL(), {
+        const gigPackURL = getGigPackURL();
+        const response = await fetch(gigPackURL, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAdminAuthHeaders(gigPackURL),
+          },
           body: JSON.stringify(importedPack),
         });
         if (!response.ok) {
@@ -564,7 +575,7 @@ export default function StageView() {
             </select>
           </label>
           <button aria-label="Open gig setup and sync" className="offline-stage-icon-button" onClick={() => setSetupOpen(true)} type="button">⚙</button>
-          <button aria-label="Browse songs and categories" className="offline-stage-icon-button" onClick={() => setCategoryDrawerOpen(true)} type="button">☷</button>
+          <button aria-label="Browse songs and categories" className="offline-stage-icon-button" onClick={() => { setSongSearch(''); setCategoryDrawerOpen(true); }} type="button">☷</button>
         </div>
       </header>
 
@@ -688,16 +699,16 @@ export default function StageView() {
       {categoryDrawerOpen && (
         <aside aria-label="Setlist song navigation" className="offline-stage-drawer offline-stage-song-drawer">
           <header><div><h2>{pack?.setlist?.gigName || 'Setlist'}</h2><p>Categories and song order</p></div><button aria-label="Close song drawer" onClick={() => setCategoryDrawerOpen(false)} type="button">×</button></header>
-          {(pack?.setlist?.categories || []).map((category) => (
+          <input aria-label="Search songs" className="offline-stage-song-search" onChange={(event) => setSongSearch(event.target.value)} placeholder="Search songs or artists" type="search" value={songSearch} />
+          {(pack?.setlist?.categories || []).filter((category) => !searchQuery || matchingEntries.some((entry) => entry.category.id === category.id)).map((category) => (
             <section className="offline-stage-drawer-category" key={category.id}>
               <h3>{category.name}</h3>
-              {(category.songIds || []).map((songId) => {
-                const entry = entries.find((candidate) => candidate.song.id === songId);
-                if (!entry) return null;
+              {matchingEntries.filter((entry) => entry.category.id === category.id).map((entry) => {
+                const songId = entry.song.id;
                 return (
                   <button
                     className={activeSongId === songId ? 'offline-stage-drawer-song is-active' : 'offline-stage-drawer-song'}
-                    key={`${category.id}-${songId}`}
+                    key={entry.key}
                     onClick={() => navigateToEntry(entry)}
                     type="button"
                   >
@@ -708,6 +719,7 @@ export default function StageView() {
             </section>
           ))}
           {entries.length === 0 && <p className="offline-stage-drawer-note">Import or sync a gig pack to see songs.</p>}
+          {entries.length > 0 && searchQuery && matchingEntries.length === 0 && <p className="offline-stage-drawer-note" role="status">No songs found.</p>}
         </aside>
       )}
     </main>

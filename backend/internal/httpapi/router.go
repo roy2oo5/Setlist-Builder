@@ -7,20 +7,17 @@ import (
 	"net/url"
 	"strings"
 
-	"setlist-builder/backend/internal/config"
 	"setlist-builder/backend/internal/database"
 )
 
-func NewRouter(db *database.MongoDB, cfg config.Config) http.Handler {
+func NewRouter(db *database.MongoDB) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler(db))
-	api := NewAPIHandler(db, cfg)
+	api := NewAPIHandler(db)
 	mux.Handle("/api/", authenticationMiddleware(db, api))
 	adminMux := http.NewServeMux()
-	adminMux.HandleFunc("POST /api/admin/login", adminLoginHandler(cfg))
 	registerAdminRoutes(adminMux, db)
-	mux.Handle("/api/admin/login", corsMiddleware(adminMux))
-	mux.Handle("/api/admin/", requireAdmin(cfg, corsMiddleware(adminMux)))
+	mux.Handle("/api/admin/", authenticationMiddleware(db, requireLeader(corsMiddleware(adminMux))))
 	return corsMiddleware(mux)
 }
 

@@ -10,7 +10,7 @@ func TestCorsAllowsLocalFrontendOnSameLanHost(t *testing.T) {
 	handler := corsMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
-	request := httptest.NewRequest(http.MethodOptions, "http://192.168.1.114:8080/api/admin/login", nil)
+	request := httptest.NewRequest(http.MethodOptions, "http://192.168.1.114:8080/api/admin/songs", nil)
 	request.Host = "192.168.1.114:8080"
 	request.Header.Set("Origin", "http://192.168.1.114:5173")
 
@@ -26,7 +26,7 @@ func TestCorsRejectsDifferentHost(t *testing.T) {
 	handler := corsMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
-	request := httptest.NewRequest(http.MethodOptions, "http://192.168.1.114:8080/api/admin/login", nil)
+	request := httptest.NewRequest(http.MethodOptions, "http://192.168.1.114:8080/api/admin/songs", nil)
 	request.Host = "192.168.1.114:8080"
 	request.Header.Set("Origin", "http://192.168.1.115:5173")
 

@@ -25,7 +25,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("connect to MongoDB: %v", err)
 	}
-	if err := db.EnsureCollections(context.Background(), cfg.AdminUsername, cfg.AdminPasscode); err != nil {
+	if err := db.EnsureCollections(context.Background()); err != nil {
 		log.Fatalf("initialize MongoDB collections: %v", err)
 	}
 	defer func() {
@@ -38,7 +38,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              ":" + cfg.ServerPort,
-		Handler:           httpapi.NewRouter(db, cfg),
+		Handler:           httpapi.NewRouter(db),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

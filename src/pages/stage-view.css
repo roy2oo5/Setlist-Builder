@@ -526,6 +526,16 @@
   left: 0;
   right: auto;
 }
+.offline-stage-song-search {
+  background: var(--stage-surface-alt);
+  border: 1px solid var(--stage-control-border);
+  border-radius: 8px;
+  color: var(--stage-ink);
+  font: inherit;
+  min-height: 44px;
+  padding: 0 12px;
+  width: 100%;
+}
 .offline-stage-drawer-category {
   margin: 17px 0;
 }

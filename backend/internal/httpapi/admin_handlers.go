@@ -20,7 +20,26 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
+var errSetlistSongOutsideBand = errors.New("setlists can only include songs from this band's library")
+
 func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
+	mux.HandleFunc("POST /api/admin/team-code", func(w http.ResponseWriter, r *http.Request) {
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		teamCode, err := db.RotateTeamCode(r.Context(), user.BandID)
+		if errors.Is(err, database.ErrNotFound) {
+			writeError(w, http.StatusNotFound, err)
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"teamCode": teamCode})
+	})
 	mux.HandleFunc("GET /api/admin/scales", func(w http.ResponseWriter, r *http.Request) {
 		data, err := os.ReadFile("scales_chords.json")
 		if err != nil {
@@ -35,10 +54,14 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 		writeJSON(w, http.StatusOK, catalog)
 	})
 	mux.HandleFunc("GET /api/admin/songs", func(w http.ResponseWriter, r *http.Request) {
-		filter := bson.M{}
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		conditions := bson.A{bson.M{"bandId": user.BandID}}
 		query := strings.TrimSpace(r.URL.Query().Get("q"))
 		key := strings.TrimSpace(r.URL.Query().Get("key"))
-		conditions := bson.A{}
 		if query != "" {
 			conditions = append(conditions, bson.M{"$or": bson.A{
 				bson.M{"title": bson.M{"$regex": query, "$options": "i"}},
@@ -48,9 +71,7 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 		if key != "" && key != "All" {
 			conditions = append(conditions, bson.M{"defaultKey": key})
 		}
-		if len(conditions) > 0 {
-			filter["$and"] = conditions
-		}
+		filter := bson.M{"$and": conditions}
 		cursor, err := db.Database.Collection("songs").Find(r.Context(), filter,
 			options.Find().SetSort(bson.D{{Key: "title", Value: 1}}))
 		if err != nil {
@@ -67,7 +88,12 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 	})
 
 	mux.HandleFunc("GET /api/admin/songs/{id}", func(w http.ResponseWriter, r *http.Request) {
-		song, err := findAdminSong(r.Context(), db, r.PathValue("id"))
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		song, err := findAdminSong(r.Context(), db, r.PathValue("id"), user.BandID)
 		if err != nil {
 			writeAdminSongError(w, err)
 			return
@@ -76,6 +102,11 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 	})
 
 	mux.HandleFunc("POST /api/admin/songs", func(w http.ResponseWriter, r *http.Request) {
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
 		var input models.Song
 		if err := decodeJSON(r, &input); err != nil {
 			writeError(w, http.StatusBadRequest, err)
@@ -86,6 +117,7 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			return
 		}
 		input.ID = primitive.NewObjectID()
+		input.BandID = user.BandID
 		input.UpdatedAt = time.Now().UTC()
 		if _, err := db.Database.Collection("songs").InsertOne(r.Context(), input); err != nil {
 			writeError(w, http.StatusInternalServerError, err)
@@ -95,6 +127,11 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 	})
 
 	mux.HandleFunc("PUT /api/admin/songs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
 		objectID, err := primitive.ObjectIDFromHex(r.PathValue("id"))
 		if err != nil {
 			writeError(w, http.StatusBadRequest, errors.New("invalid song id"))
@@ -114,7 +151,9 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			"bpm": input.BPM, "timeSignature": input.TimeSignature,
 			"content": input.Content, "updatedAt": time.Now().UTC(),
 		}}
-		result, err := db.Database.Collection("songs").UpdateOne(r.Context(), bson.M{"_id": objectID}, update)
+		result, err := db.Database.Collection("songs").UpdateOne(r.Context(), bson.M{
+			"_id": objectID, "bandId": user.BandID,
+		}, update)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
@@ -124,17 +163,25 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			return
 		}
 		input.ID = objectID
+		input.BandID = user.BandID
 		input.UpdatedAt = time.Now().UTC()
 		writeJSON(w, http.StatusOK, input)
 	})
 
 	mux.HandleFunc("DELETE /api/admin/songs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
 		objectID, err := primitive.ObjectIDFromHex(r.PathValue("id"))
 		if err != nil {
 			writeError(w, http.StatusBadRequest, errors.New("invalid song id"))
 			return
 		}
-		result, err := db.Database.Collection("songs").DeleteOne(r.Context(), bson.M{"_id": objectID})
+		result, err := db.Database.Collection("songs").DeleteOne(r.Context(), bson.M{
+			"_id": objectID, "bandId": user.BandID,
+		})
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
@@ -144,7 +191,7 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			return
 		}
 		if _, err := db.Database.Collection("setlists").UpdateMany(r.Context(),
-			bson.M{"songIds": objectID},
+			bson.M{"bandId": user.BandID, "songIds": objectID},
 			bson.M{"$pull": bson.M{"songIds": objectID}}); err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
@@ -153,7 +200,12 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 	})
 
 	mux.HandleFunc("GET /api/admin/setlists", func(w http.ResponseWriter, r *http.Request) {
-		cursor, err := db.Database.Collection("setlists").Find(r.Context(), bson.M{},
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		cursor, err := db.Database.Collection("setlists").Find(r.Context(), bson.M{"bandId": user.BandID},
 			options.Find().SetSort(bson.D{{Key: "updatedAt", Value: -1}}))
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err)
@@ -169,12 +221,26 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 	})
 
 	mux.HandleFunc("POST /api/admin/setlists", func(w http.ResponseWriter, r *http.Request) {
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
 		var input models.Setlist
 		if err := decodeJSON(r, &input); err != nil {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
+		if err := validateSetlistSongOwnership(r.Context(), db, input, user.BandID); err != nil {
+			if errors.Is(err, errSetlistSongOutsideBand) {
+				writeError(w, http.StatusBadRequest, err)
+			} else {
+				writeError(w, http.StatusInternalServerError, err)
+			}
+			return
+		}
 		input.UpdatedAt = time.Now().UTC()
+		input.BandID = user.BandID
 		if input.ID.IsZero() {
 			input.ID = primitive.NewObjectID()
 			if _, err := db.Database.Collection("setlists").InsertOne(r.Context(), input); err != nil {
@@ -185,32 +251,65 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			return
 		}
 		result, err := db.Database.Collection("setlists").ReplaceOne(r.Context(),
-			bson.M{"_id": input.ID}, input, options.Replace().SetUpsert(true))
+			bson.M{"_id": input.ID, "bandId": user.BandID}, input)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
 		}
-		status := http.StatusOK
-		if result.UpsertedCount > 0 {
-			status = http.StatusCreated
+		if result.MatchedCount == 0 {
+			writeError(w, http.StatusNotFound, database.ErrNotFound)
+			return
 		}
-		writeJSON(w, status, input)
+		writeJSON(w, http.StatusOK, input)
 	})
 
 	mux.HandleFunc("GET /api/admin/fetch-lyrics", fetchLyricsHandler())
 }
 
-func findAdminSong(ctx context.Context, db *database.MongoDB, id string) (models.Song, error) {
+func findAdminSong(ctx context.Context, db *database.MongoDB, id, bandID string) (models.Song, error) {
 	objectID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
 		return models.Song{}, database.ErrNotFound
 	}
 	var song models.Song
-	err = db.Database.Collection("songs").FindOne(ctx, bson.M{"_id": objectID}).Decode(&song)
+	err = db.Database.Collection("songs").FindOne(ctx, bson.M{
+		"_id": objectID, "bandId": bandID,
+	}).Decode(&song)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return models.Song{}, database.ErrNotFound
 	}
 	return song, err
+}
+
+func validateSetlistSongOwnership(ctx context.Context, db *database.MongoDB, setlist models.Setlist, bandID string) error {
+	uniqueIDs := make(map[primitive.ObjectID]struct{})
+	for _, songID := range setlist.SongIDs {
+		uniqueIDs[songID] = struct{}{}
+	}
+	for _, category := range setlist.Categories {
+		for _, songID := range category.SongIDs {
+			uniqueIDs[songID] = struct{}{}
+		}
+	}
+	if len(uniqueIDs) == 0 {
+		return nil
+	}
+
+	songIDs := make([]primitive.ObjectID, 0, len(uniqueIDs))
+	for songID := range uniqueIDs {
+		songIDs = append(songIDs, songID)
+	}
+	count, err := db.Database.Collection("songs").CountDocuments(ctx, bson.M{
+		"bandId": bandID,
+		"_id":    bson.M{"$in": songIDs},
+	})
+	if err != nil {
+		return fmt.Errorf("validate setlist songs: %w", err)
+	}
+	if count != int64(len(uniqueIDs)) {
+		return errSetlistSongOutsideBand
+	}
+	return nil
 }
 
 func writeAdminSongError(w http.ResponseWriter, err error) {
