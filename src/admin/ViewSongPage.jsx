@@ -1,10 +1,11 @@
 // Admin stage player: step through one setlist's songs, full screen. The
 // setlist picker before it is a workspace page (StagePickerPage).
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AArrowDown, AArrowUp, ChevronLeft, ChevronRight, Moon, Pause, Play, Search, SlidersHorizontal } from 'lucide-react';
 import { adminRequest } from '../api/adminClient';
 import { loadDeviceSettings, saveDeviceSettings } from '../db/stageStore';
+import { applyConsoleTheme, currentConsoleTheme } from '../utils/consoleTheme';
 import { transposeChord, transposeContent } from '../utils/chordPro';
 import { StageSongLyrics } from './StageSongLyrics';
 import '../styles.css';
@@ -20,8 +21,13 @@ export function ViewSongPage() {
   const [fontScale, setFontScale] = useState(1);
   const [autoScroll, setAutoScroll] = useState(false);
   // Dark stage mode is a device setting shared with the members' Stage View:
-  // the same phone under the same lights wants the same theme in both.
-  const [dark, setDark] = useState(() => loadDeviceSettings().theme === 'dark');
+  // the same phone under the same lights wants the same theme in both. Until
+  // it is set, follow the console's own theme (no bright flash from a dark
+  // console into the player).
+  const [dark, setDark] = useState(() => {
+    const stageTheme = loadDeviceSettings().theme;
+    return stageTheme ? stageTheme === 'dark' : currentConsoleTheme() === 'dark';
+  });
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -68,9 +74,11 @@ export function ViewSongPage() {
     saveDeviceSettings({ ...loadDeviceSettings(), theme: next ? 'dark' : 'light' });
   }
 
+  // Theme effects are layout effects: they run before the browser paints, so
+  // neither entering nor leaving the player shows one frame in the wrong theme.
   // Dark paints the whole page and the browser bar black (index.html does the
   // same before the app loads, so a dark room never sees a light flash).
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const themeColor = document.querySelector('meta[name="theme-color"]');
     root.style.background = dark ? '#000' : '';
@@ -80,6 +88,15 @@ export function ViewSongPage() {
       if (themeColor) themeColor.content = APP_THEME_COLOR;
     };
   }, [dark]);
+
+  // The player draws its own Dark with the night tokens over the light ones,
+  // so the console's dark tokens stay off here. Leaving puts them back; this
+  // is declared after the effect above so its cleanup runs last and the
+  // console's browser bar colour wins.
+  useLayoutEffect(() => {
+    delete document.documentElement.dataset.theme;
+    return () => applyConsoleTheme();
+  }, []);
 
   // The picker's card is gone once the player opens: start keyboard and
   // screen reader focus here rather than on the page body.

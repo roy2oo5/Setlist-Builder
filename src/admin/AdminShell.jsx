@@ -7,6 +7,7 @@ import { queueNoticeForNextPage } from '../utils/noticeStore';
 import { leaveGuard } from '../utils/leaveGuard';
 import { PAGES } from './navigation';
 import { TeamCodeDialog } from './TeamCodeDialog';
+import { ThemeSwitch } from './ThemeSwitch';
 
 /** One outline icon per page, shared by the sidebar and the phone tab bar. */
 export const PAGE_ICONS = {
@@ -46,6 +47,7 @@ export function Sidebar({ activePage, onNavigate }) {
         return <button aria-current={current ? 'page' : undefined} className={`nav-item ${current ? 'nav-item--active' : ''}`} key={page.id} onClick={() => onNavigate(page.id)} type="button"><Icon {...ICON_PROPS} className="nav-item__icon" />{page.label}</button>;
       })}
     </nav>
+    <ThemeSwitch variant="sidebar" />
     <div className="sidebar__footer">
       <span className="avatar" aria-hidden="true">{(user?.band?.name || 'B').slice(0, 1).toUpperCase()}</span>
       <div title={user?.band?.name || 'Band workspace'}>

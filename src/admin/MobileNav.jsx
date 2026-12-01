@@ -7,6 +7,7 @@ import { getAdminUser } from '../api/adminClient';
 import { ICON_PROPS, PAGE_ICONS, roleLabel, signOut, visiblePages } from './AdminShell';
 import { MORE_PAGE_IDS, TAB_PAGE_IDS, tabForPage } from './navigation';
 import { TeamCodeDialog } from './TeamCodeDialog';
+import { ThemeSwitch } from './ThemeSwitch';
 
 const TAB_ICON_PROPS = { ...ICON_PROPS, size: 22 };
 // Above the stylesheet's phone breakpoint (700px) the sidebar replaces the tab bar.
@@ -126,6 +127,9 @@ function MoreSheet({ activePage, onClose, onOpenPage, onOpenTeamCode, pages, use
               <Icon {...ICON_PROPS} size={20} />{page.label}
             </button>;
           })}
+        </div>
+        <div className="more-sheet__group">
+          <ThemeSwitch variant="sheet" />
         </div>
         <div className="more-sheet__group">
           <button className="sheet-row" onClick={onOpenTeamCode} type="button"><KeyRound {...ICON_PROPS} size={20} />Team code</button>

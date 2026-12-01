@@ -59,6 +59,9 @@
   --accent-wash-faint: rgba(155, 102, 64, .05);
   --scrollbar: #b99a72;
 
+  /* Light ink on leather (sidebar, tab bar): the same in both themes, where
+     --cream turns dark. */
+  --on-leather: #fffaf1;
   /* Cream washes on the leather sidebar. */
   --on-leather-hover: rgba(255, 250, 241, .07);
   --on-leather-active: rgba(255, 250, 241, .12);
@@ -111,6 +114,51 @@
 
 @media (max-width: 700px) {
   :root { --page-top: 20px; --page-bottom: 32px; }
+}
+
+/* Dark console (DESIGN.md Colors, Dark). The same token names with night
+   values, so every console rule follows without its own dark variant: warm
+   near-black paper, panels a step lighter, cream ink and a lighter tan accent
+   that carries dark text. Every text pair is 4.5:1 or better. Set by
+   <html data-theme="dark"> (src/utils/consoleTheme.js); screen only, so
+   printing always uses the light paper. Stage View and the stage player keep
+   their own Dark and never set it. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #17130f;
+    --cream: #211b16;
+    --beige: #2a231c;
+    --control: #2c241d;
+    --border: #3b3128;
+    --border-strong: #463a2f;
+    --control-border: #574a3c;
+    --hover-paper: #2e261f;
+    --brown: #efe6d8;
+    --brown-2: #b9aa96;
+    --accent: #c8925f;
+    --accent-soft: #6f553b;
+    --accent-edge: #b98352;
+    --accent-hover: #d9a673;
+    --accent-tint: #3a2b1f;
+    --accent-wash: rgba(200, 146, 95, .16);
+    --accent-wash-faint: rgba(200, 146, 95, .06);
+    --on-accent: #1c1510;
+    --focus-ring: #e0b583;
+    --danger: #ec9c82;
+    --danger-edge: #7d4434;
+    --danger-tint: #3a211a;
+    --success: #9bd3a4;
+    --success-tint: #1e3323;
+    --leather: #221a14;
+    --leather-hover: #30261e;
+    --leather-edge: #3a2f25;
+    --leather-ink: #ddd0bd;
+    --leather-ink-2: #b4a38d;
+    --scrollbar: #5d4c3b;
+    --shadow-float: 0 10px 24px rgba(0, 0, 0, .5);
+    --scrim: rgba(0, 0, 0, .6);
+  }
 }
 
 * { box-sizing: border-box; }

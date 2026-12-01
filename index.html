@@ -6,16 +6,35 @@
     <meta name="theme-color" content="#5a4637" />
     <title>Setlist Builder</title>
     <script>
-      // Stage View (and the admin stage player, which shares its dark setting)
-      // paints black from the first frame in dark mode, so a dark room never
-      // sees a light flash while the app loads.
+      // Dark themes paint from the first frame, so nothing flashes light while
+      // the app loads. Stage View and the admin stage player use the stage's
+      // Dark setting (black); the rest of the console uses its appearance
+      // choice (src/utils/consoleTheme.js), where no choice means System.
       (function () {
         try {
-          if (!/^\/(stage(\/|$)|admin\/stage\/[^/]+\/?$)/i.test(location.pathname)) return;
+          var path = location.pathname;
+          var themeColor = document.querySelector('meta[name="theme-color"]');
+          var choice = null;
+          try {
+            choice = localStorage.getItem('console_theme');
+          } catch (storageError) {
+            // Blocked storage still follows the device (System), as the app does.
+          }
+          var systemDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var consoleDark = choice === 'dark' || (choice !== 'light' && systemDark);
+          if (!/^\/(stage(\/|$)|admin\/stage\/[^/]+\/?$)/i.test(path)) {
+            if (!consoleDark) return;
+            document.documentElement.setAttribute('data-theme', 'dark');
+            themeColor.setAttribute('content', '#221a14');
+            return;
+          }
           var settings = JSON.parse(localStorage.getItem('stage_device_settings') || '{}');
-          if (settings.theme !== 'dark') return;
+          // Members' Stage View defaults to light; the admin player, until set,
+          // follows the console (as ViewSongPage does).
+          var stageDark = settings.theme ? settings.theme === 'dark' : (/^\/admin\//i.test(path) && consoleDark);
+          if (!stageDark) return;
           document.documentElement.style.background = '#000';
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
+          themeColor.setAttribute('content', '#000000');
         } catch (error) {
           // Storage can be blocked; the app applies the theme once it loads.
         }

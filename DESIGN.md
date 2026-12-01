@@ -200,6 +200,13 @@ A single family of warm paper and brown ink, with one leather tone for the spine
 - **Lamp Amber** (stage-amber, light) and **Spotlight Amber** (stage-amber-dark, dark): chord symbols and the selected state in Stage View. This is the only place bright amber is allowed.
 - **Stage Ink**, **Stage Paper**, **Stage Surface**: light-mode text, page and panel. **Stage Ink Dark** on **Blackout** for dark mode.
 
+### Dark
+The console has a dark theme: the same binder at night. It is chosen under **Appearance** (System, Light or Dark) at the foot of the sidebar and in the phone More sheet; System, the default, follows the device. The choice is stored per browser (`console_theme`) and shows as `<html data-theme="dark">`, which gives the same token names night values in base.css, so no rule needs its own dark variant:
+- **Surfaces:** Night Paper #17130f (paper), Night Leaf #211b16 (cream, panels and inputs), Night Tab #2a231c (beige, headers and toolbars), Night Leather #221a14 (the spine).
+- **Ink:** Candle Ink #efe6d8 (brown) and Faded Candle #b9aa96 (brown-2), 7:1 or better on every surface.
+- **Accent:** Lamp Tan #c8925f carries dark text (#1c1510) instead of light, so primary buttons, keys and checks stay 6:1+; Saddle Tint becomes a dark wash (#3a2b1f) with Lamp Tan text. Focus rings turn light tan (#e0b583); Rust Ink and Status lighten to stay readable.
+- **Rules:** light text on leather is `--on-leather` (cream turns dark here); `color-scheme: dark` so native selects and scrollbars follow; screen only, so printing always uses light paper; index.html applies it before the app loads, so a dark console never flashes light. The stage player and members' Stage View keep their own Dark (the Night tokens) and never take this theme.
+
 ### Named Rules
 **The One Ink Rule.** The console has exactly one accent hue, Saddle Brown. If a screen needs a second color to explain itself, the hierarchy is wrong.
 
@@ -291,7 +298,7 @@ Quiet, pressed-card buttons; the brown one is the only loud one.
 - **Focus:** the shared 2px Focus Graphite outline.
 
 ### Navigation
-- **Desktop:** Spine Leather sidebar with cream text. Hover and active items fill with Worn Leather; the active item also carries `aria-current`.
+- **Desktop:** Spine Leather sidebar with cream text. Hover and active items fill with Worn Leather; the active item also carries `aria-current`. At its foot, above the band and person, the Appearance switch: three icon segments (System, Light, Dark) on a cream wash, native radios underneath.
 - **Phone (700px and below):** a Spine Leather tab bar at the bottom, in thumb reach: Builder, Setlists, Songs, Stage and More, each an icon over an 11px label. The current tab turns cream and bold with a pill of cream wash behind its icon. Song tasks (Add Song, Chord Builder, editing) keep Songs lit, because the library is where they start. **More** opens a sheet from the bottom over the Scrim: the band and person at the top, then Add Song, Chord Builder and Team Members (Leader only), then Team code and Sign out. The sheet traps focus, closes on Escape or a tap outside, and returns focus to More. There is no top bar on phones; each page's own header names it.
 - **Icons:** Lucide outline icons, 1.75 stroke, 18px in the sidebar and 22px in the tab bar, always beside or above a text label and hidden from screen readers. One icon per page, shared by the sidebar and the tab bar. No Unicode glyphs or emoji as icons (the ♪ logo mark is the brand, not an icon).
 

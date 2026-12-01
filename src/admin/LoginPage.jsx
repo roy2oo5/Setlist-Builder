@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Check, Eye, EyeOff } from 'lucide-react';
 import { adminRequest, setAdminToken } from '../api/adminClient';
+import { useApplyConsoleTheme } from '../hooks/useConsoleTheme';
 import '../styles.css';
 
 // The three things a person can do here, in switch order. Logging in comes
@@ -15,6 +16,7 @@ const MODES = [
 const ENDPOINTS = { login: '/api/auth/login', register: '/api/auth/register', join: '/api/auth/join' };
 
 export function LoginPage({ onUnlock }) {
+  useApplyConsoleTheme();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', bandName: '', phone: '', password: '', teamCode: '' });
   const [showPassword, setShowPassword] = useState(false);

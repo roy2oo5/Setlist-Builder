@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { getAdminUser } from '../api/adminClient';
 import useAppNavigate from '../hooks/useAppNavigate';
+import { useApplyConsoleTheme } from '../hooks/useConsoleTheme';
 import { Sidebar, TeamCodeButton, SignOutButton } from './AdminShell';
 import { MobileNav } from './MobileNav';
 import { PAGES, pageForPath, routeForPage } from './navigation';
@@ -23,6 +24,7 @@ function pageLabel(pageID, pathname) {
 }
 
 export function Workspace() {
+  useApplyConsoleTheme();
   const location = useLocation();
   // Derived, not copied into state: a state copy lags the URL by one render,
   // which would mount the previous page against the new route.
