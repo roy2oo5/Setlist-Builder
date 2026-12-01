@@ -2,7 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { adminRequest, clearAdminToken, getAdminUser, setAdminToken } from './api/adminClient';
 import ProtectedRoute from './components/ProtectedRoute';
-import { getDiatonicChords, parseChordProLine, transposeChord, transposeContent } from './utils/chordPro';
+import {
+  getDiatonicChords,
+  keyPrefersFlats,
+  mergeLyricsEdit,
+  parseChordProLine,
+  stripChords,
+  transposeChord,
+  transposeContent,
+  transposeKey,
+} from './utils/chordPro';
 import { createGigPack, downloadGigPack } from './utils/gigPack';
 import StageView from './pages/StageView';
 
@@ -429,8 +438,8 @@ function SongLibraryPage({ onAddSong }) {
   const [tempo, setTempo] = useState('any');
   const [songs, setSongs] = useState([]);
   useEffect(() => {
-    adminRequest('/api/admin/songs')
-      .then((items) => setSongs(items.map((song) => ({
+    adminRequest('/api/admin/songs?view=summary')
+      .then((items) => setSongs((items || []).map((song) => ({
         id: song.id,
         title: song.title || '',
         subtitle: '',
@@ -946,16 +955,29 @@ function ChordBuilderPage({ editSongId = '' }) {
   }
 
   function transposeEditor(semitones) {
-    setOffset((current) => current + semitones);
-    setAttached((current) => Object.fromEntries(
-      Object.entries(current).map(([tokenId, chord]) => [tokenId, transposeChord(chord, semitones)])
-    ));
-    setCustomChords((current) => current.map((chord) => transposeChord(chord, semitones)));
-    setActiveChord((current) => current ? transposeChord(current, semitones) : '');
     const currentKey = scaleEntry
       ? `${scaleEntry.scale}${scaleEntry.type.toLowerCase() === 'minor' ? 'm' : ''}`
       : draft?.defaultKey || 'C';
-    const nextKey = transposeChord(currentKey, semitones);
+    // Spell the new key the way the scales catalog does (Bb, Eb, Ab) and
+    // spell every chord to match it.
+    const nextKey = /^[A-G][#b]?m?$/.test(currentKey)
+      ? transposeKey(currentKey, semitones)
+      : transposeChord(currentKey, semitones);
+    const spelling = { preferFlats: keyPrefersFlats(nextKey) };
+    const shift = (chord) => transposeChord(chord, semitones, spelling);
+    setOffset((current) => current + semitones);
+    setAttached((current) => Object.fromEntries(
+      Object.entries(current).map(([tokenId, chord]) => [tokenId, shift(chord)])
+    ));
+    setCustomChords((current) => current.map(shift));
+    setActiveChord((current) => current ? shift(current) : '');
+    // Chord boxes and chord-only lines live in editorLines; transposing only
+    // the attached chords saved songs with a mix of old and new keys.
+    setEditorLines((current) => current.map((line) => ({
+      ...line,
+      ...(line.chordBoxes ? { chordBoxes: line.chordBoxes.map((box) => ({ ...box, chords: box.chords.map(shift) })) } : {}),
+      ...(line.chords ? { chords: line.chords.map(shift) } : {}),
+    })));
     setDraft((current) => current ? { ...current, defaultKey: nextKey } : current);
     if (scaleEntry) {
       const nextRoot = /^([A-G](?:#|b)?)/.exec(nextKey)?.[1];
@@ -1236,26 +1258,38 @@ function EditSongPage() {
       window.alert(error.message);
     }
   }
+  async function deleteSong() {
+    if (!songId || !song) return;
+    if (!window.confirm(`Delete "${song.title}"? It will also be removed from every setlist.`)) return;
+    try {
+      await adminRequest(`/api/admin/songs/${songId}`, { method: 'DELETE' });
+      window.location.assign('/admin/songs');
+    } catch (error) {
+      window.alert(error.message);
+    }
+  }
 
   return (
     <div className="edit-song-page">
       <header className="edit-command-bar">
         <div className="edit-song-identity"><button type="button" onClick={() => window.location.assign('/admin/songs')}>←</button><div><h1>{song?.title || 'Loading song...'}</h1><p>{song?.artist || ''}{song?.defaultKey && <> &nbsp;•&nbsp; <b>Key: {song.defaultKey}</b></>}{song?.bpm ? <> &nbsp;•&nbsp; {song.bpm} BPM</> : ''}{song?.timeSignature ? <> &nbsp;•&nbsp; {song.timeSignature}</> : ''}</p></div></div>
         <div className="edit-header-actions"><div className="transpose"><button onClick={() => {
+          const nextKey = transposeKey(song?.defaultKey || 'C', -1);
           setOffset((value) => value - 1);
-          setChordPro((value) => transposeContent(value, -1));
-          setSong((value) => value ? { ...value, defaultKey: transposeChord(value.defaultKey || 'C', -1) } : value);
+          setChordPro((value) => transposeContent(value, -1, { preferFlats: keyPrefersFlats(nextKey) }));
+          setSong((value) => value ? { ...value, defaultKey: nextKey } : value);
         }} type="button">-1</button><span>KEY <b>{song?.defaultKey || 'Bm'} ({offset})</b></span><button onClick={() => {
+          const nextKey = transposeKey(song?.defaultKey || 'C', 1);
           setOffset((value) => value + 1);
-          setChordPro((value) => transposeContent(value, 1));
-          setSong((value) => value ? { ...value, defaultKey: transposeChord(value.defaultKey || 'C', 1) } : value);
-        }} type="button">+1</button></div><span className="capo-pill">♩ Capo: <b>Open</b></span><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button className={mode === 'point' ? 'selected' : ''} onClick={() => setMode('point')} type="button">⌖ Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" type="button">Delete Song</button><button className="save-song-button" onClick={save} type="button">☁ {saved ? 'Saved' : 'Save'}</button></div>
+          setChordPro((value) => transposeContent(value, 1, { preferFlats: keyPrefersFlats(nextKey) }));
+          setSong((value) => value ? { ...value, defaultKey: nextKey } : value);
+        }} type="button">+1</button></div><span className="capo-pill">♩ Capo: <b>Open</b></span><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button className={mode === 'point' ? 'selected' : ''} onClick={() => setMode('point')} type="button">⌖ Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" onClick={deleteSong} type="button">Delete Song</button><button className="save-song-button" onClick={save} type="button">☁ {saved ? 'Saved' : 'Save'}</button></div>
       </header>
       <div className="edit-grid">
         <main className="edit-main">
           <section className="edit-palette"><div><span>♬ &nbsp; BM DIATONIC PALETTE</span><small>i - VII + Secondary Dominants</small><em>Click chord to stamp syllable</em></div><div className="edit-chord-buttons">{chords.map((chord) => <button className={activeChord === chord ? 'selected' : ''} key={chord} onClick={() => setActiveChord(chord)} type="button">{chord}</button>)}<button type="button">+ Custom</button></div></section>
           <div className="marker-row"><span>INSERT MARKER:</span>{['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Guitar Solo', 'Outro'].map((marker) => <button key={marker} type="button">{`{${marker}}`}</button>)}</div>
-          {mode === 'lyrics' ? <section className="chordpro-editor"><div>SONG LYRICS <span>Plain Text</span></div><textarea onChange={(event) => setChordPro(event.target.value)} value={chordPro.replace(/\[([^\]]+)\]/g, '')} spellCheck="false" /></section> : mode === 'chordpro' ? <section className="chordpro-editor"><div>CHORDPRO 6.0 STRICT SYNTAX</div><textarea onChange={(event) => setChordPro(event.target.value)} value={chordPro} spellCheck="false" /></section> : <section className="edit-canvas"><div className="edit-canvas-heading"><h2>✎ &nbsp; Interactive Chord Canvas <small>EDITOR MODE</small></h2><button type="button">Clear Chords</button></div>{sections.map((section) => <div className="song-section" key={section.title}><div className="song-section-heading"><b>[SECTION: {section.title}]</b><span>{section.note}</span><aside>⚙　▣　×</aside></div>{section.lines.map((line) => <div className="edit-line" key={line[2]}><div><button onClick={() => setActiveChord(line[0])} type="button">{line[0]}</button><button onClick={() => setActiveChord(line[1])} type="button">{line[1]}</button></div><p>{line[2]}</p></div>)}</div>)}<button className="add-section" type="button">⊕ &nbsp; Add Song Section (Bridge, Guitar Outro, Tag)</button></section>}
+          {mode === 'lyrics' ? <section className="chordpro-editor"><div>SONG LYRICS <span>Plain Text</span></div><textarea onChange={(event) => { const edited = event.target.value; setChordPro((current) => mergeLyricsEdit(current, edited)); }} value={stripChords(chordPro)} spellCheck="false" /></section> : mode === 'chordpro' ? <section className="chordpro-editor"><div>CHORDPRO 6.0 STRICT SYNTAX</div><textarea onChange={(event) => setChordPro(event.target.value)} value={chordPro} spellCheck="false" /></section> : <section className="edit-canvas"><div className="edit-canvas-heading"><h2>✎ &nbsp; Interactive Chord Canvas <small>EDITOR MODE</small></h2><button type="button">Clear Chords</button></div>{sections.map((section) => <div className="song-section" key={section.title}><div className="song-section-heading"><b>[SECTION: {section.title}]</b><span>{section.note}</span><aside>⚙　▣　×</aside></div>{section.lines.map((line) => <div className="edit-line" key={line[2]}><div><button onClick={() => setActiveChord(line[0])} type="button">{line[0]}</button><button onClick={() => setActiveChord(line[1])} type="button">{line[1]}</button></div><p>{line[2]}</p></div>)}</div>)}<button className="add-section" type="button">⊕ &nbsp; Add Song Section (Bridge, Guitar Outro, Tag)</button></section>}
         </main>
         <aside className="edit-preview"><div className="tablet-frame"><div className="tablet-status"><span>● STAGE PREVIEW</span></div><div className="tablet-screen" style={{ fontSize: `${fontSize}em` }}><div className="tablet-heading"><div><h2>{song?.title || 'Untitled song'}</h2><span>{song?.artist || ''}</span></div><div><b>{song?.defaultKey || ''}</b>{song?.bpm ? <small>{song.bpm} BPM</small> : null}</div></div><div className="tablet-content">{chordPro ? <pre>{chordPro}</pre> : <p>No chord chart content.</p>}</div></div></div><div className="preview-tools"><button onClick={() => setFontSize((value) => Math.min(1.2, value + .1))} type="button">A+</button><button onClick={() => setFontSize((value) => Math.max(.85, value - .1))} type="button">A−</button></div></aside>
       </div>
@@ -1727,9 +1761,9 @@ function SetlistBuilderPage() {
 
   useEffect(() => {
     const setlistsRequest = editSetlistID ? adminRequest('/api/admin/setlists') : Promise.resolve([]);
-    Promise.all([adminRequest('/api/admin/songs'), setlistsRequest])
+    Promise.all([adminRequest('/api/admin/songs?view=summary'), setlistsRequest])
       .then(([items, setlists]) => {
-        const mapped = items.map((song) => ({
+        const mapped = (items || []).map((song) => ({
           id: song.id,
           title: song.title,
           artist: song.artist,

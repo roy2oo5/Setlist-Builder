@@ -44,7 +44,9 @@ export function clearAdminToken() {
 export async function adminRequest(path, options = {}) {
   const token = getAdminToken();
   const headers = new Headers(options.headers || {});
-  headers.set('Content-Type', 'application/json');
+  // Only requests with a body need a JSON content type. Sending it on GETs
+  // forces a CORS preflight, doubling the round trips for every page load.
+  if (options.body !== undefined) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
   let response;
@@ -53,10 +55,12 @@ export async function adminRequest(path, options = {}) {
   } catch {
     throw new Error('Cannot connect to the backend. Check that the API is running and reachable.');
   }
-  if (response.status === 401) {
+  if (response.status === 401 && token) {
     clearAdminToken();
     if (window.location.pathname !== '/admin/login') {
       window.location.assign('/admin/login');
+      // The page is leaving; settle never so callers do not show error alerts.
+      return new Promise(() => {});
     }
   }
   if (response.status === 204) return null;
