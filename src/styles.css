@@ -54,9 +54,12 @@ button { font: inherit; cursor: pointer; }
 .login-footer { align-items: center; background: #0e0e10; color: #a08e7a; display: flex; font-size: 9px; justify-content: center; letter-spacing: .1em; padding: 12px; text-align: center; }
 .auth-tabs, .auth-mode-tabs { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0 0; }
 .auth-tab, .auth-mode-tab { background: #252426; border: 1px solid #393638; border-radius: 7px; color: #c9c1b9; font-size: 13px; min-height: 40px; }
+.auth-tab:hover, .auth-mode-tab:hover { border-color: #f59e0b; color: #ffc174; }
 .auth-tab--active, .auth-mode-tab--active { background: #3a2b1d; border-color: #f59e0b; color: #ffc174; }
 .auth-mode-tabs { margin-top: 10px; }
 .auth-mode-tab { background: transparent; border-color: transparent; font-size: 12px; min-height: 34px; }
+.auth-back-button { background: transparent; border: 0; color: #a08e7a; display: block; font: 12px system-ui, sans-serif; margin: 18px 0 2px; padding: 2px 0; text-align: left; }
+.auth-back-button:hover { color: #ffc174; }
 .auth-form { display: grid; gap: 13px; margin-top: 18px !important; }
 .auth-form > label { color: #d7d0c8; display: flex; flex-direction: column; font-family: system-ui, sans-serif; font-size: 12px; gap: 6px; }
 .auth-form > label > input { background: #101012; border: 1px solid #393638; border-radius: 7px; color: #f5f3ee; font: 14px/1.3 system-ui, sans-serif; min-height: 42px; outline: 0; padding: 10px 12px; width: 100%; }

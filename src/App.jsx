@@ -95,14 +95,16 @@ function SignOutButton() {
 }
 
 function LoginPage({ onUnlock }) {
-  const [accessMode, setAccessMode] = useState('leader');
+  const [screen, setScreen] = useState('role');
   const [leaderMode, setLeaderMode] = useState('register');
+  const [leaderFormOpen, setLeaderFormOpen] = useState(false);
   const [form, setForm] = useState({ name: '', bandName: '', phone: '', password: '', teamCode: '' });
   const [rememberDevice, setRememberDevice] = useState(true);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [registeredTeamCode, setRegisteredTeamCode] = useState('');
   const [copied, setCopied] = useState(false);
+  const isMember = screen === 'member';
 
   function updateField(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -113,12 +115,12 @@ function LoginPage({ onUnlock }) {
     setStatus('loading');
     setError('');
     try {
-      const endpoint = accessMode === 'member'
+      const endpoint = isMember
         ? '/api/auth/join'
         : leaderMode === 'register'
           ? '/api/auth/register'
           : '/api/auth/login';
-      const body = accessMode === 'member'
+      const body = isMember
         ? { name: form.name, phone: form.phone, teamCode: form.teamCode }
         : leaderMode === 'register'
           ? { name: form.name, bandName: form.bandName, phone: form.phone, password: form.password }
@@ -129,7 +131,7 @@ function LoginPage({ onUnlock }) {
       });
       setAdminToken(result.token, rememberDevice, { ...result.user, band: result.band });
       setStatus('ready');
-      if (accessMode === 'member') {
+      if (isMember) {
         window.location.assign('/stage');
       } else if (leaderMode === 'register') {
         setRegisteredTeamCode(result.teamCode);
@@ -167,16 +169,21 @@ function LoginPage({ onUnlock }) {
           <h1>STAGECHORD</h1>
           <p className="login-subtitle">Your band's private setlist workspace</p>
 
-          <div aria-label="Account type" className="auth-tabs" role="tablist">
-            <button aria-selected={accessMode === 'leader'} className={accessMode === 'leader' ? 'auth-tab auth-tab--active' : 'auth-tab'} onClick={() => { setAccessMode('leader'); setRegisteredTeamCode(''); setError(''); }} role="tab" type="button">Leader</button>
-            <button aria-selected={accessMode === 'member'} className={accessMode === 'member' ? 'auth-tab auth-tab--active' : 'auth-tab'} onClick={() => { setAccessMode('member'); setRegisteredTeamCode(''); setError(''); }} role="tab" type="button">Join as Member</button>
-          </div>
-
-          {accessMode === 'leader' && !registeredTeamCode && (
-            <div aria-label="Leader account action" className="auth-mode-tabs" role="tablist">
-              <button aria-selected={leaderMode === 'register'} className={leaderMode === 'register' ? 'auth-mode-tab auth-mode-tab--active' : 'auth-mode-tab'} onClick={() => { setLeaderMode('register'); setError(''); }} role="tab" type="button">Register a Band</button>
-              <button aria-selected={leaderMode === 'login'} className={leaderMode === 'login' ? 'auth-mode-tab auth-mode-tab--active' : 'auth-mode-tab'} onClick={() => { setLeaderMode('login'); setError(''); }} role="tab" type="button">Leader Login</button>
+          {!registeredTeamCode && screen === 'role' && (
+            <div aria-label="Account type" className="auth-tabs" role="group">
+              <button className="auth-tab" onClick={() => { setScreen('leader'); setLeaderFormOpen(false); setError(''); }} type="button">Leader</button>
+              <button className="auth-tab" onClick={() => { setScreen('member'); setError(''); }} type="button">Member</button>
             </div>
+          )}
+
+          {!registeredTeamCode && screen === 'leader' && !leaderFormOpen && (
+            <>
+              <button className="auth-back-button" onClick={() => setScreen('role')} type="button">← Choose Leader or Member</button>
+            <div aria-label="Leader account action" className="auth-mode-tabs" role="tablist">
+              <button className="auth-mode-tab" onClick={() => { setLeaderMode('register'); setLeaderFormOpen(true); setError(''); }} type="button">Register</button>
+              <button className="auth-mode-tab" onClick={() => { setLeaderMode('login'); setLeaderFormOpen(true); setError(''); }} type="button">Login</button>
+            </div>
+            </>
           )}
 
           {registeredTeamCode ? (
@@ -188,15 +195,21 @@ function LoginPage({ onUnlock }) {
               <p className="team-code-warning">Keep this code private. Anyone with it can join your band.</p>
               <button className="auth-link-button" onClick={onUnlock} type="button">Continue to {form.bandName || 'your band'} →</button>
             </section>
-          ) : (
+          ) : (screen === 'member' || (screen === 'leader' && leaderFormOpen)) ? (
+            <>
+            <button className="auth-back-button" onClick={() => {
+              setError('');
+              if (isMember) setScreen('role');
+              else setLeaderFormOpen(false);
+            }} type="button">{isMember ? '← Choose Leader or Member' : '← Register or Login'}</button>
             <form className="auth-form" onSubmit={handleSubmit}>
-              {(accessMode === 'member' || leaderMode === 'register') && (
+              {(isMember || leaderMode === 'register') && (
                 <label>
-                  {accessMode === 'member' ? 'Your name' : 'Leader name'}
+                  {isMember ? 'Your name' : 'Leader name'}
                   <input autoComplete="name" name="name" onChange={updateField} required value={form.name} />
                 </label>
               )}
-              {accessMode === 'leader' && leaderMode === 'register' && (
+              {!isMember && leaderMode === 'register' && (
                 <label>
                   Band name
                   <input autoComplete="organization" name="bandName" onChange={updateField} required value={form.bandName} />
@@ -206,7 +219,7 @@ function LoginPage({ onUnlock }) {
                 Phone number
                 <input autoComplete="tel" inputMode="tel" name="phone" onChange={updateField} required type="tel" value={form.phone} />
               </label>
-              {accessMode === 'member' ? (
+              {isMember ? (
                 <label>
                   Team code
                   <input autoCapitalize="characters" autoComplete="off" name="teamCode" onChange={updateField} required value={form.teamCode} />
@@ -225,10 +238,11 @@ function LoginPage({ onUnlock }) {
                 Keep me signed in on this device
               </label>
               <button className="unlock-button" disabled={status === 'loading'} type="submit">
-                {status === 'loading' ? 'Please wait…' : accessMode === 'member' ? 'Join Band' : leaderMode === 'register' ? 'Create Band' : 'Log In'}
+                {status === 'loading' ? 'Please wait…' : isMember ? 'Join Band' : leaderMode === 'register' ? 'Create Band' : 'Log In'}
               </button>
             </form>
-          )}
+            </>
+          ) : null}
 
           <div className="patch-status"><span><i /> Private band workspace</span></div>
         </div>
