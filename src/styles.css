@@ -795,7 +795,11 @@ button:where(:not(.offline-stage *)), .icon-button,
   width: 1px;
 }
 
-.library-table tbody tr:hover, .library-song:hover, .set-song:hover,
+/* Cells carry their own paper background, so they must follow the row or
+   the highlight only shows in the gaps between them. */
+.library-table tbody tr:hover, .library-table tbody tr:hover td,
+.library-table tbody tr:focus-within td,
+.library-song:hover, .set-song:hover,
 .word-token:hover, .word-token.has-chord .attached-chord {
   background: #f3eadc !important;
   color: var(--brown) !important;
@@ -2556,3 +2560,13 @@ p {
 /* In-app navigation moves focus to the page so screen readers start there;
    the container itself is not a control, so it shows no focus ring. */
 main.main-content[tabindex="-1"]:is(:focus, :focus-visible) { outline: none !important; }
+
+/* Touch screens: every console control is at least 44px tall, as DESIGN.md
+   promises. Class rules set smaller heights (34px top bar buttons, 33px chord
+   pills), so this needs !important. Stage View sizes its own targets. */
+@media (pointer: coarse) {
+  :is(button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])):where(:not(.offline-stage *)) {
+    min-height: 44px !important;
+  }
+  .filter-controls { height: auto; }
+}
