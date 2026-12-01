@@ -1,5 +1,6 @@
 // Edit Chords: attach chords to lyric words and chord boxes, then save as ChordPro.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { undoableActions } from '../utils/undoableActions';
 import { adminRequest } from '../api/adminClient';
 import { keyPrefersFlats, transposeChord, transposeKey } from '../utils/chordPro';
 import { parseChordEditorContent, serializeChordEditorContent } from '../utils/chordEditorContent';
@@ -8,6 +9,7 @@ import useUnsavedChangesGuard from '../hooks/useUnsavedChangesGuard';
 import useAppNavigate from '../hooks/useAppNavigate';
 
 export function ChordBuilderPage({ editSongId = '' }) {
+  const hiddenIds = useSyncExternalStore(undoableActions.subscribe, undoableActions.getSnapshot);
   const appNavigate = useAppNavigate();
   const [activeChord, setActiveChord] = useState('');
   const [customChord, setCustomChord] = useState('');
@@ -70,7 +72,8 @@ export function ChordBuilderPage({ editSongId = '' }) {
     return () => { cancelled = true; };
   }, [editSongId]);
 
-  const filteredSongs = songs.filter((song) =>
+  // Songs being deleted (still undoable) are not offered.
+  const filteredSongs = songs.filter((song) => !hiddenIds.includes(song.id) &&
     `${song.title || ''} ${song.artist || ''}`.toLowerCase().includes(songQuery.toLowerCase())
   );
   const scaleEntry = scales.find((entry) => scaleOptionValue(entry) === selectedScale);

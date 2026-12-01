@@ -3,9 +3,9 @@ const SHELL_PATH = '/stage';
 // On a venue hotspot with no relay the connection can hang instead of
 // failing; after this long the cached app opens so the gig is not delayed.
 const NAVIGATION_TIMEOUT_MS = 3000;
-// Every file in the build's /assets/ folder, written here by the build
-// (vite.config.js). Screens load as separate chunks, and Stage View must
-// work offline even if some of its chunks were never opened while online.
+// The files Stage View needs (the entry and the stage chunk), written here
+// by the build (vite.config.js). Screens load as separate chunks, and Stage
+// View must work offline even if some were never loaded while online.
 // Empty in development, where only the files the page references are kept.
 const BUILD_ASSETS = [];
 
@@ -26,7 +26,7 @@ async function cacheShell(response) {
   const results = await Promise.allSettled(assetPaths.map(async (assetPath) => {
     if (await cache.match(assetPath)) return;
     const assetResponse = await fetch(assetPath, { cache: 'no-store' });
-    if (!assetResponse.ok) throw new Error(`Unable to cache ${assetPath} for offline use.`);
+    if (!isRealAsset(assetResponse)) throw new Error(`Unable to cache ${assetPath} for offline use.`);
     await cache.put(assetPath, assetResponse);
   }));
   await cache.put(SHELL_PATH, response);
@@ -45,6 +45,13 @@ async function pruneStaleBuilds(cache, current) {
       return pathname.startsWith('/assets/') && /\.(?:js|css)$/.test(pathname) && !current.has(pathname);
     })
     .map((request) => cache.delete(request)));
+}
+
+// A server that answers a missing /assets/ file with its HTML page would
+// otherwise get that page cached under a script's name, breaking the app
+// even offline.
+function isRealAsset(response) {
+  return response.ok && !(response.headers.get('content-type') || '').includes('text/html');
 }
 
 function fetchWithTimeout(request, timeoutMs) {
@@ -105,7 +112,7 @@ self.addEventListener('fetch', (event) => {
       const cached = await caches.match(request, { ignoreVary: true });
       if (cached) return cached;
       const response = await fetch(request);
-      if (response.ok) {
+      if (isRealAsset(response)) {
         const copy = response.clone();
         event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
       }

@@ -94,6 +94,29 @@ describe('createUndoableActions', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it('tells the caller the moment the request starts, and refuses undo from then on', async () => {
+    const actions = createUndoableActions();
+    let finish;
+    const onSending = vi.fn();
+    actions.schedule('song-1', () => new Promise((resolve) => { finish = resolve; }), { onSending });
+    vi.advanceTimersByTime(UNDO_WINDOW_MS);
+    expect(onSending).toHaveBeenCalledTimes(1);
+    expect(actions.undo('song-1')).toBe(false);
+    finish();
+    await flushPromises();
+    expect(actions.isHidden('song-1')).toBe(true);
+  });
+
+  it('can send one action straight away', async () => {
+    const actions = createUndoableActions();
+    const run = vi.fn().mockResolvedValue();
+    actions.schedule('song-1', run);
+    await actions.commitNow('song-1');
+    expect(run).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(UNDO_WINDOW_MS);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it('tells subscribers when the hidden set changes', () => {
     const actions = createUndoableActions();
     const listener = vi.fn();

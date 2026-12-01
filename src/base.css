@@ -115,3 +115,26 @@ button { font: inherit; cursor: pointer; }
   .route-loading { animation-duration: 0s; }
 }
 }
+
+/* Shown by AppErrorBoundary when a screen cannot load. In the components
+   layer so its primary button wins over the admin console's button style. */
+@layer components {
+  .app-error {
+    color: var(--brown);
+    margin: 12vh auto 0;
+    max-width: 420px;
+    padding: 0 24px;
+    text-align: center;
+  }
+  .app-error h1 { font-size: var(--text-display); margin: 0 0 8px; }
+  .app-error p { color: var(--brown-2); font-size: var(--text-ui); line-height: 1.5; margin: 0 0 20px; }
+  .app-error button {
+    background: var(--accent);
+    border: 1px solid var(--accent-edge);
+    border-radius: var(--radius-control);
+    color: var(--on-accent);
+    font-weight: 700;
+    min-height: 44px;
+    padding: 0 20px;
+  }
+}

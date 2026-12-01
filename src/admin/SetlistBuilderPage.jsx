@@ -1,11 +1,13 @@
 // Setlist Builder: create or edit a setlist and its categories.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { undoableActions } from '../utils/undoableActions';
 import { useLocation } from 'react-router-dom';
 import { adminRequest } from '../api/adminClient';
 import { showNotice } from '../utils/noticeStore';
 import useAppNavigate from '../hooks/useAppNavigate';
 
 export function SetlistBuilderPage() {
+  const hiddenIds = useSyncExternalStore(undoableActions.subscribe, undoableActions.getSnapshot);
   const appNavigate = useAppNavigate();
   const location = useLocation();
   const editSetlistID = new URLSearchParams(location.search).get('edit') || '';
@@ -45,7 +47,8 @@ export function SetlistBuilderPage() {
       .catch((error) => showNotice(`Could not load your songs and setlists. ${error.message}`));
   }, [editSetlistID]);
 
-  const available = librarySongs.filter((song) =>
+  // Songs being deleted (still undoable) are not offered.
+  const available = librarySongs.filter((song) => !hiddenIds.includes(song.id) &&
     `${song.title || ''} ${song.artist || ''}`.toLowerCase().includes(search.toLowerCase())
   );
   const activeCategory = categories.find((category) => category.id === activeCategoryID);

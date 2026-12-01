@@ -10,7 +10,7 @@ export const INFO_TIMEOUT_MS = 5000;
 export const MAX_NOTICES = 3;
 
 /**
- * @typedef {{ label: string, onAction: () => void, onHold?: () => void, onRelease?: () => void }} NoticeAction
+ * @typedef {{ label: string, onAction: () => void, onHold?: () => void, onRelease?: () => void, onEvict?: () => void }} NoticeAction
  * @typedef {{ id: number, message: string, tone: 'error' | 'info', sticky: boolean, action?: NoticeAction }} Notice
  */
 
@@ -50,7 +50,8 @@ export function createNoticeStore() {
   function push(message, { tone = 'error', sticky = false, action } = {}) {
     const text = String(message ?? '').trim();
     if (!text) return null;
-    const existing = notices.find((notice) => notice.message === text && notice.tone === tone);
+    // Notices with an action (Undo) are never merged: each belongs to one item.
+    const existing = action ? null : notices.find((notice) => notice.message === text && notice.tone === tone && !notice.action);
     if (existing) {
       scheduleDismiss(existing);
       return existing.id;
@@ -58,16 +59,20 @@ export function createNoticeStore() {
     const notice = { id: nextId, message: text, tone, sticky, ...(action ? { action } : {}) };
     nextId += 1;
     let kept = [...notices, notice];
+    const evicted = [];
     while (kept.length > MAX_NOTICES) {
       // Drop the oldest info notice first: an error stays until it is read.
       const oldestInfo = kept.findIndex((item) => item.tone === 'info' && item !== notice);
       const dropIndex = oldestInfo >= 0 ? oldestInfo : 0;
       clearTimer(kept[dropIndex].id);
+      evicted.push(kept[dropIndex]);
       kept = kept.filter((_, index) => index !== dropIndex);
     }
     notices = kept;
     scheduleDismiss(notice);
     emit();
+    // A dropped notice's action can no longer be offered (Undo off screen).
+    evicted.forEach((item) => item.action?.onEvict?.());
     return notice.id;
   }
 

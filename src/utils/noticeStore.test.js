@@ -125,6 +125,22 @@ describe('createNoticeStore', () => {
     expect(store.getSnapshot()).toHaveLength(0);
   });
 
+  it('gives every action notice its own card, even with the same text', () => {
+    const store = createNoticeStore();
+    const first = store.push('Deleted "Intro".', { tone: 'info', sticky: true, action: { label: 'Undo', onAction: vi.fn() } });
+    const second = store.push('Deleted "Intro".', { tone: 'info', sticky: true, action: { label: 'Undo', onAction: vi.fn() } });
+    expect(second).not.toBe(first);
+    expect(store.getSnapshot()).toHaveLength(2);
+  });
+
+  it('tells an action notice when it is pushed off the stack', () => {
+    const store = createNoticeStore();
+    const onEvict = vi.fn();
+    store.push('Deleted "One".', { tone: 'info', sticky: true, action: { label: 'Undo', onAction: vi.fn(), onEvict } });
+    for (let index = 1; index <= MAX_NOTICES; index += 1) store.push(`Problem ${index}`);
+    expect(onEvict).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores empty messages', () => {
     const store = createNoticeStore();
     expect(store.push('   ')).toBeNull();

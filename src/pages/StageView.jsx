@@ -17,6 +17,9 @@ import { adminRequest, clearAdminToken, getAdminAuthHeaders, getAdminUser } from
 import { queueNoticeForNextPage } from '../utils/noticeStore';
 import './stage-view.css';
 
+// The browser bar color in index.html, restored when Stage View closes.
+const APP_THEME_COLOR = '#5a4637';
+
 const defaultSettings = {
   role: 'follower',
   freeBrowse: false,
@@ -438,8 +441,10 @@ export default function StageView() {
     const previousThemeColor = themeColor?.content;
     if (themeColor) themeColor.content = settings.theme === 'dark' ? '#000000' : '#f7f4ed';
     return () => {
-      root.style.background = previousBackground;
-      if (themeColor) themeColor.content = previousThemeColor;
+      // index.html may have painted black before this effect first ran, so
+      // "previous" can be the stage's own dark value; fall back to the app's.
+      root.style.background = previousBackground === '#000' || previousBackground === 'rgb(0, 0, 0)' ? '' : previousBackground;
+      if (themeColor) themeColor.content = previousThemeColor === '#000000' ? APP_THEME_COLOR : previousThemeColor;
     };
   }, [settings.theme]);
 

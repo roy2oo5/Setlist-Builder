@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import NoticeHost from './components/NoticeHost';
 import RouteLoading from './components/RouteLoading';
+import AppErrorBoundary from './components/AppErrorBoundary';
 
 // Each area of the app is its own download. A band member opening Stage View
 // at a gig never fetches the admin screens, and the admin console does not
@@ -19,6 +20,7 @@ const openAdminStage = () => window.location.assign('/admin/stage');
 export default function App() {
   return (
     <BrowserRouter>
+      <AppErrorBoundary>
       <Suspense fallback={<RouteLoading />}>
         <Routes>
           <Route path="/stage" element={<StageView />} />
@@ -34,6 +36,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/admin/login" replace />} />
         </Routes>
       </Suspense>
+      </AppErrorBoundary>
       <NoticeHost />
     </BrowserRouter>
   );

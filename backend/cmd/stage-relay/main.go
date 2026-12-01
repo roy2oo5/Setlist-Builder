@@ -200,6 +200,13 @@ func staticHandler(frontend fs.FS) http.Handler {
 			return
 		}
 		data, err := fs.ReadFile(frontend, name)
+		if err != nil && strings.HasPrefix(name, "assets/") {
+			// A missing build file must be a 404: answering with index.html
+			// would get the page cached under a script's name by the
+			// service worker and break Stage View, even offline.
+			http.NotFound(w, r)
+			return
+		}
 		if err != nil {
 			data, err = fs.ReadFile(frontend, "index.html")
 			if err != nil {

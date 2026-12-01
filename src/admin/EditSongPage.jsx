@@ -75,6 +75,8 @@ export function EditSongPage() {
   }
   function deleteSong(event) {
     if (!songId || !song) return;
+    // Undo brings the song back, not edits that were never saved.
+    if (isDirty && !window.confirm(`"${song.title}" has unsaved changes. Delete it anyway? Undo restores the song, not these changes.`)) return;
     const scheduled = deleteWithUndo({
       id: songId,
       message: `Deleted "${song.title}" from the library and every setlist.`,

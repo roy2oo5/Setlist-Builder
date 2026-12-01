@@ -23,7 +23,12 @@ function focusUndoButton(noticeId) {
 export function deleteWithUndo({ id, message, failure, request, focusUndo = false }) {
   let noticeId = null;
   const closeNotice = () => noticeStore.dismiss(noticeId);
-  const scheduled = undoableActions.schedule(id, request, {
+  // keepalive on every send, so a request that starts just before the page
+  // closes is not cut off (a DELETE has no body, well inside the limit).
+  const send = (options) => request({ ...options, keepalive: true });
+  const scheduled = undoableActions.schedule(id, send, {
+    // Once the request is on its way, Undo is no longer true: take it away.
+    onSending: closeNotice,
     onCommitted: closeNotice,
     onFailed: (error) => {
       closeNotice();
@@ -38,12 +43,16 @@ export function deleteWithUndo({ id, message, failure, request, focusUndo = fals
       label: 'Undo',
       onAction: () => {
         const focusWasInNotice = document.activeElement?.closest('.notice');
-        undoableActions.undo(id);
+        const undone = undoableActions.undo(id);
         closeNotice();
+        if (!undone) showNotice('Too late to undo: the delete had already been sent.', { tone: 'info' });
         if (focusWasInNotice) document.querySelector('.main-content')?.focus({ preventScroll: true });
       },
       onHold: () => undoableActions.pause(id),
       onRelease: () => undoableActions.resume(id),
+      // Pushed off the stack by newer notices: send now rather than keep a
+      // delete pending that the screen no longer shows.
+      onEvict: () => { undoableActions.commitNow(id); },
     },
   });
   if (focusUndo) focusUndoButton(noticeId);

@@ -6,6 +6,7 @@
  * drop it straight away and bring it back on undo or on failure. Timers live
  * outside any component, so the countdown survives in-app navigation; when
  * the page is closing, everything pending is sent at once with keepalive.
+ * Once a request starts it can no longer be undone (onSending tells the UI).
  */
 
 export const UNDO_WINDOW_MS = 10000;
@@ -36,6 +37,7 @@ export function createUndoableActions({ windowMs = UNDO_WINDOW_MS } = {}) {
     pending.delete(id);
     done.add(id);
     emit();
+    action.onSending?.();
     try {
       await action.run(options);
       action.onCommitted?.();
@@ -50,12 +52,12 @@ export function createUndoableActions({ windowMs = UNDO_WINDOW_MS } = {}) {
     /**
      * @param {string} id what the action removes, such as a song id
      * @param {(options: { keepalive?: boolean }) => Promise<unknown>} run sends the request
-     * @param {{ onCommitted?: () => void, onFailed?: (error: Error) => void }} [callbacks]
+     * @param {{ onSending?: () => void, onCommitted?: () => void, onFailed?: (error: Error) => void }} [callbacks]
      * @returns {boolean} false when the item is already pending or gone
      */
-    schedule(id, run, { onCommitted, onFailed } = {}) {
+    schedule(id, run, { onSending, onCommitted, onFailed } = {}) {
       if (pending.has(id) || done.has(id)) return false;
-      const action = { run, onCommitted, onFailed, remaining: windowMs, timer: null, deadline: 0, paused: false };
+      const action = { run, onSending, onCommitted, onFailed, remaining: windowMs, timer: null, deadline: 0, paused: false };
       pending.set(id, action);
       startTimer(id, action);
       emit();
@@ -83,6 +85,10 @@ export function createUndoableActions({ windowMs = UNDO_WINDOW_MS } = {}) {
       action.paused = false;
       startTimer(id, action);
     },
+    /** Sends one action now, for example when its Undo can no longer be shown. */
+    commitNow(id, options) {
+      return commit(id, options);
+    },
     flushAll(options) {
       return Promise.all([...pending.keys()].map((id) => commit(id, options)));
     },
@@ -99,11 +105,9 @@ export function createUndoableActions({ windowMs = UNDO_WINDOW_MS } = {}) {
 export const undoableActions = createUndoableActions();
 
 if (typeof window !== 'undefined') {
-  // Send pending actions before the page goes away, so a delete the person
-  // did not undo still happens if they close or reload within the window.
-  const flush = () => { undoableActions.flushAll({ keepalive: true }); };
-  window.addEventListener('pagehide', flush);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flush();
-  });
+  // Send pending actions as the page goes away, so a delete the person did
+  // not undo still happens if they close or reload within the window. Not on
+  // a tab switch: that would end the undo window for someone glancing at
+  // another app. If the browser kills the page first, the song survives.
+  window.addEventListener('pagehide', () => { undoableActions.flushAll({ keepalive: true }); });
 }
