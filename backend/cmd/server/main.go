@@ -36,10 +36,19 @@ func main() {
 		}
 	}()
 
+	router := httpapi.NewRouter(db, httpapi.RouterOptions{
+		AuthAttemptBurst:    cfg.AuthAttemptBurst,
+		AuthAttemptInterval: cfg.AuthAttemptInterval,
+	})
 	server := &http.Server{
 		Addr:              ":" + cfg.ServerPort,
-		Handler:           httpapi.NewRouter(db),
+		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		// Lyrics lookups call two upstream services with 8s timeouts each.
+		WriteTimeout:   30 * time.Second,
+		IdleTimeout:    120 * time.Second,
+		MaxHeaderBytes: 64 << 10,
 	}
 
 	serverErrors := make(chan error, 1)

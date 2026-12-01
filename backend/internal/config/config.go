@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -16,7 +18,16 @@ type Config struct {
 	MongoDatabase         string
 	ServerPort            string
 	TeamCodeEncryptionKey []byte
+	// AuthAttemptBurst and AuthAttemptInterval limit sign-in attempts per
+	// client IP: a burst of attempts, then one more per interval.
+	AuthAttemptBurst    int
+	AuthAttemptInterval time.Duration
 }
+
+const (
+	defaultAuthAttemptBurst    = 10
+	defaultAuthAttemptInterval = 6 * time.Second
+)
 
 func Load() (Config, error) {
 	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -44,5 +55,26 @@ func Load() (Config, error) {
 	if cfg.ServerPort == "" {
 		cfg.ServerPort = "8080"
 	}
+	cfg.AuthAttemptBurst, err = positiveIntFromEnv("AUTH_RATE_LIMIT_BURST", defaultAuthAttemptBurst)
+	if err != nil {
+		return Config{}, err
+	}
+	intervalSeconds, err := positiveIntFromEnv("AUTH_RATE_LIMIT_INTERVAL_SECONDS", int(defaultAuthAttemptInterval/time.Second))
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.AuthAttemptInterval = time.Duration(intervalSeconds) * time.Second
 	return cfg, nil
+}
+
+func positiveIntFromEnv(name string, fallback int) (int, error) {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return fallback, nil
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 1 {
+		return 0, fmt.Errorf("%s must be a positive whole number", name)
+	}
+	return value, nil
 }

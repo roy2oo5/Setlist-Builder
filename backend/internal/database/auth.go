@@ -34,7 +34,23 @@ var (
 	ErrTeamCodeUnavailable = errors.New("team code has not been encrypted for display")
 	ErrAdminPasswordNotSet = errors.New("set the shared Admin password before granting Admin access")
 	legacyDataMu           sync.Mutex
+	// timingEqualizerHash is compared against when no account matches, so a
+	// login for an unknown phone takes as long as one for a known phone and
+	// response time does not reveal which numbers are registered.
+	timingEqualizerHash = mustHashPassword("timing-equalizer-not-a-real-password")
 )
+
+func mustHashPassword(password string) []byte {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		panic(fmt.Sprintf("hash timing equalizer password: %v", err))
+	}
+	return hash
+}
+
+func spendPasswordCheckTime(password string) {
+	_ = bcrypt.CompareHashAndPassword(timingEqualizerHash, []byte(password))
+}
 
 func NormalizePhone(phone string) (string, error) {
 	var normalized strings.Builder
@@ -175,6 +191,7 @@ func (db *MongoDB) AuthenticateLeader(ctx context.Context, phone, password strin
 		"phoneNormalized": phoneNormalized,
 	}).Decode(&user)
 	if errors.Is(err, mongo.ErrNoDocuments) {
+		spendPasswordCheckTime(password)
 		return models.User{}, ErrInvalidCredentials
 	}
 	if err != nil {
@@ -205,6 +222,10 @@ func (db *MongoDB) AuthenticateBandAdmin(ctx context.Context, phone, password st
 	var candidates []models.User
 	if err := cursor.All(ctx, &candidates); err != nil {
 		return models.User{}, fmt.Errorf("decode band admin accounts: %w", err)
+	}
+	if len(candidates) == 0 {
+		spendPasswordCheckTime(password)
+		return models.User{}, ErrInvalidCredentials
 	}
 	var authenticated models.User
 	for _, candidate := range candidates {
@@ -374,7 +395,7 @@ func (db *MongoDB) ListBandMembers(ctx context.Context, bandID string) ([]models
 		return nil, fmt.Errorf("list band members: %w", err)
 	}
 	defer cursor.Close(ctx)
-	var members []models.User
+	members := make([]models.User, 0)
 	if err := cursor.All(ctx, &members); err != nil {
 		return nil, fmt.Errorf("decode band members: %w", err)
 	}

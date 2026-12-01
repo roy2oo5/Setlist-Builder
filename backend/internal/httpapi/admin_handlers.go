@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
@@ -144,17 +144,10 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 		writeJSON(w, http.StatusOK, map[string]string{"teamCode": teamCode})
 	})
 	mux.HandleFunc("GET /api/admin/scales", func(w http.ResponseWriter, r *http.Request) {
-		data, err := os.ReadFile("scales_chords.json")
-		if err != nil {
-			writeError(w, http.StatusNotFound, errors.New("scales and chords catalog not found"))
-			return
-		}
-		var catalog any
-		if err := json.Unmarshal(data, &catalog); err != nil {
-			writeError(w, http.StatusInternalServerError, errors.New("invalid scales and chords catalog"))
-			return
-		}
-		writeJSON(w, http.StatusOK, catalog)
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(scalesCatalog)
 	})
 	mux.HandleFunc("GET /api/admin/songs", func(w http.ResponseWriter, r *http.Request) {
 		user, ok := userFromContext(r.Context())
@@ -162,27 +155,23 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
 			return
 		}
-		conditions := bson.A{bson.M{"bandId": user.BandID}}
-		query := strings.TrimSpace(r.URL.Query().Get("q"))
-		key := strings.TrimSpace(r.URL.Query().Get("key"))
-		if query != "" {
-			conditions = append(conditions, bson.M{"$or": bson.A{
-				bson.M{"title": bson.M{"$regex": query, "$options": "i"}},
-				bson.M{"artist": bson.M{"$regex": query, "$options": "i"}},
-			}})
+		query := r.URL.Query()
+		filter, err := songListFilter(user.BandID, query.Get("q"), query.Get("key"))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
 		}
-		if key != "" && key != "All" {
-			conditions = append(conditions, bson.M{"defaultKey": key})
+		findOptions := options.Find().SetSort(bson.D{{Key: "title", Value: 1}})
+		if query.Get("view") == "summary" {
+			findOptions.SetProjection(bson.M{"content": 0})
 		}
-		filter := bson.M{"$and": conditions}
-		cursor, err := db.Database.Collection("songs").Find(r.Context(), filter,
-			options.Find().SetSort(bson.D{{Key: "title", Value: 1}}))
+		cursor, err := db.Database.Collection("songs").Find(r.Context(), filter, findOptions)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
 		}
 		defer cursor.Close(r.Context())
-		var songs []models.Song
+		songs := make([]models.Song, 0)
 		if err := cursor.All(r.Context(), &songs); err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
@@ -215,8 +204,8 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
-		if strings.TrimSpace(input.Title) == "" {
-			writeError(w, http.StatusBadRequest, errors.New("title is required"))
+		if err := validateSongInput(input); err != nil {
+			writeError(w, http.StatusBadRequest, err)
 			return
 		}
 		input.ID = primitive.NewObjectID()
@@ -245,8 +234,8 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
-		if strings.TrimSpace(input.Title) == "" || strings.TrimSpace(input.Content) == "" {
-			writeError(w, http.StatusBadRequest, errors.New("title and content are required"))
+		if err := validateSongInput(input); err != nil {
+			writeError(w, http.StatusBadRequest, err)
 			return
 		}
 		update := bson.M{"$set": bson.M{
@@ -293,9 +282,7 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			writeError(w, http.StatusNotFound, database.ErrNotFound)
 			return
 		}
-		if _, err := db.Database.Collection("setlists").UpdateMany(r.Context(),
-			bson.M{"bandId": user.BandID, "songIds": objectID},
-			bson.M{"$pull": bson.M{"songIds": objectID}}); err != nil {
+		if err := removeSongFromSetlists(r.Context(), db, user.BandID, objectID); err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
 		}
@@ -315,7 +302,7 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			return
 		}
 		defer cursor.Close(r.Context())
-		var setlists []models.Setlist
+		setlists := make([]models.Setlist, 0)
 		if err := cursor.All(r.Context(), &setlists); err != nil {
 			writeError(w, http.StatusInternalServerError, err)
 			return
@@ -334,6 +321,12 @@ func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
+		input.GigName = strings.TrimSpace(input.GigName)
+		if input.GigName == "" || characters(input.GigName) > maxSongTitleChars {
+			writeError(w, http.StatusBadRequest, errors.New("setlist name is required and must be at most 200 characters"))
+			return
+		}
+		input = withEmptySetlistSlices(input)
 		if err := validateSetlistSongOwnership(r.Context(), db, input, user.BandID); err != nil {
 			if errors.Is(err, errSetlistSongOutsideBand) {
 				writeError(w, http.StatusBadRequest, err)
@@ -431,12 +424,11 @@ func fetchLyricsHandler() http.HandlerFunc {
 			writeError(w, http.StatusBadRequest, errors.New("artist and title are required"))
 			return
 		}
-		client := &http.Client{Timeout: 8 * time.Second}
 		lrclibURL := "https://lrclib.net/api/get?" + url.Values{
 			"artist_name": {artist},
 			"track_name":  {title},
 		}.Encode()
-		response, err := client.Get(lrclibURL)
+		response, err := lyricsGet(r.Context(), lrclibURL)
 		lyrics := ""
 		if err == nil {
 			defer response.Body.Close()
@@ -446,7 +438,7 @@ func fetchLyricsHandler() http.HandlerFunc {
 					Title  string `json:"trackName"`
 					Plain  string `json:"plainLyrics"`
 				}
-				if json.NewDecoder(response.Body).Decode(&payload) == nil {
+				if json.NewDecoder(io.LimitReader(response.Body, maxLyricsResponseBytes)).Decode(&payload) == nil {
 					lyrics = payload.Plain
 					artist = firstNonEmpty(payload.Artist, artist)
 					title = firstNonEmpty(payload.Title, title)
@@ -456,14 +448,14 @@ func fetchLyricsHandler() http.HandlerFunc {
 		if strings.TrimSpace(lyrics) == "" {
 			fallbackURL := fmt.Sprintf("https://api.lyrics.ovh/v1/%s/%s",
 				url.PathEscape(artist), url.PathEscape(title))
-			fallback, fallbackErr := client.Get(fallbackURL)
+			fallback, fallbackErr := lyricsGet(r.Context(), fallbackURL)
 			if fallbackErr == nil {
 				defer fallback.Body.Close()
 				if fallback.StatusCode == http.StatusOK {
 					var payload struct {
 						Lyrics string `json:"lyrics"`
 					}
-					if json.NewDecoder(fallback.Body).Decode(&payload) == nil {
+					if json.NewDecoder(io.LimitReader(fallback.Body, maxLyricsResponseBytes)).Decode(&payload) == nil {
 						lyrics = payload.Lyrics
 					}
 				}
@@ -472,6 +464,21 @@ func fetchLyricsHandler() http.HandlerFunc {
 		lyrics = strings.ReplaceAll(lyrics, "\r\n", "\n")
 		writeJSON(w, http.StatusOK, map[string]string{"title": title, "artist": artist, "lyrics": lyrics})
 	}
+}
+
+const maxLyricsResponseBytes = 1 << 20
+
+// lyricsClient is shared so connections to the lyrics services are reused.
+var lyricsClient = &http.Client{Timeout: 8 * time.Second}
+
+// lyricsGet ties the upstream call to the caller's request, so a user who
+// navigates away does not keep the lookup running.
+func lyricsGet(ctx context.Context, target string) (*http.Response, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return nil, fmt.Errorf("build lyrics request: %w", err)
+	}
+	return lyricsClient.Do(request)
 }
 
 func firstNonEmpty(values ...string) string {

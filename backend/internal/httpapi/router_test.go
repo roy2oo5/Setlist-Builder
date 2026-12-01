@@ -38,6 +38,24 @@ func TestCorsRejectsDifferentHost(t *testing.T) {
 	}
 }
 
+func TestIsAllowedOriginSchemes(t *testing.T) {
+	tests := []struct {
+		origin string
+		host   string
+		want   bool
+	}{
+		{origin: "https://setlists.example.com", host: "setlists.example.com", want: true},
+		{origin: "https://localhost:5173", host: "localhost:8080", want: true},
+		{origin: "ftp://setlists.example.com", host: "setlists.example.com", want: false},
+		{origin: "https://evil.example", host: "setlists.example.com", want: false},
+	}
+	for _, test := range tests {
+		if got := isAllowedOrigin(test.origin, test.host); got != test.want {
+			t.Errorf("isAllowedOrigin(%q, %q) = %v, want %v", test.origin, test.host, got, test.want)
+		}
+	}
+}
+
 func TestCorsKeepsLocalhostDevelopmentOrigins(t *testing.T) {
 	for _, origin := range []string{"http://localhost:5173", "http://127.0.0.1:5173"} {
 		if !isAllowedOrigin(origin, "localhost:8080") {

@@ -1,0 +1,125 @@
+package httpx
+
+import (
+	"encoding/json"
+	"math"
+	"net"
+	"net/http"
+	"strconv"
+	"sync"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+// IPRateLimiter hands out one token bucket per client IP. Idle buckets are
+// evicted so the map cannot grow without bound.
+type IPRateLimiter struct {
+	mu        sync.Mutex
+	visitors  map[string]*visitor
+	limit     rate.Limit
+	burst     int
+	idleAfter time.Duration
+	lastSweep time.Time
+	now       func() time.Time
+}
+
+type visitor struct {
+	limiter  *rate.Limiter
+	lastSeen time.Time
+}
+
+// NewIPRateLimiter allows burst requests at once, refilling one token every
+// interval for each client IP.
+func NewIPRateLimiter(interval time.Duration, burst int) *IPRateLimiter {
+	return &IPRateLimiter{
+		visitors:  make(map[string]*visitor),
+		limit:     rate.Every(interval),
+		burst:     burst,
+		idleAfter: 10 * time.Minute,
+		now:       time.Now,
+	}
+}
+
+// maxTrackedClients bounds memory if an attacker cycles through addresses.
+const maxTrackedClients = 50_000
+
+// Allow reports whether the client may proceed and, if not, how long to wait.
+func (l *IPRateLimiter) Allow(clientIP string) (bool, time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	l.sweepLocked(now, false)
+	key := limiterKey(clientIP)
+	entry, ok := l.visitors[key]
+	if !ok {
+		if len(l.visitors) >= maxTrackedClients {
+			l.sweepLocked(now, true)
+		}
+		if len(l.visitors) >= maxTrackedClients {
+			return false, time.Minute
+		}
+		entry = &visitor{limiter: rate.NewLimiter(l.limit, l.burst)}
+		l.visitors[key] = entry
+	}
+	entry.lastSeen = now
+	reservation := entry.limiter.ReserveN(now, 1)
+	if delay := reservation.DelayFrom(now); delay > 0 {
+		reservation.CancelAt(now)
+		return false, delay
+	}
+	return true, 0
+}
+
+func (l *IPRateLimiter) sweepLocked(now time.Time, force bool) {
+	if !force && now.Sub(l.lastSweep) < time.Minute {
+		return
+	}
+	l.lastSweep = now
+	for ip, entry := range l.visitors {
+		if now.Sub(entry.lastSeen) > l.idleAfter {
+			delete(l.visitors, ip)
+		}
+	}
+}
+
+// Middleware rejects over-limit requests with 429 and a Retry-After header.
+func (l *IPRateLimiter) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		allowed, wait := l.Allow(ClientIP(r))
+		if !allowed {
+			seconds := int(math.Ceil(wait.Seconds()))
+			w.Header().Set("Retry-After", strconv.Itoa(seconds))
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_ = json.NewEncoder(w).Encode(map[string]string{
+				"error": "too many attempts, try again in " + strconv.Itoa(seconds) + " seconds",
+			})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// limiterKey groups IPv6 clients by their /64 network: one household or one
+// attacker usually controls a whole /64 and could otherwise rotate addresses
+// to dodge the limit.
+func limiterKey(clientIP string) string {
+	ip := net.ParseIP(clientIP)
+	if ip == nil || ip.To4() != nil {
+		return clientIP
+	}
+	return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
+}
+
+// ClientIP returns the TCP peer address. Forwarded headers are deliberately
+// ignored because clients can forge them. Behind a reverse proxy every user
+// would share the proxy's address, so read the proxy's client header there
+// (only from the trusted proxy) before relying on this limiter.
+func ClientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}

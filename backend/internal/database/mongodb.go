@@ -19,7 +19,12 @@ type MongoDB struct {
 }
 
 func Connect(ctx context.Context, cfg config.Config) (*MongoDB, error) {
-	clientOptions := options.Client().ApplyURI(cfg.MongoURI)
+	// Fail fast when MongoDB is unreachable instead of holding requests open
+	// for the driver's 30s default, and cap every operation.
+	clientOptions := options.Client().
+		ApplyURI(cfg.MongoURI).
+		SetServerSelectionTimeout(5 * time.Second).
+		SetTimeout(15 * time.Second)
 	if cfg.MongoUsername != "" || cfg.MongoPassword != "" {
 		clientOptions.SetAuth(options.Credential{
 			Username: cfg.MongoUsername,

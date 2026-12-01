@@ -1,24 +1,53 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"setlist-builder/backend/internal/database"
+	"setlist-builder/backend/internal/httpx"
 )
 
-func NewRouter(db *database.MongoDB) http.Handler {
+const healthCheckTimeout = 2 * time.Second
+
+// RouterOptions tunes the API. A zero value uses safe defaults.
+type RouterOptions struct {
+	// AuthAttemptBurst sign-in attempts are allowed per client IP at once,
+	// then one more every AuthAttemptInterval.
+	AuthAttemptBurst    int
+	AuthAttemptInterval time.Duration
+}
+
+func NewRouter(db *database.MongoDB, options RouterOptions) http.Handler {
+	if options.AuthAttemptBurst < 1 {
+		options.AuthAttemptBurst = 10
+	}
+	if options.AuthAttemptInterval <= 0 {
+		options.AuthAttemptInterval = 6 * time.Second
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler(db))
-	api := NewAPIHandler(db)
+	api := NewAPIHandler(db, httpx.NewIPRateLimiter(options.AuthAttemptInterval, options.AuthAttemptBurst))
 	mux.Handle("/api/", authenticationMiddleware(db, api))
 	adminMux := http.NewServeMux()
 	registerAdminRoutes(adminMux, db)
-	mux.Handle("/api/admin/", authenticationMiddleware(db, requireAdmin(corsMiddleware(adminMux))))
-	return corsMiddleware(mux)
+	mux.Handle("/api/admin/", authenticationMiddleware(db, requireAdmin(adminMux)))
+	return httpx.SecurityHeaders(httpx.Gzip(corsMiddleware(noStoreAPI(limitRequestBody(mux)))))
+}
+
+// noStoreAPI keeps band data out of shared browser and proxy caches.
+func noStoreAPI(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func corsMiddleware(next http.Handler) http.Handler {
@@ -26,7 +55,7 @@ func corsMiddleware(next http.Handler) http.Handler {
 		origin := r.Header.Get("Origin")
 		if isAllowedOrigin(origin, r.Host) {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Vary", "Origin")
+			w.Header().Add("Vary", "Origin")
 		}
 		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
@@ -44,7 +73,7 @@ func isAllowedOrigin(origin, requestHost string) bool {
 	}
 
 	parsedOrigin, err := url.Parse(origin)
-	if err != nil || parsedOrigin.Scheme != "http" || parsedOrigin.Hostname() == "" ||
+	if err != nil || (parsedOrigin.Scheme != "http" && parsedOrigin.Scheme != "https") || parsedOrigin.Hostname() == "" ||
 		parsedOrigin.User != nil || parsedOrigin.Path != "" || parsedOrigin.RawQuery != "" ||
 		parsedOrigin.Fragment != "" {
 		return false
@@ -64,7 +93,9 @@ func isAllowedOrigin(origin, requestHost string) bool {
 
 func healthHandler(db *database.MongoDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		err := db.Client.Ping(r.Context(), nil)
+		ctx, cancel := context.WithTimeout(r.Context(), healthCheckTimeout)
+		defer cancel()
+		err := db.Client.Ping(ctx, nil)
 		status := http.StatusOK
 		response := map[string]string{"status": "ok", "database": "connected"}
 		if err != nil {

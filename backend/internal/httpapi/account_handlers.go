@@ -193,52 +193,30 @@ func bandGigPackHandler(db *database.MongoDB) http.HandlerFunc {
 			return
 		}
 
-		songIDs := make([]primitive.ObjectID, 0)
-		seen := make(map[primitive.ObjectID]struct{})
+		referencedIDs := make([]primitive.ObjectID, 0)
 		for _, category := range setlist.Categories {
-			for _, songID := range category.SongIDs {
-				if _, exists := seen[songID]; exists {
-					continue
-				}
-				seen[songID] = struct{}{}
-				songIDs = append(songIDs, songID)
-			}
+			referencedIDs = append(referencedIDs, category.SongIDs...)
 		}
-
-		songsByID := make(map[primitive.ObjectID]models.Song, len(songIDs))
-		if len(songIDs) > 0 {
+		bandSongs := make([]models.Song, 0)
+		if len(referencedIDs) > 0 {
 			cursor, err := db.Database.Collection("songs").Find(r.Context(), bson.M{
 				"bandId": user.BandID,
-				"_id":    bson.M{"$in": songIDs},
+				"_id":    bson.M{"$in": referencedIDs},
 			})
 			if err != nil {
 				writeError(w, http.StatusInternalServerError, err)
 				return
 			}
-			var songs []models.Song
-			if err := cursor.All(r.Context(), &songs); err != nil {
-				_ = cursor.Close(r.Context())
+			if err := cursor.All(r.Context(), &bandSongs); err != nil {
 				writeError(w, http.StatusInternalServerError, err)
 				return
 			}
-			_ = cursor.Close(r.Context())
-			for _, song := range songs {
-				songsByID[song.ID] = song
-			}
 		}
-		songs := make([]models.Song, 0, len(songIDs))
-		for _, songID := range songIDs {
-			song, exists := songsByID[songID]
-			if !exists {
-				writeError(w, http.StatusConflict, errors.New("setlist references a song outside this band's library"))
-				return
-			}
-			songs = append(songs, song)
-		}
+		packSetlist, songs := assembleGigPack(setlist, bandSongs)
 
-		writeJSON(w, http.StatusOK, map[string]interface{}{
+		writeJSON(w, http.StatusOK, map[string]any{
 			"version": 1,
-			"setlist": setlist,
+			"setlist": packSetlist,
 			"songs":   songs,
 		})
 	}
