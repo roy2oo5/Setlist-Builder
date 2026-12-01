@@ -195,11 +195,12 @@ export default function useStageSync(onStateUpdate, onOpen) {
     connected,
     online,
     clearPending: () => { pendingRef.current = {}; },
-    sendChangeSong: (setlistId, songId, categoryId = '') => sendRef.current({
+    sendChangeSong: (setlistId, songId, categoryId = '', transpose = 0) => sendRef.current({
       type: 'CHANGE_SONG',
       setlistId,
       songId,
       categoryId,
+      transpose,
     }),
     sendTranspose: (transpose) => sendRef.current({ type: 'TRANSPOSE', transpose }),
     sendAutoScroll: (autoScroll, scrollSpeed) => sendRef.current({

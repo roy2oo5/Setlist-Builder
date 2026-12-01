@@ -146,6 +146,22 @@ func TestStageHubCapHoldsUnderSimultaneousConnects(t *testing.T) {
 	}
 }
 
+func TestStageHubSongChangeCarriesThatSongsKey(t *testing.T) {
+	hub := NewStageHub()
+	up := 2
+	hub.applyCommand(command{Type: "TRANSPOSE", Transpose: &up})
+	written := 0
+	hub.applyCommand(command{Type: "CHANGE_SONG", SetlistID: "gig", SongID: "next", Transpose: &written})
+	if got := hub.Snapshot().Transpose; got != 0 {
+		t.Fatalf("new song kept the previous song's key: transpose %d", got)
+	}
+	hub.applyCommand(command{Type: "TRANSPOSE", Transpose: &up})
+	hub.applyCommand(command{Type: "CHANGE_SONG", SetlistID: "gig", SongID: "older-client"})
+	if got := hub.Snapshot().Transpose; got != up {
+		t.Fatalf("a song change without a key changed the transpose to %d", got)
+	}
+}
+
 func TestStageHubIgnoresOutOfRangeTranspose(t *testing.T) {
 	hub := NewStageHub()
 	hub.SetState(StageState{SetlistID: "setlist-a", SongID: "song-a"})

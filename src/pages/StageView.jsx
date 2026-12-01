@@ -1,12 +1,15 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isChordSymbol, keyPrefersFlats, parseChordProLine, transposeContent, transposeKey } from '../utils/chordPro';
 import { downloadGigPack } from '../utils/gigPack';
+import { clampTranspose, followerTransposeUpdate, songTransposeOf, withSongTranspose } from '../utils/gigTranspose';
 import {
   loadDeviceSettings,
   loadGigPack,
+  loadGigTransposes,
   loadLastPosition,
   saveDeviceSettings,
   saveGigPack,
+  saveGigTransposes,
   saveLastPosition,
 } from '../db/stageStore';
 import useStageSync, { getGigPackURL } from '../hooks/useStageSync';
@@ -19,7 +22,6 @@ const defaultSettings = {
   theme: 'light',
   viewMode: 'musician',
   fontScale: 1,
-  transpose: 0,
   autoScroll: false,
   scrollSpeed: 1,
   dismissedIOSPrompt: false,
@@ -94,7 +96,6 @@ function getChordLineSegments(line) {
   return segments;
 }
 
-const MAX_TRANSPOSE = 12;
 const STATUS_TOAST_MS = 6000;
 
 function parseLyricLines(content) {
@@ -157,10 +158,6 @@ function findRemoteEntry(entries, remoteState, currentCategoryId) {
     null;
 }
 
-function clampTranspose(value) {
-  return Math.max(-MAX_TRANSPOSE, Math.min(MAX_TRANSPOSE, Math.trunc(value) || 0));
-}
-
 function isIOSBrowser() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -178,6 +175,9 @@ export default function StageView() {
   const [activeSongId, setActiveSongId] = useState('');
   const [activeCategoryId, setActiveCategoryId] = useState('');
   const [leaderState, setLeaderState] = useState(null);
+  // Key changes for this gig only: song id to semitones. They never touch the
+  // song in the library or other setlists.
+  const [gigTransposes, setGigTransposes] = useState({});
   const [setupOpen, setSetupOpen] = useState(false);
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [songSearch, setSongSearch] = useState('');
@@ -209,6 +209,7 @@ export default function StageView() {
   // Match on category too, so a song repeated in an Encore can be navigated.
   const currentEntry = resolveEntry(entries, { songId: activeSongId, categoryId: activeCategoryId });
   const currentIndex = currentEntry ? entries.indexOf(currentEntry) : -1;
+  const currentTranspose = currentEntry ? songTransposeOf(gigTransposes, currentEntry.song.id) : 0;
 
   // Refs give websocket and fetch callbacks the latest values without
   // re-subscribing them on every render.
@@ -216,11 +217,18 @@ export default function StageView() {
   const settingsRef = useRef(settings);
   const positionRef = useRef({ songId: '', categoryId: '' });
   const latestRemoteRef = useRef(null);
-  const lastRemoteTransposeRef = useRef(undefined);
+  const lastRemoteRef = useRef(null);
+  const gigTransposesRef = useRef(gigTransposes);
   const lastRefreshRef = useRef({ setlistId: '', at: 0 });
   packRef.current = pack;
   settingsRef.current = settings;
   positionRef.current = { songId: activeSongId, categoryId: activeCategoryId };
+  gigTransposesRef.current = gigTransposes;
+
+  function setSongTranspose(songId, semitones) {
+    if (!songId) return;
+    setGigTransposes((current) => withSongTranspose(current, songId, semitones));
+  }
   const stageModeRef = useRef(null);
   stageModeRef.current = { role: settings.role, freeBrowse: settings.freeBrowse, songId: activeSongId };
 
@@ -249,23 +257,23 @@ export default function StageView() {
         setActiveCategoryId(remoteEntry.category.id);
       }
     }
-    // Adopt the leader's transpose only when the leader changes it, so a
-    // singer's own adjustment is not undone by every scroll message.
-    const transposeChanged = Number.isFinite(remoteState.transpose) &&
-      remoteState.transpose !== lastRemoteTransposeRef.current;
-    if (Number.isFinite(remoteState.transpose)) lastRemoteTransposeRef.current = remoteState.transpose;
+    // The key belongs to the song the leader is on. A singer's own key for a
+    // song holds until the leader changes that song's key.
+    const previousRemote = lastRemoteRef.current;
+    lastRemoteRef.current = { songId: remoteState.songId, transpose: remoteState.transpose };
+    if (following) {
+      const update = followerTransposeUpdate(previousRemote, remoteState, gigTransposesRef.current[remoteState.songId]);
+      if (update !== undefined) setSongTranspose(remoteState.songId, update);
+    }
     setSettings((previous) => {
-      const transpose = following && transposeChanged ? clampTranspose(remoteState.transpose) : previous.transpose;
       const autoScroll = typeof remoteState.autoScroll === 'boolean'
         ? remoteState.autoScroll
         : previous.autoScroll;
       const scrollSpeed = Number.isFinite(remoteState.scrollSpeed) && remoteState.scrollSpeed >= 0.5 && remoteState.scrollSpeed <= 3
         ? remoteState.scrollSpeed
         : previous.scrollSpeed;
-      if (transpose === previous.transpose && autoScroll === previous.autoScroll && scrollSpeed === previous.scrollSpeed) {
-        return previous;
-      }
-      return { ...previous, transpose, autoScroll, scrollSpeed };
+      if (autoScroll === previous.autoScroll && scrollSpeed === previous.scrollSpeed) return previous;
+      return { ...previous, autoScroll, scrollSpeed };
     });
     // Followers (leaders returned above) record the leader's scroll position
     // in a ref and apply it on the next animation frame, without a render.
@@ -309,8 +317,8 @@ export default function StageView() {
     const setlistId = packRef.current?.setlist?.id;
     const { songId, categoryId } = positionRef.current;
     if (current.role !== 'leader' || !setlistId || !songId) return;
-    send({ type: 'CHANGE_SONG', setlistId, songId, categoryId });
-    send({ type: 'TRANSPOSE', transpose: current.transpose });
+    const transpose = songTransposeOf(gigTransposesRef.current, songId);
+    send({ type: 'CHANGE_SONG', setlistId, songId, categoryId, transpose });
     send({ type: 'AUTO_SCROLL', autoScroll: current.autoScroll, scrollSpeed: current.scrollSpeed });
   });
 
@@ -335,15 +343,23 @@ export default function StageView() {
     setActiveSongId(entry?.song.id || '');
     setActiveCategoryId(entry?.category.id || '');
     if (!sameSetlist) {
+      // Each gig has its own key changes; load the ones saved for this one.
+      let transposes = loadGigTransposes(nextSetlistId);
+      if (followRemote) {
+        const update = followerTransposeUpdate(null, remote, transposes[remote.songId]);
+        if (update !== undefined) transposes = withSongTranspose(transposes, remote.songId, update);
+        lastRemoteRef.current = { songId: remote.songId, transpose: remote.transpose };
+      }
+      gigTransposesRef.current = transposes;
+      setGigTransposes(transposes);
       setLeaderState((current) => (current?.setlistId === nextSetlistId ? current : {
         type: 'STATE_UPDATE',
         setlistId: nextSetlistId,
         songId: entry?.song.id || '',
-        transpose: 0,
+        categoryId: entry?.category.id || '',
+        transpose: songTransposeOf(transposes, entry?.song.id),
         updatedAt: Math.floor(Date.now() / 1000),
       }));
-      const transpose = followRemote && Number.isFinite(remote.transpose) ? clampTranspose(remote.transpose) : 0;
-      setSettings((current) => ({ ...current, transpose }));
     }
     return storedAs;
   }, []);
@@ -385,8 +401,11 @@ export default function StageView() {
         if (active && cachedPack) {
           const cachedEntries = getSetlistEntries(cachedPack);
           const entry = resolveEntry(cachedEntries, loadLastPosition(cachedPack.setlist?.id));
+          const transposes = loadGigTransposes(cachedPack.setlist?.id);
           packRef.current = cachedPack;
+          gigTransposesRef.current = transposes;
           setPack(cachedPack);
+          setGigTransposes(transposes);
           setEntries(cachedEntries);
           setActiveSongId(entry?.song.id || '');
           setActiveCategoryId(entry?.category.id || '');
@@ -420,6 +439,12 @@ export default function StageView() {
   useEffect(() => {
     saveLastPosition(pack?.setlist?.id, { songId: activeSongId, categoryId: activeCategoryId });
   }, [pack?.setlist?.id, activeSongId, activeCategoryId]);
+
+  // Stored per band and setlist, so a reload mid-gig keeps the keys and a
+  // different gig starts from the written keys.
+  useEffect(() => {
+    saveGigTransposes(pack?.setlist?.id, gigTransposes);
+  }, [pack?.setlist?.id, gigTransposes]);
 
   useEffect(() => {
     if (!statusMessage) return undefined;
@@ -610,7 +635,9 @@ export default function StageView() {
     setActiveCategoryId(entry.category.id);
     setCategoryDrawerOpen(false);
     if (!fromRemote && settings.role === 'leader') {
-      sync.sendChangeSong(pack?.setlist?.id || '', entry.song.id, entry.category.id);
+      // Send the new song's own key with it, so followers switch atomically.
+      sync.sendChangeSong(pack?.setlist?.id || '', entry.song.id, entry.category.id,
+        songTransposeOf(gigTransposes, entry.song.id));
     } else if (!fromRemote && settings.role === 'follower') {
       setSettings((current) => ({ ...current, freeBrowse: true }));
     }
@@ -622,10 +649,12 @@ export default function StageView() {
     if (nextEntry) navigateToEntry(nextEntry);
   }
 
+  // Changes the key of the current song for this gig only.
   function changeTranspose(delta) {
-    const nextTranspose = clampTranspose(settings.transpose + delta);
-    if (nextTranspose === settings.transpose) return;
-    updateSetting('transpose', nextTranspose);
+    if (!currentEntry) return;
+    const nextTranspose = clampTranspose(currentTranspose + delta);
+    if (nextTranspose === currentTranspose) return;
+    setSongTranspose(currentEntry.song.id, nextTranspose);
     if (settings.role === 'leader') sync.sendTranspose(nextTranspose);
   }
 
@@ -648,8 +677,7 @@ export default function StageView() {
   function chooseRole(role) {
     updateSetting('role', role);
     if (role === 'leader' && currentEntry) {
-      sync.sendChangeSong(pack?.setlist?.id || '', currentEntry.song.id, currentEntry.category.id);
-      sync.sendTranspose(settings.transpose);
+      sync.sendChangeSong(pack?.setlist?.id || '', currentEntry.song.id, currentEntry.category.id, currentTranspose);
       sync.sendAutoScroll(settings.autoScroll, settings.scrollSpeed);
       updateSetting('freeBrowse', false);
     } else {
@@ -657,23 +685,22 @@ export default function StageView() {
       if (!leaderState?.songId) return;
       updateSetting('freeBrowse', false);
       const leaderEntry = findRemoteEntry(entries, leaderState, activeCategoryId);
-      if (leaderEntry) {
-        setActiveSongId(leaderEntry.song.id);
-        setActiveCategoryId(leaderEntry.category.id);
-      }
-      updateSetting('transpose', clampTranspose(leaderState.transpose));
+      followLeaderNow(leaderEntry);
     }
   }
 
   function returnToLeaderSync() {
     updateSetting('freeBrowse', false);
     if (!leaderState?.songId) return;
-    const leaderEntry = findRemoteEntry(entries, leaderState, activeCategoryId);
-    if (leaderEntry) {
-      setActiveSongId(leaderEntry.song.id);
-      setActiveCategoryId(leaderEntry.category.id);
-    }
-    updateSetting('transpose', clampTranspose(leaderState.transpose));
+    followLeaderNow(findRemoteEntry(entries, leaderState, activeCategoryId));
+  }
+
+  // Jumps to the leader's song and takes the leader's key for it.
+  function followLeaderNow(leaderEntry) {
+    if (!leaderEntry) return;
+    setActiveSongId(leaderEntry.song.id);
+    setActiveCategoryId(leaderEntry.category.id);
+    if (Number.isFinite(leaderState?.transpose)) setSongTranspose(leaderEntry.song.id, leaderState.transpose);
   }
 
   async function importGigPack(file) {
@@ -730,7 +757,7 @@ export default function StageView() {
 
   const currentSong = currentEntry?.song;
   const currentKey = currentSong?.defaultKey
-    ? transposeKey(currentSong.defaultKey, settings.transpose)
+    ? transposeKey(currentSong.defaultKey, currentTranspose)
     : '—';
   // Spell chords for the key being played (Bb, not A#, in F).
   const preferFlats = currentSong?.defaultKey ? keyPrefersFlats(currentKey) : undefined;
@@ -807,7 +834,7 @@ export default function StageView() {
                 content={currentSong.content || ''}
                 fontScale={settings.fontScale}
                 preferFlats={preferFlats}
-                transpose={settings.transpose}
+                transpose={currentTranspose}
                 viewMode={settings.viewMode}
               />
             </div>
@@ -835,7 +862,7 @@ export default function StageView() {
           <div className="offline-stage-adjust-control" aria-label="Local transpose">
             <span>Transpose</span>
             <button aria-label="Transpose down one semitone" onClick={() => changeTranspose(-1)} type="button">−1</button>
-            <b>{settings.transpose > 0 ? `+${settings.transpose}` : settings.transpose}</b>
+            <b title="Applies to this song in this gig only">{currentTranspose > 0 ? `+${currentTranspose}` : currentTranspose}</b>
             <button aria-label="Transpose up one semitone" onClick={() => changeTranspose(1)} type="button">+1</button>
           </div>
           <label className="offline-stage-scroll-control">

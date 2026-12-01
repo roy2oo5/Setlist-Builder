@@ -7,6 +7,7 @@ const ACTIVE_PACK_KEY = 'active';
 const PACK_FALLBACK_KEY = 'stage_gig_pack';
 const SETTINGS_KEY = 'stage_device_settings';
 const POSITION_KEY_PREFIX = 'stage_last_position';
+const TRANSPOSE_KEY_PREFIX = 'stage_gig_transposes';
 
 function activePackKey() {
   const bandID = getAdminUser()?.band?.id;
@@ -121,6 +122,40 @@ export function saveLastPosition(setlistID, position) {
     window.localStorage.setItem(positionKey(setlistID), JSON.stringify(position));
   } catch (error) {
     console.warn('Could not remember the Stage View position:', error);
+  }
+}
+
+function transposeKeyFor(setlistID) {
+  const bandID = getAdminUser()?.band?.id || 'local';
+  return `${TRANSPOSE_KEY_PREFIX}:${bandID}:${setlistID}`;
+}
+
+/**
+ * Per-song key changes made in Stage View for one gig (setlist). They never
+ * apply to other setlists or change the song in the library.
+ * @param {string} setlistID
+ * @returns {Record<string, number>} song id to semitones
+ */
+export function loadGigTransposes(setlistID) {
+  if (!setlistID) return {};
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(transposeKeyFor(setlistID)) || '{}');
+    return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveGigTransposes(setlistID, transposes) {
+  if (!setlistID) return;
+  try {
+    if (Object.keys(transposes || {}).length === 0) {
+      window.localStorage.removeItem(transposeKeyFor(setlistID));
+    } else {
+      window.localStorage.setItem(transposeKeyFor(setlistID), JSON.stringify(transposes));
+    }
+  } catch (error) {
+    console.warn('Could not save the gig key changes:', error);
   }
 }
 

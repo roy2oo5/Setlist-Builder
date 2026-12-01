@@ -252,6 +252,11 @@ func (h *StageHub) applyCommand(incoming command) {
 		h.state.SetlistID = incoming.SetlistID
 		h.state.SongID = incoming.SongID
 		h.state.CategoryID = incoming.CategoryID
+		// Each song of a gig keeps its own key. Clients send it with the song
+		// change so followers never see the new song in the previous key.
+		if incoming.Transpose != nil && *incoming.Transpose >= -maxTranspose && *incoming.Transpose <= maxTranspose {
+			h.state.Transpose = *incoming.Transpose
+		}
 		h.state.ScrollLine = 0
 		h.state.ScrollOffset = 0
 		changed = true
