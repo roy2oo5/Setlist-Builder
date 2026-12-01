@@ -1,0 +1,49 @@
+/* Notices: the non-blocking replacement for window.alert. They float above
+   the page, so they get the one floating shadow the system allows. */
+.notice-host {
+  display: grid;
+  pointer-events: none;
+  position: fixed;
+  right: 24px;
+  top: 84px;
+  width: min(380px, calc(100vw - 32px));
+  z-index: 30;
+}
+.notice {
+  align-items: flex-start;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  box-shadow: 0 8px 20px rgba(48, 34, 20, .18);
+  color: var(--brown);
+  display: flex;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  pointer-events: auto;
+}
+.notice-stack { display: grid; gap: 8px; }
+.notice-stack:not(:empty) + .notice-stack:not(:empty) { margin-top: 8px; }
+.notice--error { border-color: var(--danger); }
+.notice p {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.notice__dismiss {
+  border-radius: 7px;
+  flex: 0 0 auto;
+  font-size: 18px;
+  height: 32px;
+  line-height: 1;
+  padding: 0;
+  width: 32px;
+}
+@media (pointer: coarse) {
+  .notice__dismiss { height: 44px; width: 44px; }
+}
+/* Phones: below the top nav (57px) and the sticky bar (57px), never on them. */
+@media (max-width: 700px) {
+  .notice-host { left: 16px; right: 16px; top: 122px; width: auto; }
+}

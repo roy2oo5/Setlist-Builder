@@ -1,0 +1,48 @@
+/* Global base for every screen, the admin console and Stage View alike:
+   reset, type stacks and the paper design tokens (see DESIGN.md). The admin
+   console's own rules live in styles.css and load with the admin screens. */
+:root {
+  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --paper: #f4efe6;
+  --cream: #fffaf1;
+  --beige: #eee5d7;
+  --control: #efe4d2;
+  --border: #d8cbb8;
+  --brown: #4a3528;
+  /* Darkened from #806d5b and #a96f46 so secondary text and white text on the
+     accent both reach WCAG AA (4.5:1) on every paper surface. */
+  --brown-2: #736252;
+  --accent: #9b6640;
+  --accent-soft: #d4ad7d;
+  --focus-ring: #845737;
+  --danger: #8a4c36;
+
+  font-family: var(--font-ui);
+  color: var(--brown);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button { font: inherit; cursor: pointer; }
+
+/* Shown only if a screen's code takes a moment to arrive; the delay keeps
+   fast loads from flashing a message. */
+.route-loading {
+  animation: route-loading-in .2s ease .4s both;
+  color: var(--brown-2);
+  font-size: 14px;
+  padding: 48px 24px;
+  text-align: center;
+}
+@keyframes route-loading-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-loading { animation-duration: 0s; }
+}

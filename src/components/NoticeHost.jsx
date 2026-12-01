@@ -1,5 +1,6 @@
 import React, { useEffect, useSyncExternalStore } from 'react';
 import { noticeStore, showNotice, takeQueuedNotice } from '../utils/noticeStore';
+import './notices.css';
 
 function NoticeCard({ notice }) {
   return (

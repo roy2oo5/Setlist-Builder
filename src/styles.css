@@ -1,17 +1,4 @@
-:root {
-  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  font-family: var(--font-ui);
-  color: var(--brown);
-  background: var(--paper);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-}
-
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
-button { font: inherit; cursor: pointer; }
-
+/* Admin console styles. Global reset and design tokens live in base.css. */
 .login-page { align-items: center; background: var(--paper); color: var(--brown); display: flex; flex-direction: column; font-family: var(--font-ui); justify-content: center; min-height: 100vh; overflow-x: hidden; overflow-y: auto; padding: 28px 16px; position: relative; }
 .rig-links { color: var(--brown-2); display: flex; font-size: 11px; justify-content: space-between; letter-spacing: .1em; max-width: 480px; position: relative; text-transform: uppercase; width: 100%; }
 .login-card { background: var(--cream); border: 1px solid var(--border); border-radius: 12px; max-width: 480px; overflow: hidden; position: relative; width: 100%; }
@@ -617,23 +604,7 @@ h1 { color: var(--brown); font-size: clamp(30px, 4vw, 42px); letter-spacing: -.0
 .setlist-footer > div:last-child { display: flex; gap: 7px; }
 .setlist-footer button { background: var(--beige); border: 0; border-radius: 6px; color: var(--brown); padding: 10px 12px; white-space: nowrap; }
 
-/* Restored warm light theme: remove all dark page surfaces */
-:root {
-  --paper: #f4efe6;
-  --cream: #fffaf1;
-  --beige: #eee5d7;
-  --control: #efe4d2;
-  --border: #d8cbb8;
-  --brown: #4a3528;
-  /* Darkened from #806d5b and #a96f46 so secondary text and white text on the
-     accent both reach WCAG AA (4.5:1) on every paper surface. */
-  --brown-2: #736252;
-  --accent: #9b6640;
-  --accent-soft: #d4ad7d;
-  --focus-ring: #845737;
-  --danger: #8a4c36;
-}
-
+/* Warm paper theme. The tokens it uses are defined in base.css. */
 html, body, #root,
 .app-shell, .main-content, .content,
 .login-page, .song-page, .library-page, .chord-page,
@@ -2502,56 +2473,6 @@ p {
     min-width: 0;
   }
 }
-/* Notices: the non-blocking replacement for window.alert. They float above
-   the page, so they get the one floating shadow the system allows. */
-.notice-host {
-  display: grid;
-  pointer-events: none;
-  position: fixed;
-  right: 24px;
-  top: 84px;
-  width: min(380px, calc(100vw - 32px));
-  z-index: 30;
-}
-.notice {
-  align-items: flex-start;
-  background: var(--cream);
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  box-shadow: 0 8px 20px rgba(48, 34, 20, .18);
-  color: var(--brown);
-  display: flex;
-  gap: 10px;
-  padding: 10px 10px 10px 16px;
-  pointer-events: auto;
-}
-.notice-stack { display: grid; gap: 8px; }
-.notice-stack:not(:empty) + .notice-stack:not(:empty) { margin-top: 8px; }
-.notice--error { border-color: var(--danger); }
-.notice p {
-  flex: 1;
-  font-size: 14px;
-  line-height: 1.45;
-  margin: 6px 0;
-  overflow-wrap: anywhere;
-}
-.notice__dismiss {
-  border-radius: 7px;
-  flex: 0 0 auto;
-  font-size: 18px;
-  height: 32px;
-  line-height: 1;
-  padding: 0;
-  width: 32px;
-}
-@media (pointer: coarse) {
-  .notice__dismiss { height: 44px; width: 44px; }
-}
-/* Phones: below the top nav (57px) and the sticky bar (57px), never on them. */
-@media (max-width: 700px) {
-  .notice-host { left: 16px; right: 16px; top: 122px; width: auto; }
-}
-
 /* Editor states added with the unsaved-changes guard. */
 .edit-chord-buttons button:disabled { cursor: not-allowed; opacity: .5; }
 .save-song-button:disabled, .chord-actions button:disabled { cursor: progress; opacity: .7; }

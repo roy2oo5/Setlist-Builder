@@ -1,22 +1,28 @@
-const CACHE_NAME = 'setlist-stage-shell-v1';
+const CACHE_NAME = 'setlist-stage-shell-v2';
 const SHELL_PATH = '/stage';
 // On a venue hotspot with no relay the connection can hang instead of
 // failing; after this long the cached app opens so the gig is not delayed.
 const NAVIGATION_TIMEOUT_MS = 3000;
+// Every file in the build's /assets/ folder, written here by the build
+// (vite.config.js). Screens load as separate chunks, and Stage View must
+// work offline even if some of its chunks were never opened while online.
+// Empty in development, where only the files the page references are kept.
+const BUILD_ASSETS = [];
 
 function assetPathsIn(html) {
   return [...new Set(html.match(/(?:src|href)="(\/assets\/[^"]+)"/g) || [])]
     .map((attribute) => attribute.slice(attribute.indexOf('"') + 1, -1));
 }
 
-// Cache the assets an HTML page references, then the HTML itself, so the
-// cache never holds new HTML that points at files it does not have. Caching
+// Cache the build's assets (the ones the HTML references plus every lazily
+// loaded chunk), then the HTML itself, so the cache never holds new HTML that
+// points at files it does not have. Caching
 // is best effort: a file that fails now is cached later by the /assets
 // handler when the page loads it.
 async function cacheShell(response) {
   const cache = await caches.open(CACHE_NAME);
   const html = await response.clone().text();
-  const assetPaths = assetPathsIn(html);
+  const assetPaths = [...new Set([...assetPathsIn(html), ...BUILD_ASSETS])];
   const results = await Promise.allSettled(assetPaths.map(async (assetPath) => {
     if (await cache.match(assetPath)) return;
     const assetResponse = await fetch(assetPath, { cache: 'no-store' });

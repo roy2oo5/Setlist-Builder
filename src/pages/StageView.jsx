@@ -428,12 +428,18 @@ export default function StageView() {
   }, [settings]);
 
   useEffect(() => {
+    // index.html may have painted the page black before this loaded (dark
+    // mode, no light flash); keep the page and browser bar in step with the
+    // theme from here on.
+    const root = document.documentElement;
+    const previousBackground = root.style.background;
+    root.style.background = settings.theme === 'dark' ? '#000' : '';
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (!themeColor) return undefined;
-    const previousThemeColor = themeColor.content;
-    themeColor.content = settings.theme === 'dark' ? '#000000' : '#f7f4ed';
+    const previousThemeColor = themeColor?.content;
+    if (themeColor) themeColor.content = settings.theme === 'dark' ? '#000000' : '#f7f4ed';
     return () => {
-      themeColor.content = previousThemeColor;
+      root.style.background = previousBackground;
+      if (themeColor) themeColor.content = previousThemeColor;
     };
   }, [settings.theme]);
 

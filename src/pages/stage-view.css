@@ -216,6 +216,9 @@
 }
 .offline-stage-song-heading h1 {
   font-size: clamp(20px, 4vw, 32px);
+  /* Tight tracking for the large title (it used to leak in from the admin
+     stylesheet, which Stage View no longer loads). */
+  letter-spacing: -.04em;
   line-height: 1.08;
   margin: 0;
   overflow: hidden;

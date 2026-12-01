@@ -3,8 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111827" />
+    <meta name="theme-color" content="#5a4637" />
     <title>Setlist Builder</title>
+    <script>
+      // Stage View in dark mode paints black from the first frame, so a dark
+      // room never sees a light flash while the app loads.
+      (function () {
+        try {
+          if (!/^\/stage(\/|$)/.test(location.pathname)) return;
+          var settings = JSON.parse(localStorage.getItem('stage_device_settings') || '{}');
+          if (settings.theme !== 'dark') return;
+          document.documentElement.style.background = '#000';
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
+        } catch (error) {
+          // Storage can be blocked; the app applies the theme once it loads.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
