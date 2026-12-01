@@ -2,8 +2,11 @@ package database
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -24,10 +27,11 @@ const teamCodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 const teamCodeLength = 10
 
 var (
-	ErrInvalidCredentials = errors.New("invalid phone number or password")
-	ErrInvalidTeamCode    = errors.New("invalid team code")
-	ErrAlreadyExists      = errors.New("an account with this phone number already exists")
-	legacyDataMu          sync.Mutex
+	ErrInvalidCredentials  = errors.New("invalid phone number or password")
+	ErrInvalidTeamCode     = errors.New("invalid team code")
+	ErrAlreadyExists       = errors.New("an account with this phone number already exists")
+	ErrTeamCodeUnavailable = errors.New("team code has not been encrypted for display")
+	legacyDataMu           sync.Mutex
 )
 
 func NormalizePhone(phone string) (string, error) {
@@ -82,8 +86,13 @@ func (db *MongoDB) RegisterLeader(ctx context.Context, name, bandName, phone, pa
 
 	now := time.Now().UTC()
 	band := models.Band{ID: newID(), Name: strings.TrimSpace(bandName), CreatedAt: now}
+	encryptedTeamCode, err := encryptTeamCode(db.TeamCodeEncryptionKey, band.ID, teamCode)
+	if err != nil {
+		return models.User{}, models.Band{}, "", fmt.Errorf("encrypt team code: %w", err)
+	}
 	if _, err := db.Database.Collection("bands").InsertOne(ctx, bson.M{
-		"_id": band.ID, "name": band.Name, "teamCodeHash": hashTeamCode(teamCode), "createdAt": now,
+		"_id": band.ID, "name": band.Name, "teamCodeHash": hashTeamCode(teamCode),
+		"teamCodeCiphertext": encryptedTeamCode, "createdAt": now,
 	}); err != nil {
 		return models.User{}, models.Band{}, "", fmt.Errorf("create band: %w", err)
 	}
@@ -251,15 +260,37 @@ func (db *MongoDB) RotateTeamCode(ctx context.Context, bandID string) (string, e
 	if err != nil {
 		return "", fmt.Errorf("generate team code: %w", err)
 	}
+	encryptedTeamCode, err := encryptTeamCode(db.TeamCodeEncryptionKey, bandID, teamCode)
+	if err != nil {
+		return "", fmt.Errorf("encrypt team code: %w", err)
+	}
 	result, err := db.Database.Collection("bands").UpdateOne(ctx,
 		bson.M{"_id": bandID},
-		bson.M{"$set": bson.M{"teamCodeHash": hashTeamCode(teamCode)}},
+		bson.M{"$set": bson.M{
+			"teamCodeHash":       hashTeamCode(teamCode),
+			"teamCodeCiphertext": encryptedTeamCode,
+		}},
 	)
 	if err != nil {
 		return "", fmt.Errorf("rotate team code: %w", err)
 	}
 	if result.MatchedCount == 0 {
 		return "", ErrNotFound
+	}
+	return teamCode, nil
+}
+
+func (db *MongoDB) GetTeamCode(ctx context.Context, bandID string) (string, error) {
+	band, err := db.GetBand(ctx, bandID)
+	if err != nil {
+		return "", err
+	}
+	if band.EncryptedTeamCode == "" {
+		return "", ErrTeamCodeUnavailable
+	}
+	teamCode, err := decryptTeamCode(db.TeamCodeEncryptionKey, bandID, band.EncryptedTeamCode)
+	if err != nil {
+		return "", fmt.Errorf("decrypt team code: %w", err)
 	}
 	return teamCode, nil
 }
@@ -338,6 +369,47 @@ func generateTeamCode() (string, error) {
 	}
 	value := code.String()
 	return value[:5] + "-" + value[5:], nil
+}
+
+func encryptTeamCode(key []byte, bandID, teamCode string) (string, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return "", fmt.Errorf("create AES cipher: %w", err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", fmt.Errorf("create AES-GCM: %w", err)
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return "", fmt.Errorf("generate encryption nonce: %w", err)
+	}
+	ciphertext := gcm.Seal(nonce, nonce, []byte(teamCode), []byte(bandID))
+	return base64.RawStdEncoding.EncodeToString(ciphertext), nil
+}
+
+func decryptTeamCode(key []byte, bandID, encrypted string) (string, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return "", fmt.Errorf("create AES cipher: %w", err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", fmt.Errorf("create AES-GCM: %w", err)
+	}
+	ciphertext, err := base64.RawStdEncoding.DecodeString(encrypted)
+	if err != nil {
+		return "", fmt.Errorf("decode encrypted team code: %w", err)
+	}
+	if len(ciphertext) < gcm.NonceSize() {
+		return "", errors.New("encrypted team code is too short")
+	}
+	nonce, ciphertext := ciphertext[:gcm.NonceSize()], ciphertext[gcm.NonceSize():]
+	plaintext, err := gcm.Open(nil, nonce, ciphertext, []byte(bandID))
+	if err != nil {
+		return "", fmt.Errorf("authenticate encrypted team code: %w", err)
+	}
+	return string(plaintext), nil
 }
 
 func normalizeTeamCode(code string) string {

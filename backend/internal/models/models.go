@@ -98,9 +98,10 @@ type User struct {
 }
 
 type Band struct {
-	ID        string    `json:"id" bson:"_id,omitempty"`
-	Name      string    `json:"name" bson:"name"`
-	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
+	ID                string    `json:"id" bson:"_id,omitempty"`
+	Name              string    `json:"name" bson:"name"`
+	EncryptedTeamCode string    `json:"-" bson:"teamCodeCiphertext,omitempty"`
+	CreatedAt         time.Time `json:"createdAt" bson:"createdAt"`
 }
 
 type AuthSession struct {

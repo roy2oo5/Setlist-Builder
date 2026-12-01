@@ -13,8 +13,9 @@ import (
 )
 
 type MongoDB struct {
-	Client   *mongo.Client
-	Database *mongo.Database
+	Client                *mongo.Client
+	Database              *mongo.Database
+	TeamCodeEncryptionKey []byte
 }
 
 func Connect(ctx context.Context, cfg config.Config) (*MongoDB, error) {
@@ -36,7 +37,11 @@ func Connect(ctx context.Context, cfg config.Config) (*MongoDB, error) {
 		_ = client.Disconnect(context.Background())
 		return nil, fmt.Errorf("ping MongoDB: %w", err)
 	}
-	return &MongoDB{Client: client, Database: client.Database(cfg.MongoDatabase)}, nil
+	return &MongoDB{
+		Client:                client,
+		Database:              client.Database(cfg.MongoDatabase),
+		TeamCodeEncryptionKey: cfg.TeamCodeEncryptionKey,
+	}, nil
 }
 
 func (db *MongoDB) Close(ctx context.Context) error {

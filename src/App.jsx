@@ -35,18 +35,43 @@ function Sidebar({ activePage, onNavigate, onViewStage }) {
 
 function TeamCodeButton() {
   const [teamCode, setTeamCode] = useState('');
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [needsRotation, setNeedsRotation] = useState(false);
   const [error, setError] = useState('');
+
+  async function openTeamCode() {
+    setDialogOpen(true);
+    setTeamCode('');
+    setCopied(false);
+    setNeedsRotation(false);
+    setError('');
+    setLoading(true);
+    try {
+      const result = await adminRequest('/api/admin/team-code');
+      if (result.available) setTeamCode(result.teamCode);
+      else setNeedsRotation(true);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function rotateTeamCode() {
     if (!window.confirm('Generate a new team code? The current code will stop working.')) return;
+    setLoading(true);
     try {
       const result = await adminRequest('/api/admin/team-code', { method: 'POST' });
       setTeamCode(result.teamCode);
       setCopied(false);
+      setNeedsRotation(false);
       setError('');
-    } catch (error) {
-      window.alert(error.message);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -61,17 +86,23 @@ function TeamCodeButton() {
   }
 
   return <>
-    <button className="team-code-button" onClick={rotateTeamCode} type="button">Team code</button>
-    {teamCode && (
+    <button className="team-code-button" onClick={openTeamCode} type="button">Team code</button>
+    {dialogOpen && (
       <div className="team-code-overlay" role="presentation">
         <section aria-labelledby="team-code-title" aria-modal="true" className="team-code-dialog" role="dialog">
-          <h2 id="team-code-title">New team code</h2>
-          <p>The previous code is no longer valid. Share this new code with members.</p>
-          <input aria-label="New team code" readOnly value={teamCode} />
+          <h2 id="team-code-title">Team code</h2>
+          {loading && <p role="status">Loading team code...</p>}
+          {!loading && teamCode && <>
+            <p>Share this code with members so they can join your band.</p>
+            <input aria-label="Team code" readOnly value={teamCode} />
+          </>}
+          {!loading && needsRotation && <p>The current code was saved before secure display was available and cannot be recovered. Generate a replacement code to enable viewing it here.</p>}
           {error && <p role="alert" className="auth-error">{error}</p>}
           <div className="team-code-dialog-actions">
-            <button className="team-code-button" onClick={copyTeamCode} type="button">{copied ? 'Copied' : 'Copy code'}</button>
-            <button className="sign-out-button" onClick={() => setTeamCode('')} type="button">Close</button>
+            {!loading && teamCode && <button className="team-code-button" onClick={copyTeamCode} type="button">{copied ? 'Copied' : 'Copy code'}</button>}
+            {!loading && (teamCode || needsRotation) && <button className="team-code-regenerate-button" disabled={loading} onClick={rotateTeamCode} type="button">Generate new</button>}
+            {!loading && error && !teamCode && !needsRotation && <button className="team-code-regenerate-button" onClick={openTeamCode} type="button">Try again</button>}
+            <button className="sign-out-button" onClick={() => setDialogOpen(false)} type="button">Close</button>
           </div>
         </section>
       </div>

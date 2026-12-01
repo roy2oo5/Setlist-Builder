@@ -23,6 +23,28 @@ import (
 var errSetlistSongOutsideBand = errors.New("setlists can only include songs from this band's library")
 
 func registerAdminRoutes(mux *http.ServeMux, db *database.MongoDB) {
+	mux.HandleFunc("GET /api/admin/team-code", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		user, ok := userFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, errors.New("authentication required"))
+			return
+		}
+		teamCode, err := db.GetTeamCode(r.Context(), user.BandID)
+		if errors.Is(err, database.ErrTeamCodeUnavailable) {
+			writeJSON(w, http.StatusOK, map[string]bool{"available": false})
+			return
+		}
+		if errors.Is(err, database.ErrNotFound) {
+			writeError(w, http.StatusNotFound, err)
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"available": true, "teamCode": teamCode})
+	})
 	mux.HandleFunc("POST /api/admin/team-code", func(w http.ResponseWriter, r *http.Request) {
 		user, ok := userFromContext(r.Context())
 		if !ok {

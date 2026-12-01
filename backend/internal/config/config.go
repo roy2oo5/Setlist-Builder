@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -9,11 +10,12 @@ import (
 )
 
 type Config struct {
-	MongoURI      string
-	MongoUsername string
-	MongoPassword string
-	MongoDatabase string
-	ServerPort    string
+	MongoURI              string
+	MongoUsername         string
+	MongoPassword         string
+	MongoDatabase         string
+	ServerPort            string
+	TeamCodeEncryptionKey []byte
 }
 
 func Load() (Config, error) {
@@ -31,6 +33,11 @@ func Load() (Config, error) {
 	if cfg.MongoURI == "" {
 		return Config{}, errors.New("MONGODB_URI is required")
 	}
+	encryptionKey, err := hex.DecodeString(os.Getenv("TEAM_CODE_ENCRYPTION_KEY"))
+	if err != nil || len(encryptionKey) != 32 {
+		return Config{}, errors.New("TEAM_CODE_ENCRYPTION_KEY must be 64 hexadecimal characters (32 bytes)")
+	}
+	cfg.TeamCodeEncryptionKey = encryptionKey
 	if cfg.MongoDatabase == "" {
 		cfg.MongoDatabase = "setlist_builder"
 	}

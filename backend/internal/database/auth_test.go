@@ -50,3 +50,22 @@ func TestGeneratedTeamCodeIsFormattedAndNormalizedForHashing(t *testing.T) {
 		t.Fatalf("team code hashes differ when only the display separator changes")
 	}
 }
+
+func TestEncryptTeamCodeRoundTripAndBandBinding(t *testing.T) {
+	key := []byte("0123456789abcdef0123456789abcdef")
+	encrypted, err := encryptTeamCode(key, "band-one", "ABCDE-FGHIJ")
+	if err != nil {
+		t.Fatalf("encryptTeamCode() error = %v", err)
+	}
+
+	got, err := decryptTeamCode(key, "band-one", encrypted)
+	if err != nil {
+		t.Fatalf("decryptTeamCode() error = %v", err)
+	}
+	if got != "ABCDE-FGHIJ" {
+		t.Fatalf("decryptTeamCode() = %q, want original team code", got)
+	}
+	if _, err := decryptTeamCode(key, "band-two", encrypted); err == nil {
+		t.Fatal("decryptTeamCode() succeeded with a different band ID")
+	}
+}

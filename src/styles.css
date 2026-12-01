@@ -78,6 +78,8 @@ button { font: inherit; cursor: pointer; }
 .team-code-dialog > p { color: #c9c1b9; font: 13px/1.5 system-ui, sans-serif; margin: 0 0 16px; }
 .team-code-dialog input { background: #101012; border: 1px solid #55402a; border-radius: 7px; color: #ffc174; font: 700 21px "SFMono-Regular", Consolas, monospace; letter-spacing: .12em; padding: 12px; text-align: center; width: 100%; }
 .team-code-dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.team-code-regenerate-button { background: transparent; border: 0; color: #ffc174; font: 600 12px system-ui, sans-serif; min-height: 34px; padding: 0 8px; }
+.team-code-regenerate-button:disabled { cursor: wait; opacity: .6; }
 .rig-links { gap: 18px; justify-content: center; margin-top: 18px; }
 .rig-links b { color: #353437; font-weight: 400; }
 .rig-links button { color: #a08e7a; text-decoration: none; }
