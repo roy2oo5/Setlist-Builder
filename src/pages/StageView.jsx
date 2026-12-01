@@ -433,15 +433,22 @@ export default function StageView() {
     const reader = scrollContainerRef.current;
     let frame = 0;
     let previousTime = 0;
+    // Track the exact position ourselves: at slow speeds each frame moves
+    // less than a pixel, and the browser rounds scrollTop back to a whole
+    // pixel, so reading it back would leave auto-scroll stuck in place.
+    let exactScrollTop = reader.scrollTop;
     const advance = (time) => {
       if (previousTime) {
         const elapsed = Math.min(time - previousTime, 50);
         const maxScrollTop = Math.max(0, reader.scrollHeight - reader.clientHeight);
-        const nextScrollTop = Math.min(maxScrollTop, reader.scrollTop + settings.scrollSpeed * elapsed / 35);
-        if (nextScrollTop <= reader.scrollTop) {
+        // The leader scrolled by hand: continue from where they left it.
+        if (Math.abs(reader.scrollTop - exactScrollTop) > 2) exactScrollTop = reader.scrollTop;
+        const nextScrollTop = Math.min(maxScrollTop, exactScrollTop + settings.scrollSpeed * elapsed / 35);
+        if (nextScrollTop <= exactScrollTop) {
           frame = 0;
           return;
         }
+        exactScrollTop = nextScrollTop;
         reader.scrollTop = nextScrollTop;
       }
       previousTime = time;
