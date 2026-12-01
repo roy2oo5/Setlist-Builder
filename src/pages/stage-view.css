@@ -134,6 +134,7 @@
   padding: 0 9px;
 }
 .offline-stage-icon-button,
+.offline-stage-logout-button,
 .offline-stage-ios-prompt button,
 .offline-stage-drawer header > button,
 .offline-stage-toast button {
@@ -148,6 +149,13 @@
   justify-content: center;
   min-width: 40px;
 }
+.offline-stage-logout-button {
+  color: var(--stage-ink);
+  font-size: 12px;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+.offline-stage-logout-button:hover { background: var(--stage-control-active); }
 .offline-stage-current {
   display: flex;
   flex: 1;
@@ -619,6 +627,10 @@
   .offline-stage-icon-button {
     height: 36px;
     min-width: 36px;
+  }
+  .offline-stage-logout-button {
+    height: 36px;
+    padding: 0 8px;
   }
   .offline-stage-current {
     padding: 16px 14px;

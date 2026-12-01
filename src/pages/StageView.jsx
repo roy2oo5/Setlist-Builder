@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { parseChordProLine, transposeChord, transposeContent } from '../utils/chordPro';
 import { downloadGigPack } from '../utils/gigPack';
 import { loadDeviceSettings, loadGigPack, saveDeviceSettings, saveGigPack } from '../db/stageStore';
 import useStageSync, { getGigPackURL } from '../hooks/useStageSync';
-import { getAdminAuthHeaders } from '../api/adminClient';
+import { adminRequest, clearAdminToken, getAdminAuthHeaders, getAdminUser } from '../api/adminClient';
 import './stage-view.css';
 
 const defaultSettings = {
@@ -35,8 +35,7 @@ function getSetlistEntries(pack) {
   );
 }
 
-function getReaderScrollAnchor(reader) {
-  const lines = reader.querySelectorAll('.offline-stage-lyrics > *');
+function getReaderScrollAnchor(reader, lines) {
   if (!lines.length) return null;
   const readerTop = reader.getBoundingClientRect().top + reader.clientTop;
   let lineIndex = lines.length - 1;
@@ -51,6 +50,16 @@ function getReaderScrollAnchor(reader) {
     ? Math.min(1, Math.max(0, (readerTop - lineRect.top) / lineRect.height))
     : 0;
   return { lineIndex, offset };
+}
+
+function applyReaderScrollAnchor(reader, lines, anchor) {
+  if (!reader || !lines.length) return;
+  const line = lines[Math.min(anchor.line, lines.length - 1)];
+  if (!line) return;
+  const readerTop = reader.getBoundingClientRect().top + reader.clientTop;
+  const lineRect = line.getBoundingClientRect();
+  const target = reader.scrollTop + lineRect.top - readerTop + lineRect.height * anchor.offset;
+  reader.scrollTop = Math.max(0, Math.min(reader.scrollHeight - reader.clientHeight, target));
 }
 
 function getChordLineSegments(line) {
@@ -108,16 +117,17 @@ function isIOSBrowser() {
 }
 
 export default function StageView() {
+  const isBandMember = getAdminUser()?.role === 'member';
   const [settings, setSettings] = useState(() => ({
     ...defaultSettings,
     ...loadDeviceSettings(),
+    ...(isBandMember ? { role: 'follower' } : {}),
   }));
   const [pack, setPack] = useState(null);
   const [entries, setEntries] = useState([]);
   const [activeSongId, setActiveSongId] = useState('');
   const [activeCategoryId, setActiveCategoryId] = useState('');
   const [leaderState, setLeaderState] = useState(null);
-  const [remoteScroll, setRemoteScroll] = useState(null);
   const [setupOpen, setSetupOpen] = useState(false);
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [songSearch, setSongSearch] = useState('');
@@ -136,6 +146,10 @@ export default function StageView() {
   const wakeVideoRef = useRef(null);
   const videoStreamRef = useRef(null);
   const suppressScrollUntilRef = useRef(0);
+  const scrollLinesRef = useRef([]);
+  const pendingRemoteScrollRef = useRef(null);
+  const remoteScrollFrameRef = useRef(0);
+  const renderedSongIdRef = useRef('');
 
   const entriesFromPack = useMemo(() => getSetlistEntries(pack), [pack]);
   const searchQuery = songSearch.trim().toLowerCase();
@@ -143,6 +157,20 @@ export default function StageView() {
     ? entries.filter(({ song }) => `${song.title || ''} ${song.artist || ''}`.toLowerCase().includes(searchQuery))
     : entries;
   const currentEntry = entries.find((entry) => entry.song.id === activeSongId) || entries[0] || null;
+  const stageModeRef = useRef(null);
+  stageModeRef.current = { role: settings.role, freeBrowse: settings.freeBrowse, songId: activeSongId };
+
+  function scheduleRemoteScroll() {
+    if (remoteScrollFrameRef.current) return;
+    remoteScrollFrameRef.current = window.requestAnimationFrame(() => {
+      remoteScrollFrameRef.current = 0;
+      const position = pendingRemoteScrollRef.current;
+      const mode = stageModeRef.current;
+      const reader = scrollContainerRef.current;
+      if (!position || position.songId !== mode.songId || mode.role !== 'follower' || mode.freeBrowse) return;
+      applyReaderScrollAnchor(reader, scrollLinesRef.current, position);
+    });
+  }
 
   function applyRemoteState(remoteState, sourceEntries = entries) {
     const followsLeader = settings.role === 'leader' ||
@@ -169,12 +197,14 @@ export default function StageView() {
       }
       return { ...current, transpose, autoScroll, scrollSpeed };
     });
-    if (remoteState.songId && Number.isInteger(remoteState.scrollLine) && Number.isFinite(remoteState.scrollOffset)) {
-      setRemoteScroll({
+    if (settings.role === 'follower' && remoteState.songId &&
+      Number.isInteger(remoteState.scrollLine) && Number.isFinite(remoteState.scrollOffset)) {
+      pendingRemoteScrollRef.current = {
         songId: remoteState.songId,
         line: remoteState.scrollLine,
         offset: Math.min(1, Math.max(0, remoteState.scrollOffset)),
-      });
+      };
+      if (!settings.freeBrowse && remoteState.songId === activeSongId) scheduleRemoteScroll();
     }
   }
 
@@ -277,71 +307,85 @@ export default function StageView() {
   }, [settings.theme]);
 
   useEffect(() => {
-    if (
-      !settings.autoScroll ||
-      !scrollContainerRef.current ||
-      (settings.role === 'follower' && settings.freeBrowse)
-    ) return undefined;
-    const timer = window.setInterval(() => {
-      scrollContainerRef.current?.scrollBy({ top: settings.scrollSpeed, behavior: 'instant' });
-    }, 35);
-    return () => window.clearInterval(timer);
-  }, [settings.autoScroll, settings.freeBrowse, settings.role, settings.scrollSpeed]);
-
-  useEffect(() => {
+    if (!settings.autoScroll || settings.role !== 'leader' || !scrollContainerRef.current) return undefined;
     const reader = scrollContainerRef.current;
-    if (!reader || !activeSongId) return;
-    suppressScrollUntilRef.current = performance.now() + 200;
-    reader.scrollTop = 0;
-  }, [activeSongId]);
+    let frame = 0;
+    let previousTime = 0;
+    const advance = (time) => {
+      if (previousTime) {
+        const elapsed = Math.min(time - previousTime, 50);
+        const maxScrollTop = Math.max(0, reader.scrollHeight - reader.clientHeight);
+        const nextScrollTop = Math.min(maxScrollTop, reader.scrollTop + settings.scrollSpeed * elapsed / 35);
+        if (nextScrollTop <= reader.scrollTop) {
+          frame = 0;
+          return;
+        }
+        reader.scrollTop = nextScrollTop;
+      }
+      previousTime = time;
+      frame = window.requestAnimationFrame(advance);
+    };
+    frame = window.requestAnimationFrame(advance);
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeSongId, settings.autoScroll, settings.role, settings.scrollSpeed]);
 
-  useEffect(() => {
-    if (
-      !remoteScroll ||
-      remoteScroll.songId !== activeSongId ||
-      (settings.role === 'follower' && settings.freeBrowse)
-    ) return;
+  useLayoutEffect(() => {
     const reader = scrollContainerRef.current;
-    const lines = reader?.querySelectorAll('.offline-stage-lyrics > *');
-    if (!reader || !lines?.length) return;
-    const line = lines[Math.min(remoteScroll.line, lines.length - 1)];
-    if (!line) return;
+    if (!reader) return;
+    const songChanged = renderedSongIdRef.current !== activeSongId;
+    renderedSongIdRef.current = activeSongId;
+    const lyrics = reader.querySelector('.offline-stage-lyrics');
+    scrollLinesRef.current = lyrics ? Array.from(lyrics.children) : [];
+    if (!activeSongId) return;
 
-    const readerTop = reader.getBoundingClientRect().top + reader.clientTop;
-    const lineRect = line.getBoundingClientRect();
-    const target = reader.scrollTop + lineRect.top - readerTop + lineRect.height * remoteScroll.offset;
-    suppressScrollUntilRef.current = performance.now() + 250;
-    reader.scrollTop = Math.max(0, target);
-  }, [remoteScroll, activeSongId, settings.freeBrowse, settings.role]);
+    const remotePosition = pendingRemoteScrollRef.current;
+    if (
+      settings.role === 'follower' &&
+      !settings.freeBrowse &&
+      remotePosition?.songId === activeSongId
+    ) {
+      suppressScrollUntilRef.current = performance.now() + 80;
+      applyReaderScrollAnchor(reader, scrollLinesRef.current, remotePosition);
+    } else if (songChanged) {
+      suppressScrollUntilRef.current = performance.now() + 200;
+      reader.scrollTop = 0;
+    }
+  }, [activeSongId, entries, settings.freeBrowse, settings.role]);
+
+  useEffect(() => () => {
+    if (remoteScrollFrameRef.current) {
+      window.cancelAnimationFrame(remoteScrollFrameRef.current);
+    }
+  }, []);
 
   useEffect(() => {
     const reader = scrollContainerRef.current;
     if (!reader || settings.role !== 'leader') return undefined;
 
     const sendPosition = () => {
-      if (settings.autoScroll || performance.now() < suppressScrollUntilRef.current) return;
-      const anchor = getReaderScrollAnchor(reader);
+      frame = 0;
+      if (performance.now() < suppressScrollUntilRef.current) return;
+      const anchor = getReaderScrollAnchor(reader, scrollLinesRef.current);
       if (anchor) sync.sendScrollPosition(anchor.lineIndex, anchor.offset);
     };
     const handleScroll = () => {
-      if (settings.autoScroll || performance.now() < suppressScrollUntilRef.current) return;
-      window.clearTimeout(sendTimer);
-      sendTimer = window.setTimeout(sendPosition, 180);
+      if (performance.now() < suppressScrollUntilRef.current || frame) return;
+      frame = window.requestAnimationFrame(sendPosition);
     };
     const handleScrollEnd = () => {
-      window.clearTimeout(sendTimer);
-      sendTimer = undefined;
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = 0;
       sendPosition();
     };
-    let sendTimer;
+    let frame = 0;
     reader.addEventListener('scroll', handleScroll, { passive: true });
     reader.addEventListener('scrollend', handleScrollEnd);
     return () => {
       reader.removeEventListener('scroll', handleScroll);
       reader.removeEventListener('scrollend', handleScrollEnd);
-      window.clearTimeout(sendTimer);
+      if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [settings.role, settings.autoScroll, activeSongId]);
+  }, [settings.role, activeSongId]);
 
   useEffect(() => {
     let disposed = false;
@@ -461,7 +505,7 @@ export default function StageView() {
     if (settings.role === 'leader') {
       sync.sendAutoScroll(autoScroll, settings.scrollSpeed);
       if (!autoScroll && scrollContainerRef.current) {
-        const anchor = getReaderScrollAnchor(scrollContainerRef.current);
+        const anchor = getReaderScrollAnchor(scrollContainerRef.current, scrollLinesRef.current);
         if (anchor) sync.sendScrollPosition(anchor.lineIndex, anchor.offset);
       }
     }
@@ -544,6 +588,17 @@ export default function StageView() {
     updateSetting('dismissedIOSPrompt', true);
   }
 
+  async function signOut() {
+    try {
+      await adminRequest('/api/auth/logout', { method: 'POST' });
+    } catch (error) {
+      window.alert(`Signed out on this device, but the server session could not be revoked: ${error.message}`);
+    } finally {
+      clearAdminToken();
+      window.location.assign('/admin/login');
+    }
+  }
+
   const currentSong = currentEntry?.song;
   const currentKey = currentSong?.defaultKey
     ? transposeChord(currentSong.defaultKey, settings.transpose)
@@ -567,15 +622,18 @@ export default function StageView() {
           </div>
         </div>
         <div className="offline-stage-top-actions">
-          <label className="offline-stage-role">
-            <span>Role</span>
-            <select aria-label="Stage role" onChange={(event) => chooseRole(event.target.value)} value={settings.role}>
-              <option value="leader">Leader</option>
-              <option value="follower">Follower</option>
-            </select>
-          </label>
-          <button aria-label="Open gig setup and sync" className="offline-stage-icon-button" onClick={() => setSetupOpen(true)} type="button">⚙</button>
+          {!isBandMember && <>
+            <label className="offline-stage-role">
+              <span>Role</span>
+              <select aria-label="Stage role" onChange={(event) => chooseRole(event.target.value)} value={settings.role}>
+                <option value="leader">Leader</option>
+                <option value="follower">Follower</option>
+              </select>
+            </label>
+            <button aria-label="Open gig setup and sync" className="offline-stage-icon-button" onClick={() => setSetupOpen(true)} type="button">⚙</button>
+          </>}
           <button aria-label="Browse songs and categories" className="offline-stage-icon-button" onClick={() => { setSongSearch(''); setCategoryDrawerOpen(true); }} type="button">☷</button>
+          {isBandMember && <button className="offline-stage-logout-button" onClick={signOut} type="button">Log out</button>}
         </div>
       </header>
 
@@ -597,8 +655,8 @@ export default function StageView() {
         {!currentSong ? (
           <div className="offline-stage-empty">
             <h1>{loadingPack ? 'Loading saved gig…' : 'No gig pack loaded'}</h1>
-            <p>Import a gig pack or sync from the local Stage Relay to get started.</p>
-            <button onClick={() => setSetupOpen(true)} type="button">Gig Setup / Sync</button>
+            <p>{isBandMember ? 'Ask your band Leader to set up a setlist.' : 'Import a gig pack or sync from the local Stage Relay to get started.'}</p>
+            {!isBandMember && <button onClick={() => setSetupOpen(true)} type="button">Gig Setup / Sync</button>}
           </div>
         ) : (
           <>
@@ -670,13 +728,13 @@ export default function StageView() {
         </div>
       )}
 
-      {(setupOpen || categoryDrawerOpen) && (
+      {((setupOpen && !isBandMember) || categoryDrawerOpen) && (
         <button aria-label="Close drawer" className="offline-stage-drawer-backdrop" onClick={() => {
           setSetupOpen(false);
           setCategoryDrawerOpen(false);
         }} type="button" />
       )}
-      {setupOpen && (
+      {setupOpen && !isBandMember && (
         <aside aria-label="Gig Setup and Sync" className="offline-stage-drawer">
           <header><div><h2>Gig Setup / Sync</h2><p>Keep this device ready for offline performance.</p></div><button aria-label="Close setup drawer" onClick={() => setSetupOpen(false)} type="button">×</button></header>
           <label className="offline-stage-theme-control">
