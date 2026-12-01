@@ -1,22 +1,43 @@
 // Sign in, band registration and joining with a team code.
 import React, { useState } from 'react';
+import { Check, Eye, EyeOff } from 'lucide-react';
 import { adminRequest, setAdminToken } from '../api/adminClient';
 import '../styles.css';
 
+// The three things a person can do here, in switch order. Logging in comes
+// first because returning Leaders and Admins are the most common visitors.
+const MODES = [
+  { id: 'login', label: 'Log in', hint: 'Leaders and Admins: sign in with your phone number and password.', submit: 'Log In', busy: 'Logging in…' },
+  { id: 'register', label: 'Create band', hint: "Set up a new band. You'll get a team code to share with members.", submit: 'Create Band', busy: 'Creating band…' },
+  { id: 'join', label: 'Join band', hint: 'Members: enter the team code your leader shared with you.', submit: 'Join Band', busy: 'Joining band…' },
+];
+
+const ENDPOINTS = { login: '/api/auth/login', register: '/api/auth/register', join: '/api/auth/join' };
+
 export function LoginPage({ onUnlock }) {
-  const [screen, setScreen] = useState('role');
-  const [leaderMode, setLeaderMode] = useState('register');
-  const [leaderFormOpen, setLeaderFormOpen] = useState(false);
+  const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', bandName: '', phone: '', password: '', teamCode: '' });
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(true);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [registeredTeamCode, setRegisteredTeamCode] = useState('');
   const [copied, setCopied] = useState(false);
-  const isMember = screen === 'member';
+  const current = MODES.find((item) => item.id === mode);
 
   function updateField(event) {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+    setForm((values) => ({ ...values, [event.target.name]: event.target.value }));
+  }
+
+  function chooseMode(nextMode) {
+    setMode(nextMode);
+    setError('');
+  }
+
+  function requestBody() {
+    if (mode === 'join') return { name: form.name, phone: form.phone, teamCode: form.teamCode };
+    if (mode === 'register') return { name: form.name, bandName: form.bandName, phone: form.phone, password: form.password };
+    return { phone: form.phone, password: form.password };
   }
 
   async function handleSubmit(event) {
@@ -24,29 +45,12 @@ export function LoginPage({ onUnlock }) {
     setStatus('loading');
     setError('');
     try {
-      const endpoint = isMember
-        ? '/api/auth/join'
-        : leaderMode === 'register'
-          ? '/api/auth/register'
-          : '/api/auth/login';
-      const body = isMember
-        ? { name: form.name, phone: form.phone, teamCode: form.teamCode }
-        : leaderMode === 'register'
-          ? { name: form.name, bandName: form.bandName, phone: form.phone, password: form.password }
-          : { phone: form.phone, password: form.password };
-      const result = await adminRequest(endpoint, {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
+      const result = await adminRequest(ENDPOINTS[mode], { method: 'POST', body: JSON.stringify(requestBody()) });
       setAdminToken(result.token, rememberDevice, { ...result.user, band: result.band });
       setStatus('ready');
-      if (isMember) {
-        window.location.assign('/stage');
-      } else if (leaderMode === 'register') {
-        setRegisteredTeamCode(result.teamCode);
-      } else {
-        window.setTimeout(onUnlock, 300);
-      }
+      if (mode === 'join') window.location.assign('/stage');
+      else if (mode === 'register') setRegisteredTeamCode(result.teamCode);
+      else window.setTimeout(onUnlock, 300);
     } catch (requestError) {
       setStatus('idle');
       setError(requestError.message || 'That did not go through. Check your details and try again.');
@@ -65,94 +69,96 @@ export function LoginPage({ onUnlock }) {
   return (
     <main className="login-page">
       <section className="login-card">
-        <div className="login-card__body">
-          <div aria-hidden="true" className="stage-logo">♪</div>
-          <h1>Setlist Builder</h1>
-          <p className="login-subtitle">Your band's private setlist workspace</p>
+        <div aria-hidden="true" className="stage-logo">♪</div>
+        <h1>Setlist Builder</h1>
+        <p className="login-subtitle">Your band's private setlist workspace</p>
 
-          {!registeredTeamCode && screen === 'role' && (
-            <div aria-label="Account type" className="auth-tabs" role="group">
-              <button className="auth-tab" onClick={() => { setScreen('leader'); setLeaderFormOpen(false); setError(''); }} type="button">Leader</button>
-              <button className="auth-tab" onClick={() => { setScreen('member'); setError(''); }} type="button">Member</button>
-            </div>
-          )}
-          {!registeredTeamCode && screen === 'role' && (
-            <p className="auth-role-hint">Leaders manage the band's songs and setlists. Members join with the team code their leader shares.</p>
-          )}
-
-          {!registeredTeamCode && screen === 'leader' && !leaderFormOpen && (
-            <>
-              <button className="auth-back-button" onClick={() => setScreen('role')} type="button">← Choose Leader or Member</button>
-            <div aria-label="Leader account action" className="auth-mode-tabs" role="tablist">
-              <button className="auth-mode-tab" onClick={() => { setLeaderMode('register'); setLeaderFormOpen(true); setError(''); }} type="button">Create Band</button>
-              <button className="auth-mode-tab" onClick={() => { setLeaderMode('login'); setLeaderFormOpen(true); setError(''); }} type="button">Log In</button>
-            </div>
-            </>
-          )}
-
-          {registeredTeamCode ? (
-            <section className="team-code-card">
-              <p>Band created. Share this team code with members so they can join.</p>
-              <strong aria-label="Your band team code">{registeredTeamCode}</strong>
-              {error && <p role="alert" className="auth-error">{error}</p>}
-              <button className="unlock-button" onClick={copyTeamCode} type="button">{copied ? 'Copied' : 'Copy team code'}</button>
-              <p className="team-code-warning">Keep this code private. Anyone with it can join your band.</p>
-              <button className="auth-link-button" onClick={onUnlock} type="button">Continue to {form.bandName || 'your band'} →</button>
-            </section>
-          ) : (isMember || (screen === 'leader' && leaderFormOpen)) ? (
-            <>
-            <button className="auth-back-button" onClick={() => {
-              setError('');
-              if (isMember) setScreen('role');
-              else setLeaderFormOpen(false);
-            }} type="button">{isMember ? '← Choose Leader or Member' : '← Create Band or Log In'}</button>
-            <form className="auth-form" onSubmit={handleSubmit}>
-              {(isMember || leaderMode === 'register') && (
-                <label>
-                  {isMember ? 'Your name' : 'Leader name'}
-                  <input autoComplete="name" name="name" onChange={updateField} required value={form.name} />
+        {registeredTeamCode ? (
+          <section className="team-code-card">
+            <p>Band created. Share this team code with members so they can join.</p>
+            <strong aria-label="Your band team code">{registeredTeamCode}</strong>
+            {error && <p role="alert" className="auth-error">{error}</p>}
+            <button className="unlock-button" onClick={copyTeamCode} type="button">{copied ? 'Copied' : 'Copy team code'}</button>
+            <p className="team-code-warning">Keep this code private. Anyone with it can join your band.</p>
+            <button className="auth-link-button" onClick={onUnlock} type="button">Continue to {form.bandName || 'your band'} →</button>
+          </section>
+        ) : (
+          <>
+            <fieldset className="auth-switch">
+              <legend className="visually-hidden">What would you like to do?</legend>
+              {MODES.map((item) => (
+                <label className="auth-switch__option" key={item.id}>
+                  <input checked={mode === item.id} name="auth-mode" onChange={() => chooseMode(item.id)} type="radio" value={item.id} />
+                  <span>{item.label}</span>
                 </label>
+              ))}
+            </fieldset>
+            <p className="auth-hint" id="auth-hint">{current.hint}</p>
+
+            <form aria-describedby="auth-hint" className="auth-form" onSubmit={handleSubmit}>
+              {mode !== 'login' && (
+                <div className="auth-field">
+                  <label htmlFor="auth-name">{mode === 'join' ? 'Your name' : 'Leader name'}</label>
+                  <input autoComplete="name" id="auth-name" name="name" onChange={updateField} required value={form.name} />
+                </div>
               )}
-              {!isMember && leaderMode === 'register' && (
-                <label>
-                  Band name
-                  <input autoComplete="organization" name="bandName" onChange={updateField} required value={form.bandName} />
-                </label>
+              {mode === 'register' && (
+                <div className="auth-field">
+                  <label htmlFor="auth-band">Band name</label>
+                  <input autoComplete="organization" id="auth-band" name="bandName" onChange={updateField} required value={form.bandName} />
+                </div>
               )}
-              <label>
-                Phone number
-                <input autoComplete="tel" inputMode="tel" name="phone" onChange={updateField} required type="tel" value={form.phone} />
-              </label>
-              {isMember ? (
-                <label>
-                  Team code
-                  <input autoCapitalize="characters" autoComplete="off" name="teamCode" onChange={updateField} required value={form.teamCode} />
-                </label>
+              <div className="auth-field">
+                <label htmlFor="auth-phone">Phone number</label>
+                <input autoComplete="tel" id="auth-phone" inputMode="tel" name="phone" onChange={updateField} required type="tel" value={form.phone} />
+              </div>
+              {mode === 'join' ? (
+                <div className="auth-field">
+                  <label htmlFor="auth-team-code">Team code</label>
+                  <input autoCapitalize="characters" autoComplete="off" id="auth-team-code" name="teamCode" onChange={updateField} required value={form.teamCode} />
+                </div>
               ) : (
-                <label>
-                  Password
-                  <input autoComplete={leaderMode === 'register' ? 'new-password' : 'current-password'} minLength={8} name="password" onChange={updateField} required type="password" value={form.password} />
-                </label>
+                <div className="auth-field">
+                  <label htmlFor="auth-password">Password</label>
+                  <div className="password-field">
+                    <input
+                      autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                      id="auth-password"
+                      minLength={8}
+                      name="password"
+                      onChange={updateField}
+                      required
+                      type={showPassword ? 'text' : 'password'}
+                      value={form.password}
+                    />
+                    <button
+                      aria-controls="auth-password"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="password-toggle"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      title={showPassword ? 'Hide password' : 'Show password'}
+                      type="button"
+                    >
+                      {showPassword ? <EyeOff aria-hidden="true" size={18} strokeWidth={1.75} /> : <Eye aria-hidden="true" size={18} strokeWidth={1.75} />}
+                    </button>
+                  </div>
+                  {mode === 'register' && <p className="auth-field__help">At least 8 characters.</p>}
+                </div>
               )}
 
               {error && <p role="alert" className="auth-error">{error}</p>}
               <label className="remember-device">
                 <input checked={rememberDevice} onChange={(event) => setRememberDevice(event.target.checked)} type="checkbox" />
-                <span className="checkbox-mark">✓</span>
+                <span aria-hidden="true" className="checkbox-mark"><Check size={14} strokeWidth={3} /></span>
                 Keep me signed in on this device
               </label>
               <button className="unlock-button" disabled={status === 'loading'} type="submit">
-                {status === 'loading'
-                  ? (isMember ? 'Joining band…' : leaderMode === 'register' ? 'Creating band…' : 'Logging in…')
-                  : (isMember ? 'Join Band' : leaderMode === 'register' ? 'Create Band' : 'Log In')}
+                {status === 'loading' ? current.busy : current.submit}
               </button>
             </form>
-            </>
-          ) : null}
-
-        </div>
+          </>
+        )}
       </section>
-
     </main>
   );
 }

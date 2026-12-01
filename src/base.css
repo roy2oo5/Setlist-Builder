@@ -87,11 +87,29 @@
   --print-wash: #eee;
   --print-chord: #7b4b22;
 
+  /* Console layout (DESIGN.md Layout): one content column for every page.
+     --page-inline is the side padding that keeps any full-width element's
+     content inside that column, so page headers, panels, full-bleed bands and
+     the top bar all share one left and right edge. Its % resolves against the
+     element that uses it, so use it on children of .main-content's pages. */
+  --sidebar-width: 252px;
+  --topbar-height: 64px;
+  --tabbar-height: 60px;
+  --page-max: 1280px;
+  --page-gutter: clamp(16px, 3vw, 40px);
+  --page-inline: max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
+  --page-top: 32px;
+  --page-bottom: 56px;
+
   font-family: var(--font-ui);
   color: var(--brown);
   background: var(--paper);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+}
+
+@media (max-width: 700px) {
+  :root { --page-top: 20px; --page-bottom: 32px; }
 }
 
 * { box-sizing: border-box; }

@@ -1,11 +1,16 @@
 // View Setlist: saved setlists, PDF and gig pack export.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { adminRequest } from '../api/adminClient';
 import { parseChordProLine } from '../utils/chordPro';
 import { createGigPack, downloadGigPack } from '../utils/gigPack';
+import { countLabel } from '../utils/messages';
 import { showNotice } from '../utils/noticeStore';
 import useAppNavigate from '../hooks/useAppNavigate';
+
+// Matches the stylesheet's one-column breakpoint for this page, where the
+// setlist sits below the list instead of beside it.
+const STACKED_LAYOUT = '(max-width: 900px)';
 
 export function PrintSongLyrics({ content }) {
   const lines = (content || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').split('\n');
@@ -48,7 +53,34 @@ export function ViewSetlistPage() {
   const [songs, setSongs] = useState([]);
   const [selectedID, setSelectedID] = useState('');
   const [search, setSearch] = useState('');
+  const detailRef = useRef(null);
+  const scrollToDetail = useRef(false);
   const requestedSetlistID = new URLSearchParams(location.search).get('selected');
+
+  // Stacked, the chosen setlist is off screen below the list: bring it up.
+  function revealDetail() {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    detailRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function selectSetlist(setlistID) {
+    if (!window.matchMedia(STACKED_LAYOUT).matches) {
+      setSelectedID(setlistID);
+    } else if (setlistID === selectedID) {
+      revealDetail();
+    } else {
+      // Scroll once the new setlist has rendered: before that the page still
+      // has the old one's height, and a long setlist would have nowhere to go.
+      scrollToDetail.current = true;
+      setSelectedID(setlistID);
+    }
+  }
+
+  useEffect(() => {
+    if (!scrollToDetail.current) return;
+    scrollToDetail.current = false;
+    revealDetail();
+  }, [selectedID]);
 
   useEffect(() => {
     Promise.all([adminRequest('/api/admin/setlists'), adminRequest('/api/admin/songs')])
@@ -91,11 +123,11 @@ export function ViewSetlistPage() {
   }
 
   return (
-    <div className="view-setlist-page">
-      <header className="view-setlist-heading">
+    <div className="page view-setlist-page">
+      <header className="page-header">
         <div>
           <h1>View Setlist</h1>
-          <p>{setlists.length} saved setlist{setlists.length === 1 ? '' : 's'}</p>
+          <p>{countLabel(setlists.length, 'saved setlist', 'saved setlists')}</p>
         </div>
       </header>
 
@@ -113,16 +145,17 @@ export function ViewSetlistPage() {
             <button
               className={selectedID === setlist.id ? 'saved-setlist saved-setlist--active' : 'saved-setlist'}
               key={setlist.id}
-              onClick={() => setSelectedID(setlist.id)}
+              aria-current={selectedID === setlist.id ? 'true' : undefined}
+              onClick={() => selectSetlist(setlist.id)}
               type="button"
             >
               <strong>{setlist.gigName || 'Untitled setlist'}</strong>
-              <span>{(setlist.categories || []).length} categories • {(setlist.songIds || []).length} songs</span>
+              <span>{countLabel((setlist.categories || []).length, 'category', 'categories')} · {countLabel((setlist.songIds || []).length, 'song', 'songs')}</span>
             </button>
           ))}
         </aside>
 
-        <section className="saved-setlist-detail">
+        <section className="saved-setlist-detail" ref={detailRef}>
           {!selected ? (
             <div className="category-empty">Select a setlist to view it.</div>
           ) : (

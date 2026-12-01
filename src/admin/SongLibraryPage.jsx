@@ -1,5 +1,6 @@
 // Song Library: every song in the band, with search, filters and row actions.
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Plus, RotateCcw } from 'lucide-react';
 import { adminRequest } from '../api/adminClient';
 import useAppNavigate from '../hooks/useAppNavigate';
 import { deleteWithUndo } from '../utils/deleteWithUndo';
@@ -55,13 +56,13 @@ export function SongLibraryPage({ onAddSong }) {
   }
 
   return (
-    <div className="library-page">
-      <div className="library-heading">
-        <div><h1>Band Song Library</h1><p>{songs === null ? 'Loading songs…' : `${songCount} ${songCount === 1 ? 'song' : 'songs'} in the library`}</p></div>
-        <div className="library-actions"><button className="amber-button" onClick={onAddSong} type="button">+ &nbsp; Add New Song</button></div>
-      </div>
+    <div className="page library-page">
+      <header className="page-header">
+        <div><h1>Song Library</h1><p>{songs === null ? 'Loading songs…' : `${songCount} ${songCount === 1 ? 'song' : 'songs'} in the library`}</p></div>
+        <div className="page-header__actions"><button className="amber-button" onClick={onAddSong} type="button"><Plus aria-hidden="true" size={18} strokeWidth={2} />Add New Song</button></div>
+      </header>
       <div className="library-filter-panel">
-        <div className="library-search-row"><input aria-label="Search song library" onChange={(event) => setQuery(event.target.value)} placeholder="⌕  Search songs by title or artist..." value={query} /><div className="filter-controls"><select aria-label="Filter by tempo" onChange={(event) => setTempo(event.target.value)} value={tempo}><option value="any">Tempo: Any Tempo</option><option value="slow">Slow (&lt;80 BPM)</option><option value="mid">Mid (80-120 BPM)</option><option value="upbeat">Upbeat (120+ BPM)</option></select><button aria-label="Reset filters" onClick={resetFilters} type="button">⟲</button></div></div>
+        <div className="library-search-row"><input aria-label="Search song library" onChange={(event) => setQuery(event.target.value)} placeholder="Search songs by title or artist" value={query} /><div className="filter-controls"><select aria-label="Filter by tempo" onChange={(event) => setTempo(event.target.value)} value={tempo}><option value="any">Tempo: Any Tempo</option><option value="slow">Slow (&lt;80 BPM)</option><option value="mid">Mid (80-120 BPM)</option><option value="upbeat">Upbeat (120+ BPM)</option></select><button aria-label="Reset filters" onClick={resetFilters} title="Reset filters" type="button"><RotateCcw aria-hidden="true" size={18} strokeWidth={1.75} /></button></div></div>
       </div>
       <div className="library-table-wrap">
         <table className="library-table"><thead><tr><th>#</th><th>Song Title</th><th>Artist</th><th>Key</th><th>Tempo &amp; Meter</th><th>Actions</th></tr></thead><tbody>

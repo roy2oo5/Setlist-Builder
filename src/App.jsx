@@ -15,8 +15,6 @@ const LoginPage = lazyNamed(() => import('./admin/LoginPage'), 'LoginPage');
 const Workspace = lazyNamed(() => import('./admin/Workspace'), 'Workspace');
 const ViewSongPage = lazyNamed(() => import('./admin/ViewSongPage'), 'ViewSongPage');
 
-const openAdminStage = () => window.location.assign('/admin/stage');
-
 export default function App() {
   return (
     <BrowserRouter>
@@ -26,12 +24,13 @@ export default function App() {
           <Route path="/stage" element={<StageView />} />
           <Route path="/admin/login" element={<LoginPage onUnlock={() => window.location.assign('/admin/songs')} />} />
           <Route element={<ProtectedRoute requiredRole="leader" />}>
-            <Route path="/admin/members" element={<Workspace onViewStage={openAdminStage} />} />
+            <Route path="/admin/members" element={<Workspace />} />
           </Route>
           <Route element={<ProtectedRoute />}>
-            <Route path="/admin/stage" element={<ViewSongPage />} />
+            {/* The setlist picker (/admin/stage) is a workspace page; only the
+                full-screen player is its own screen. */}
             <Route path="/admin/stage/:setlistId" element={<ViewSongPage />} />
-            <Route path="/admin/*" element={<Workspace onViewStage={openAdminStage} />} />
+            <Route path="/admin/*" element={<Workspace />} />
           </Route>
           <Route path="*" element={<Navigate to="/admin/login" replace />} />
         </Routes>

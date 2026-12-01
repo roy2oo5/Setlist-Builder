@@ -1,9 +1,10 @@
-// Admin stage page: pick a setlist and step through its songs.
+// Admin stage player: step through one setlist's songs, full screen. The
+// setlist picker before it is a workspace page (StagePickerPage).
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
 import { adminRequest } from '../api/adminClient';
 import { transposeChord, transposeContent } from '../utils/chordPro';
-import { Sidebar } from './AdminShell';
 import { StageSongLyrics } from './StageSongLyrics';
 import '../styles.css';
 
@@ -12,6 +13,7 @@ export function ViewSongPage() {
   const [fontScale, setFontScale] = useState(1);
   const [autoScroll, setAutoScroll] = useState(false);
   const [oled, setOled] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [setlists, setSetlists] = useState([]);
@@ -21,8 +23,10 @@ export function ViewSongPage() {
   const [activeEntryKey, setActiveEntryKey] = useState('');
   const [transposeByEntry, setTransposeByEntry] = useState({});
   const readerRef = useRef(null);
+  const mainRef = useRef(null);
   const songNodes = useRef(new Map());
   const location = useLocation();
+  const navigate = useNavigate();
   const setlistID = location.pathname.split('/')[3] || '';
 
   useEffect(() => {
@@ -48,6 +52,14 @@ export function ViewSongPage() {
   }, [setlistID]);
 
   const selectedSetlist = setlists.find((setlist) => setlist.id === setlistID) || null;
+
+  // The picker's card is gone once the player opens: start keyboard and
+  // screen reader focus here rather than on the page body.
+  useEffect(() => { mainRef.current?.focus({ preventScroll: true }); }, []);
+
+  useEffect(() => {
+    document.title =`${selectedSetlist?.gigName ? `${selectedSetlist.gigName} | ` : ''}Stage View | Setlist Builder`;
+  }, [selectedSetlist?.gigName]);
   const songsById = new Map(songs.map((song) => [song.id, song]));
   const entries = (selectedSetlist?.categories || []).flatMap((category, categoryIndex) =>
     (category.songIds || []).map((songID, songIndex) => {
@@ -99,18 +111,6 @@ export function ViewSongPage() {
     }
   }
 
-  function navigateWorkspace(pageID) {
-    const routes = {
-      'setlist-builder': '/admin/setlists',
-      'view-setlist': '/admin/setlists/view',
-      library: '/admin/songs',
-      'add-song': '/admin/songs/new',
-      'chord-builder': '/admin/songs/new/chords',
-      'edit-song': '/admin/songs',
-    };
-    window.location.assign(routes[pageID] || '/admin/songs');
-  }
-
   const activeEntryIndex = entries.findIndex((entry) => entry.key === activeEntryKey);
   const activeEntry = entries[activeEntryIndex] || null;
   const searchResults = search.trim()
@@ -118,18 +118,26 @@ export function ViewSongPage() {
     : [];
 
   return (
-    <div className={`stage-app-shell ${setlistID ? 'stage-app-shell--player' : ''}`}>
-      {!setlistID && <Sidebar activePage="view-song" onNavigate={navigateWorkspace} onViewStage={() => window.location.assign('/admin/stage')} />}
-      <main className={`view-stage ${oled ? 'view-stage--oled' : ''}`}>
-        <header className="stage-toolbar">
+    <div className="stage-app-shell">
+      <main className={`view-stage ${oled ? 'view-stage--oled' : ''}`} ref={mainRef} tabIndex={-1}>
+        <header className={`stage-toolbar ${optionsOpen ? 'stage-toolbar--options-open' : ''}`}>
           <div className="stage-toolbar__left">
-            <button className="exit-stage" onClick={() => window.location.assign(setlistID ? '/admin/stage' : '/admin/setlists')} type="button">
-              {setlistID ? '← All Setlists' : '← Setlist Builder'}
-            </button>
-            <h1>{selectedSetlist?.gigName || (setlistID ? 'Stage View' : 'Choose a Setlist')}</h1>
+            <button className="exit-stage" onClick={() => navigate('/admin/stage')} type="button">← All Setlists</button>
+            <h1>{selectedSetlist?.gigName || 'Stage View'}</h1>
+            {selectedSetlist && (
+              <button aria-controls="stage-options" aria-expanded={optionsOpen} className="stage-control stage-options-toggle" onClick={() => setOptionsOpen((open) => !open)} type="button">
+                <SlidersHorizontal aria-hidden="true" size={15} strokeWidth={2} />Options
+              </button>
+            )}
           </div>
           {selectedSetlist && (
             <div className="stage-controls">
+              <button className="stage-control" disabled={activeEntryIndex <= 0} onClick={() => jumpToEntry(entries[activeEntryIndex - 1])} type="button">← Previous</button>
+              <button className="stage-control" disabled={activeEntryIndex < 0 || activeEntryIndex >= entries.length - 1} onClick={() => jumpToEntry(entries[activeEntryIndex + 1])} type="button">Next →</button>
+              {/* Desktop shows these in the same row (display: contents);
+                  phones fold them behind the Options button to keep the
+                  lyrics on screen. */}
+              <div className="stage-options" id="stage-options">
               <div className="stage-song-search">
                 <input aria-label="Search songs in this setlist" onChange={(event) => setSearch(event.target.value)} placeholder="Search songs" value={search} />
                 {search.trim() && (
@@ -142,8 +150,6 @@ export function ViewSongPage() {
                   </div>
                 )}
               </div>
-              <button className="stage-control" disabled={activeEntryIndex <= 0} onClick={() => jumpToEntry(entries[activeEntryIndex - 1])} type="button">← Previous</button>
-              <button className="stage-control" disabled={activeEntryIndex < 0 || activeEntryIndex >= entries.length - 1} onClick={() => jumpToEntry(entries[activeEntryIndex + 1])} type="button">Next →</button>
               <div className="stage-mode">
                 <button className={viewMode === 'both' ? 'selected' : ''} onClick={() => setViewMode('both')} type="button">CHORDS &amp; LYRICS</button>
                 <button className={viewMode === 'vocalist' ? 'selected' : ''} onClick={() => setViewMode('vocalist')} type="button">VOCALIST</button>
@@ -155,26 +161,12 @@ export function ViewSongPage() {
               </div>
               <button className={autoScroll ? 'stage-control selected' : 'stage-control'} onClick={() => setAutoScroll((value) => !value)} type="button">{autoScroll ? 'Ⅱ Pause' : '▶ Auto Scroll'}</button>
               <button className="stage-control" onClick={() => setOled((value) => !value)} type="button">Low Glare</button>
+              </div>
             </div>
           )}
         </header>
 
-        {!setlistID ? (
-          <section className="stage-setlist-picker">
-            {loading ? <p className="stage-empty-state">Loading setlists...</p> : loadError ? <p className="stage-empty-state" role="alert">{loadError}</p> : setlists.length === 0 ? (
-              <p className="stage-empty-state">No saved setlists. Create one in Setlist Builder first.</p>
-            ) : (
-              <div className="stage-setlist-grid">
-                {setlists.map((setlist) => (
-                  <button className="stage-setlist-card" key={setlist.id} onClick={() => window.location.assign(`/admin/stage/${encodeURIComponent(setlist.id)}`)} type="button">
-                    <strong>{setlist.gigName || 'Untitled setlist'}</strong>
-                    <span>{(setlist.categories || []).length} categories · {(setlist.songIds || []).length} songs</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-        ) : loading ? (
+        {loading ? (
           <p className="stage-empty-state">{'Loading setlist...'}</p>
         ) : loadError || !selectedSetlist ? (
           <p className="stage-empty-state" role="alert">{loadError || 'The selected setlist could not be found.'}</p>

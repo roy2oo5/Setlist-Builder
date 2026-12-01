@@ -8,8 +8,11 @@ describe('pickRoute', () => {
     ['/stage', 'stage'],
     ['/stage/', 'stage'],
     ['/STAGE', 'stage'],
-    ['/admin/stage', 'adminStage'],
+    // The setlist picker is a workspace page; only the player is separate.
+    ['/admin/stage', 'workspace'],
+    ['/admin/stage/', 'workspace'],
     ['/admin/stage/abc123', 'adminStage'],
+    ['/admin/stage/abc123/', 'adminStage'],
     ['/admin/login', 'login'],
     ['/admin/login/', 'login'],
     ['/admin', 'workspace'],

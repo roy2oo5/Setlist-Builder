@@ -81,10 +81,10 @@ export function TeamMembersPage() {
   }
 
   return (
-    <div className="content members-page">
-      <div className="page-heading">
+    <div className="page members-page">
+      <header className="page-header">
         <div><h1>Team Members</h1><p>Review joined members and manage Admin access for your band.</p></div>
-      </div>
+      </header>
       <section className="members-password-panel">
         <div>
           <h2>Shared Admin password</h2>

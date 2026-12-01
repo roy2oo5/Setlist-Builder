@@ -8,7 +8,8 @@
   pointer-events: none;
   position: fixed;
   right: 24px;
-  top: 84px;
+  /* Just below the top bar (DESIGN.md Notices). */
+  top: calc(var(--topbar-height) + 12px);
   width: min(380px, calc(100vw - 32px));
   z-index: 30;
 }
@@ -62,8 +63,9 @@
   .notice__action { min-height: 44px; }
   .notice__dismiss { height: 44px; width: 44px; }
 }
-/* Phones: below the top nav (57px) and the sticky bar (57px), never on them. */
+/* Phones have no top bar (the tab bar is at the bottom), so notices sit near
+   the top edge, clear of the notch, and of the Setlist Builder save bar. */
 @media (max-width: 700px) {
-  .notice-host { left: 16px; right: 16px; top: 122px; width: auto; }
+  .notice-host { left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); width: auto; }
 }
 }

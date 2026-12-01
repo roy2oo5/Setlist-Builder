@@ -163,7 +163,7 @@ The system is flat. Depth comes from tonal layers of paper (paper under cream un
 - Warm paper neutrals with one brown accent; no second hue in the console.
 - Flat surfaces separated by 1px warm borders and tonal steps.
 - System UI type everywhere; monospace only for data (keys, BPM, chord strings).
-- Dense, table-first layouts that collapse to cards and a top nav on phones.
+- Dense, table-first layouts in one shared page column, collapsing to cards and a bottom tab bar on phones.
 - Stage View: same paper in light, pure black in dark, amber reserved for chords.
 
 ## Colors
@@ -233,13 +233,17 @@ A single family of warm paper and brown ink, with one leather tone for the spine
 
 ## Layout
 
-The console is a fixed leather sidebar plus a paper content column. Content is table-first: the song library is a full table above 1240px and becomes stacked cards at 1240px and below so it never scrolls sideways. Panels sit in grids that collapse to one column between 1050px and 650px depending on the screen.
+The console is a fixed leather sidebar (`--sidebar-width`, 252px) plus a paper content area with a 64px top bar. Content is table-first: the song library is a full table above 1240px and becomes stacked cards at 1240px and below so it never scrolls sideways. Panels sit in grids that collapse to one column between 1050px and 650px depending on the screen.
 
-At 700px and below the sidebar turns into a horizontal top nav (icons with an underline for the active page), labels and footer hide, and the content column takes the full width with fixed footers pinned to the left edge.
+**One column for every page.** Each workspace page sits in the same centered column: at most 1280px wide (`--page-max`), with a 16–40px gutter (`--page-gutter`), 32px above the page header (20px on phones). Pages use `.page` for the frame and `.page-header` for the title, a Lead subtitle in Faded Ink, and the page's actions on the right. Pages built from full-width bands (Setlist Builder, Edit Song) pad each band with `--page-inline`, and so does the top bar, so the breadcrumb, every page title and every panel share one left and right edge at any width. A page never sets its own max-width or percentage padding.
+
+At 700px and below the sidebar and top bar give way to a bottom tab bar (see Navigation). The shell becomes a column, the page scrolling above the tab bar, so bars that stick to the bottom of a page (the Setlist Builder save bar) are `position: sticky` and land on top of the tab bar on their own.
 
 Spacing is a tight, near-4px rhythm: 4px inside chips, 8px between related controls (the most common gap), 12px between groups, 18px between sections. Row actions are 32px tall with a mouse and 44px on coarse pointers.
 
 Stage View is a single reading column. In phone landscape (orientation landscape and height 540px or less) it switches to a two-column grid: the song text on the left, follow status and controls on the right, with Next ahead of Previous.
+
+The admin stage player (`/admin/stage/:id`) is full screen, outside the console shell; its setlist picker (`/admin/stage`) is an ordinary workspace page. On phones the player's toolbar keeps only Back, the setlist name, an Options button and Previous / Next; search, Chords & Lyrics / Vocalist, text size, Auto Scroll and Low Glare fold behind Options so the lyrics keep the screen. On wider screens they all sit in one row.
 
 ## Elevation & Depth
 
@@ -284,10 +288,17 @@ Quiet, pressed-card buttons; the brown one is the only loud one.
 
 ### Navigation
 - **Desktop:** Spine Leather sidebar with cream text. Hover and active items fill with Worn Leather; the active item also carries `aria-current`.
-- **Phone (700px and below):** horizontal scrolling top nav, labels hidden, active item underlined.
+- **Phone (700px and below):** a Spine Leather tab bar at the bottom, in thumb reach: Builder, Setlists, Songs, Stage and More, each an icon over an 11px label. The current tab turns cream and bold with a pill of cream wash behind its icon. Song tasks (Add Song, Chord Builder, editing) keep Songs lit, because the library is where they start. **More** opens a sheet from the bottom over the Scrim: the band and person at the top, then Add Song, Chord Builder and Team Members (Leader only), then Team code and Sign out. The sheet traps focus, closes on Escape or a tap outside, and returns focus to More. There is no top bar on phones; each page's own header names it.
+- **Icons:** Lucide outline icons, 1.75 stroke, 18px in the sidebar and 22px in the tab bar, always beside or above a text label and hidden from screen readers. One icon per page, shared by the sidebar and the tab bar. No Unicode glyphs or emoji as icons (the ♪ logo mark is the brand, not an icon).
+
+### Segmented switch
+Three or fewer mutually exclusive choices that change the form below them, such as Log in, Create band and Join band on the login card. A Tab Beige track with a 3px inset; the chosen segment is a Cream Leaf tile with a Pencil Rule border and bold Walnut Ink, the others Faded Ink. It stays quiet on purpose: the form's submit button is that region's one Saddle Brown control. Built from native radio buttons, so arrow keys move between segments. A one-line hint under it explains the chosen option and keeps two lines of height so switching never moves the form.
+
+### Password fields
+A show/hide eye button sits inside the right end of the field (44px wide), labelled "Show password" or "Hide password". The browser's own reveal button (Edge) is hidden so there is only one.
 
 ### Notices
-Messages that never block the page: a cream card with the floating shadow, top right under the top bar (below the navigation on phones). Errors have a Rust Ink border and stay until dismissed; information clears itself. A delete shows **Undo** as a Saddle Brown button for 10 seconds, and the countdown waits while the notice is hovered or focused.
+Messages that never block the page: a cream card with the floating shadow, top right just under the top bar (on phones, which have no top bar, across the top 12px from the edge and clear of the notch). Errors have a Rust Ink border and stay until dismissed; information clears itself. A delete shows **Undo** as a Saddle Brown button for 10 seconds, and the countdown waits while the notice is hovered or focused.
 
 ### Stage View Reader
 The signature surface. Lyrics in Stage Ink on Stage Paper (light) or near-white on Blackout (dark); chords in amber at 0.85em bold above the lyric they start on. A Dark toggle in the top bar (`aria-pressed`) switches themes for any member and persists. Transpose and text size controls are paired icon buttons with spoken labels.
@@ -299,7 +310,8 @@ The signature surface. Lyrics in Stage Ink on Stage Paper (light) or near-white 
 - **Do** separate surfaces with tonal steps (paper, cream, beige) and 1px warm borders.
 - **Do** keep every text size at 11px or larger.
 - **Do** give every interactive element the shared 2px focus outline.
-- **Do** let tables become cards (1240px) and the sidebar become a top nav (700px) instead of scrolling sideways.
+- **Do** let tables become cards (1240px) and the sidebar become a bottom tab bar (700px) instead of scrolling sideways.
+- **Do** put every page in the shared column (`.page`, `.page-header`, `--page-inline`); never give one page its own width or alignment.
 - **Do** keep amber for chords and selected controls inside Stage View.
 
 - **Do** offer Undo after a delete instead of asking "Are you sure?". Keep confirmations for actions that cannot be undone.

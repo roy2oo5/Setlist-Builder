@@ -4,6 +4,8 @@
    components (self-contained pieces such as notices). */
 @layer reset, console, components;
 @layer console {
+  /* Login: one card, a three-way switch (Log in, Create band, Join band) and
+     the form for the chosen action. */
   .login-page {
     align-items: center;
     display: flex;
@@ -11,60 +13,120 @@
     font-family: var(--font-ui);
     justify-content: center;
     min-height: 100vh;
-    overflow-x: hidden;
-    overflow-y: auto;
-    padding: 28px 16px;
-    position: relative;
+    min-height: 100dvh;
+    padding: 32px 16px;
   }
   .login-card {
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
-    max-width: 480px;
-    overflow: hidden;
-    position: relative;
+    max-width: 420px;
+    padding: 32px 28px 28px;
     width: 100%;
-  }
-  .login-card__body { padding: 28px 32px; }
-  .auth-role-hint {
-    color: var(--brown-2);
-    font-size: var(--text-body);
-    line-height: 1.5;
-    margin: 14px 0 0;
-    text-align: center;
-    text-wrap: pretty;
   }
   .stage-logo {
     align-items: center;
     border-radius: var(--radius-panel);
     display: flex;
-    font-size: var(--text-headline);
-    height: 64px;
+    font-size: var(--text-display);
+    height: 56px;
     justify-content: center;
-    margin: 0 auto 13px;
-    width: 64px;
+    margin: 0 auto 14px;
+    width: 56px;
   }
-  .login-card h1 { font-family: inherit; font-size: var(--text-display); letter-spacing: 0; text-align: center; }
-  .login-subtitle { font-size: var(--text-ui); margin: 4px 0 25px; text-align: center; }
+  .login-card h1 { font-family: inherit; font-size: var(--text-display); letter-spacing: -.02em; text-align: center; }
+  .login-subtitle { font-size: var(--text-ui); margin: 6px 0 24px; text-align: center; }
+  .auth-switch {
+    background: var(--beige);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    display: grid;
+    gap: 2px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    min-width: 0;
+    padding: 3px;
+  }
+  .auth-switch__option { cursor: pointer; display: flex; position: relative; }
+  /* The native radio stays in the page for keyboard and screen readers (arrow
+     keys move between options); its label is what you see. */
+  .auth-switch__option input { height: 1px; margin: 0; opacity: 0; position: absolute; width: 1px; }
+  .auth-switch__option span {
+    align-items: center;
+    border: 1px solid transparent;
+    border-radius: var(--radius-tag);
+    color: var(--brown-2);
+    display: flex;
+    flex: 1;
+    font-size: var(--text-body);
+    font-weight: 600;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 6px;
+    text-align: center;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .auth-switch__option:hover span { color: var(--brown); }
+  .auth-switch__option input:checked + span { background: var(--cream); border-color: var(--border); color: var(--brown); font-weight: 700; }
+  .auth-switch__option input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+  .auth-hint {
+    color: var(--brown-2);
+    font-size: var(--text-small);
+    line-height: 1.5;
+    margin: 10px 0 20px;
+    /* Two lines tall for every option, so switching never moves the form. */
+    min-height: 3em;
+    text-align: center;
+  }
+  .auth-form { display: grid; gap: 14px; }
+  .auth-field { display: grid; gap: 6px; }
+  .auth-field > label { color: var(--brown); font-size: var(--text-small); font-weight: 600; }
+  /* 16px text: phones zoom into smaller inputs when they take focus. */
+  .auth-field input { border-radius: var(--radius-control); font: var(--text-lead)/1.3 var(--font-ui); min-height: 44px; padding: 10px 12px; width: 100%; }
+  .auth-field input:focus { border-color: var(--accent); }
+  .auth-field__help { color: var(--brown-2); font-size: var(--text-small); margin: 0; }
+  .password-field { position: relative; }
+  .password-field input { padding-right: 48px; }
+  /* Edge and old IE draw their own reveal button; the toggle below replaces it. */
+  .password-field input::-ms-reveal, .password-field input::-ms-clear { display: none; }
+  .password-toggle {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-control);
+    color: var(--brown-2);
+    display: flex;
+    height: 40px;
+    justify-content: center;
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+  }
+  .password-toggle:hover { background: var(--hover-paper); color: var(--brown); }
   .remember-device {
     align-items: center;
+    color: var(--brown);
     cursor: pointer;
     display: flex;
-    font-family: var(--font-ui);
-    font-size: var(--text-small);
-    gap: 9px;
-    margin-bottom: 22px;
+    font-size: var(--text-body);
+    gap: 10px;
+    justify-self: start;
+    margin: 2px 0 4px;
   }
   .remember-device input { height: 0; opacity: 0; position: absolute; width: 0; }
   .checkbox-mark {
     align-items: center;
+    border: 1px solid var(--accent-edge);
     border-radius: var(--radius-tag);
     display: flex;
-    font-size: var(--text-body);
+    flex: 0 0 auto;
     height: 20px;
     justify-content: center;
     width: 20px;
   }
-  .remember-device input:not(:checked) + .checkbox-mark { background: var(--beige); color: transparent; }
+  .remember-device input:not(:checked) + .checkbox-mark { background: var(--cream); border-color: var(--control-border); color: transparent; }
+  .remember-device input:focus-visible + .checkbox-mark { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .unlock-button {
     align-items: center;
     border-radius: var(--radius-control);
@@ -79,43 +141,18 @@
   }
   .unlock-button:hover { filter: brightness(1.1); }
   .unlock-button:disabled { cursor: wait; opacity: .9; }
-  .auth-tabs, .auth-mode-tabs {
-    display: grid;
-    gap: 8px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 18px 0 0;
-  }
-  .auth-tab, .auth-mode-tab { border-radius: var(--radius-control); font-size: var(--text-body); min-height: 40px; }
-  .auth-tab:hover, .auth-mode-tab:hover { border-color: var(--accent); color: var(--brown); }
-  .auth-mode-tabs { margin-top: 10px; }
-  .auth-mode-tab { background: transparent; border-color: transparent; font-size: var(--text-small); min-height: 34px; }
-  .auth-back-button {
-    display: block;
-    font: var(--text-small) var(--font-ui);
-    margin: 18px 0 2px;
-    padding: 2px 0;
-    text-align: left;
-  }
-  .auth-back-button:hover { color: var(--brown); }
-  .auth-form { display: grid; gap: 13px; }
-  .auth-form > label {
-    display: flex;
-    flex-direction: column;
-    font-family: var(--font-ui);
-    font-size: var(--text-small);
-    gap: 6px;
-  }
-  .auth-form > label > input {
-    border-radius: var(--radius-control);
-    font: var(--text-ui)/1.3 var(--font-ui);
-    min-height: 42px;
-    outline: 0;
-    padding: 10px 12px;
-    width: 100%;
-  }
-  .auth-form > label > input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-wash); }
-  .auth-form .remember-device { margin: 3px 0 0; }
   .auth-error { color: var(--danger); font-family: var(--font-ui); font-size: var(--text-small); margin: 0; }
+  .auth-form .auth-error {
+    background: var(--danger-tint);
+    border: 1px solid var(--danger-edge);
+    border-radius: var(--radius-control);
+    line-height: 1.45;
+    padding: 9px 11px;
+  }
+  @media (max-width: 480px) {
+    .login-page { justify-content: flex-start; padding: 20px 12px; }
+    .login-card { padding: 24px 18px 20px; }
+  }
   .team-code-card {
     background: var(--paper);
     border: 1px solid var(--border);
@@ -175,7 +212,7 @@
   .team-code-regenerate-button { font: 600 var(--text-small) var(--font-ui); min-height: 34px; padding: 0 8px; }
   .team-code-regenerate-button:disabled { cursor: wait; opacity: .6; }
   .app-shell { display: flex; min-height: 100vh; }
-  .sidebar { display: flex; flex-direction: column; width: 252px; }
+  .sidebar { display: flex; flex-direction: column; width: var(--sidebar-width); }
   .brand { align-items: center; display: flex; gap: 11px; }
   .brand__mark {
     align-items: center;
@@ -191,9 +228,10 @@
   .brand span { font-size: var(--text-body); margin-top: 3px; }
   .sidebar__label { font-size: var(--text-label); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
   .sidebar__nav { display: flex; flex-direction: column; }
-  .nav-item { align-items: center; display: flex; gap: 13px; text-align: left; transition: .2s; }
+  .nav-item { align-items: center; display: flex; gap: 12px; text-align: left; transition: .2s; }
   .nav-item--active { font-weight: 600; }
-  .nav-item span { font-size: var(--text-title); line-height: 1; width: 18px; }
+  .nav-item__icon { flex: 0 0 auto; opacity: .9; }
+  .nav-item--active .nav-item__icon { opacity: 1; }
   .sidebar__footer { align-items: center; display: flex; gap: 10px; }
   .sidebar__footer strong, .sidebar__footer span:not(.avatar) { display: block; font-size: var(--text-body); }
   .sidebar__footer span:not(.avatar) { font-size: var(--text-label); margin-top: 2px; }
@@ -214,9 +252,10 @@
     align-items: center;
     border-bottom: 1px solid var(--border);
     display: flex;
-    height: 75px;
+    gap: 16px;
+    height: var(--topbar-height);
     justify-content: space-between;
-    padding: 0 5%;
+    padding: 0 var(--page-inline);
   }
   .breadcrumb { font-size: var(--text-body); }
   .breadcrumb b { color: var(--brown-2); font-weight: 400; margin: 0 10px; }
@@ -228,79 +267,51 @@
     min-height: 34px;
     padding: 0 11px;
   }
-  .content { margin: 0 auto; max-width: 1180px; padding: 58px 5%; }
-  .page-heading { align-items: flex-end; display: flex; justify-content: space-between; margin-bottom: 35px; }
   /* Page titles: one size everywhere (DESIGN.md headline), smaller on phones. */
   h1 { font-size: var(--text-headline); letter-spacing: -.04em; margin: 0; }
   @media (max-width: 700px) {
     h1 { font-size: var(--text-display); }
   }
-  .empty-state {
+  /* The page frame: every workspace page sits in one centered column
+     (--page-max wide, --page-gutter at the sides), so titles and panels start
+     at the same edge on every page and line up with the top bar. Pages built
+     from full-width bands (Setlist Builder, Edit Song) pad each band with
+     --page-inline instead. */
+  .page { padding: var(--page-top) var(--page-inline) var(--page-bottom); }
+  .page-header {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    justify-content: space-between;
+    margin: 0 0 24px;
+  }
+  .page-header h1 { margin: 0; }
+  .page > .page-header p { color: var(--brown-2); font-size: var(--text-lead); line-height: 1.4; margin: 6px 0 0; }
+  .page-header__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Loading, empty and error messages that stand in for a page's content. */
+  .page-state {
     align-items: center;
     background: var(--cream);
-    border: 1px dashed var(--border);
+    border: 1px dashed var(--control-border);
     border-radius: var(--radius-panel);
+    color: var(--brown-2);
     display: flex;
     flex-direction: column;
-    min-height: 350px;
-    justify-content: center;
-    padding: 30px;
+    font-size: var(--text-ui);
+    gap: 14px;
+    margin: 0;
+    padding: 40px 24px;
     text-align: center;
   }
-  .empty-state__icon {
-    align-items: center;
-    background: var(--beige);
-    border-radius: 50%;
-    color: var(--danger);
-    display: flex;
-    font-size: var(--text-display);
-    height: 66px;
-    justify-content: center;
-    margin-bottom: 18px;
-    width: 66px;
-  }
-  .empty-state h2 { margin: 0 0 8px; }
-  .empty-state p { color: var(--brown-2); margin: 0; }
+  .page-state p { margin: 0; }
   @media (max-width: 700px) {
-    .sidebar { width: 68px; }
-    .brand { justify-content: center; }
-    .brand > div:last-child, .sidebar__label, .nav-item:not(.nav-item--active)::after, .nav-item { font-size: 0; }
-    .nav-item { justify-content: center; }
-    .nav-item span { font-size: var(--text-title); }
-    .sidebar__footer { justify-content: center; }
-    .sidebar__footer > div { display: none; }
-    .topbar { height: 64px; padding: 0 20px; }
-    .topbar-actions { gap: 6px; }
-    .team-code-button, .sign-out-button { font-size: var(--text-label); padding: 0 8px; }
-    .content { padding: 38px 20px; }
-    .page-heading { align-items: flex-start; flex-direction: column; gap: 20px; }
-    .hide-mobile { display: none; }
+    .page-header { align-items: stretch; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+    .page-header__actions > * { flex: 1 1 auto; justify-content: center; }
   }
-  .song-page { min-height: calc(100vh - 75px); padding: 38px 5%; }
   .song-page h1, .song-page h2, .song-page p { margin: 0; }
   .song-page h2 { font-size: var(--text-title); }
-  .song-banner, .song-workspace, .song-actions { margin: 0 auto; max-width: 1180px; }
-  .song-banner {
-    align-items: center;
-    border-radius: var(--radius-panel);
-    display: flex;
-    justify-content: space-between;
-    overflow: hidden;
-    padding: 25px;
-    position: relative;
-  }
-  .song-banner::after {
-    background: var(--accent-wash-faint);
-    border-radius: 50%;
-    content: "";
-    height: 280px;
-    position: absolute;
-    right: -80px;
-    top: -130px;
-    width: 280px;
-  }
-  .song-banner p { color: var(--brown-2); font-size: var(--text-body); margin-top: 6px; }
-  .song-workspace { border-radius: var(--radius-panel); margin-top: 18px; padding: 20px; }
+  .song-workspace { border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 20px; }
   .fetch-panel, .field-card { border-radius: var(--radius-panel); }
   .fetch-panel { padding: 18px; }
   .section-title { align-items: center; display: flex; justify-content: space-between; margin-bottom: 15px; }
@@ -331,7 +342,16 @@
     padding: 11px 13px;
   }
   .song-page input:focus, .song-page select:focus, .song-page textarea:focus { box-shadow: 0 0 0 1px var(--accent); }
-  .amber-button { border-radius: var(--radius-control); font: 600 var(--text-ui) var(--font-ui); min-height: 42px; padding: 0 15px; }
+  .amber-button {
+    align-items: center;
+    border-radius: var(--radius-control);
+    display: inline-flex;
+    font: 600 var(--text-ui) var(--font-ui);
+    gap: 8px;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 15px;
+  }
   .amber-button:hover { filter: brightness(1.1); }
   .amber-button:disabled { cursor: wait; opacity: .7; }
   .metadata-section { padding: 24px 0 4px; }
@@ -382,13 +402,11 @@
   .song-actions > button, .song-actions div > button { font-size: var(--text-body); padding: 11px 14px; }
   .song-actions div { display: flex; gap: 8px; }
   @media (max-width: 900px) {
-    .song-banner { align-items: flex-start; flex-direction: column; gap: 18px; }
     .fetch-fields, .metadata-grid { grid-template-columns: repeat(2, 1fr); }
     .fetch-fields .amber-button { min-height: 44px; }
   }
   @media (max-width: 600px) {
-    .song-page { padding: 22px 14px; }
-    .song-banner, .song-workspace { padding: 15px; }
+    .song-workspace { padding: 15px; }
     .fetch-fields, .metadata-grid { grid-template-columns: 1fr; }
     .lyrics-heading, .lyrics-meta, .song-actions { align-items: stretch; flex-direction: column; gap: 12px; }
     .section-buttons, .song-actions div { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -396,12 +414,6 @@
     .song-actions .amber-button { grid-column: 1 / -1; }
     .lyrics-meta small { align-self: flex-start; }
   }
-  .library-page { min-height: calc(100vh - 75px); padding: 38px 5%; }
-  .library-heading, .library-filter-panel, .library-table-wrap { margin: 0 auto; max-width: 1250px; }
-  .library-heading { align-items: flex-end; display: flex; justify-content: space-between; margin-bottom: 24px; }
-  .library-heading p { font-size: var(--text-ui); margin: 7px 0 0; }
-  .library-actions { display: flex; gap: 9px; }
-  .library-actions button { border-radius: var(--radius-control); font: 600 var(--text-body) var(--font-ui); padding: 12px 14px; }
   .library-filter-panel { border-radius: var(--radius-panel); margin-bottom: 18px; padding: 16px; }
   .library-search-row { display: flex; gap: 12px; }
   .library-search-row > input {
@@ -415,7 +427,7 @@
   .library-search-row > input:focus { box-shadow: 0 0 0 1px var(--accent); }
   .filter-controls { display: flex; gap: 8px; }
   .filter-controls select, .filter-controls button { border-radius: var(--radius-control); font: var(--text-body) var(--font-ui); padding: 0 12px; }
-  .filter-controls button { font-size: var(--text-title); }
+  .filter-controls button { align-items: center; display: inline-flex; justify-content: center; min-width: 42px; }
   .library-table-wrap { border-radius: var(--radius-panel); overflow-x: auto; overflow-y: hidden; }
   .library-table { border-collapse: collapse; min-width: 980px; width: 100%; }
   .library-table th {
@@ -442,16 +454,11 @@
   .row-actions button:hover { background: var(--beige); color: var(--brown); }
   .library-empty { color: var(--brown-2); padding: 50px; text-align: center; }
   @media (max-width: 800px) {
-    .library-heading { align-items: flex-start; flex-direction: column; gap: 18px; }
-    .library-actions { width: 100%; }
-    .library-actions button { flex: 1; }
     .library-search-row { flex-direction: column; }
     .filter-controls select { flex: 1; height: 40px; }
     .filter-controls { height: 40px; }
   }
-  .chord-page { min-height: calc(100vh - 75px); padding: 28px 5%; }
-  .chord-toolbar, .chord-split, .chord-actions { margin: 0 auto; max-width: 1360px; }
-  .chord-toolbar { border-radius: var(--radius-panel); padding: 16px; position: sticky; top: 85px; z-index: 3; }
+  .chord-toolbar { border-radius: var(--radius-panel); padding: 16px; position: sticky; top: calc(var(--topbar-height) + 12px); z-index: 3; }
   .song-context { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
   .song-context strong { font-size: var(--text-title); }
   .song-context i { color: var(--brown-2); font-style: normal; }
@@ -578,7 +585,6 @@
     .chord-toolbar { position: static; }
   }
   @media (max-width: 600px) {
-    .chord-page { padding: 15px; }
     .chord-toolbar, .chord-panel { padding: 14px; }
     .chord-panel-heading { align-items: flex-start; flex-direction: column; }
     .chord-panel-heading small { display: block; margin: 6px 0 0; width: fit-content; }
@@ -586,13 +592,12 @@
     .chord-actions > div:last-child { flex-direction: column; }
     .chord-actions > div:last-child button { width: 100%; }
   }
-  .edit-song-page { min-height: calc(100vh - 75px); }
   .edit-command-bar {
     align-items: center;
     display: flex;
     gap: 20px;
     justify-content: space-between;
-    padding: 16px 5%;
+    padding: 16px var(--page-inline);
   }
   .edit-song-identity { align-items: center; display: flex; flex: 1 1 0; gap: 11px; min-width: 0; }
   .edit-song-identity > div { min-width: 0; }
@@ -643,9 +648,7 @@
     display: grid;
     gap: 20px;
     grid-template-columns: minmax(0, 7fr) minmax(320px, 5fr);
-    margin: 0 auto;
-    max-width: 1450px;
-    padding: 24px 5%;
+    padding: 24px var(--page-inline);
   }
   .edit-main { min-width: 0; }
   .edit-palette, .chordpro-editor { border-radius: var(--radius-panel); padding: 17px; }
@@ -750,7 +753,7 @@
   }
   .preview-tools { display: flex; gap: 5px; justify-content: flex-end; margin-top: 10px; }
   .preview-tools button { font-size: var(--text-label); }
-  .edit-footer { align-items: center; display: flex; gap: 15px; justify-content: space-between; padding: 15px 5%; }
+  .edit-footer { align-items: center; display: flex; gap: 15px; justify-content: space-between; padding: 15px var(--page-inline); }
   .edit-footer > span { color: var(--brown-2); font-size: var(--text-label); }
   .edit-footer > span:nth-child(2) { color: var(--brown); }
   .edit-footer > div { display: flex; gap: 8px; }
@@ -761,7 +764,7 @@
     .edit-header-actions { justify-content: flex-start; }
   }
   @media (max-width: 650px) {
-    .edit-grid { grid-template-columns: 1fr; padding: 16px 4%; }
+    .edit-grid { grid-template-columns: 1fr; padding: 16px var(--page-inline); }
     .edit-song-identity h1 { font-size: var(--text-lead); overflow-wrap: anywhere; white-space: normal; }
     .edit-song-identity p { white-space: normal; }
     .edit-palette > div:first-child { align-items: flex-start; flex-direction: column; }
@@ -770,9 +773,6 @@
     .edit-footer > div { flex-direction: column; }
   }
   .view-stage { min-height: 100vh; padding-bottom: 60px; }
-  .stage-app-shell { min-height: 100vh; }
-  .stage-app-shell > .sidebar { left: 0; min-height: 100vh; position: fixed; top: 0; z-index: 10; }
-  .stage-app-shell > .view-stage { margin-left: 252px; width: calc(100% - 252px); }
   .stage-toolbar {
     align-items: center;
     display: flex;
@@ -805,14 +805,11 @@
     .stage-controls { width: 100%; }
   }
   @media (max-width: 650px) {
-    .stage-app-shell > .sidebar { width: 68px; }
-    .stage-app-shell > .view-stage { margin-left: 68px; width: calc(100% - 68px); }
     .stage-toolbar { align-items: flex-start; flex-direction: column; padding: 12px 15px; }
     .stage-toolbar__left h1 { font-size: var(--text-title); white-space: normal; }
     .stage-controls { gap: 5px; }
   }
-  .setlist-page { min-height: calc(100vh - 75px); padding-bottom: 90px; }
-  .setlist-header { display: grid; gap: 20px; grid-template-columns: minmax(280px, 1fr) auto; padding: 30px 5% 22px; }
+  .setlist-header { display: grid; gap: 20px; grid-template-columns: minmax(280px, 1fr) auto; }
   .setlist-header p { color: var(--brown-2); font-size: var(--text-small); margin: 8px 0 0; }
   .setlist-header p b { color: var(--brown); }
   .setlist-header p span { background: var(--beige); padding: 3px 6px; }
@@ -828,7 +825,6 @@
     display: grid;
     gap: 20px;
     grid-template-columns: minmax(280px, 38%) minmax(0, 62%);
-    padding: 24px 5%;
   }
   .setlist-card-heading { align-items: center; display: flex; justify-content: space-between; }
   .setlist-card-heading h2 { font-size: var(--text-title); margin: 0; }
@@ -905,11 +901,6 @@
     display: flex;
     gap: 18px;
     justify-content: space-between;
-    left: 252px;
-    padding: 12px 5%;
-    position: fixed;
-    right: 0;
-    z-index: 4;
   }
   .setlist-footer > div:first-child { align-items: center; display: flex; flex-wrap: wrap; gap: 7px; }
   .setlist-footer strong { font-size: var(--text-body); }
@@ -935,11 +926,9 @@
     white-space: nowrap;
     width: 1px;
   }
-  .chord-picker-page { background: var(--paper); min-height: calc(100vh - 75px); padding: 38px 5%; }
-  .chord-picker-heading p { color: var(--brown-2); margin: 8px 0 24px; }
-  .chord-picker-search { margin-bottom: 14px; max-width: 900px; }
+  .chord-picker-search { margin-bottom: 14px; }
   .chord-picker-search input { border-radius: var(--radius-control); font-size: var(--text-ui); outline: none; padding: 13px 14px; width: 100%; }
-  .chord-picker-list { display: flex; flex-direction: column; gap: 8px; max-width: 900px; }
+  .chord-picker-list { display: flex; flex-direction: column; gap: 8px; }
   .chord-picker-song {
     align-items: center;
     border-radius: var(--radius-control);
@@ -967,9 +956,6 @@
     margin-right: 4px;
   }
   .scale-select-label select { border-radius: var(--radius-control); font-size: var(--text-small); max-width: 220px; padding: 8px 10px; }
-  .view-setlist-page { background: var(--paper); min-height: calc(100vh - 75px); padding: 24px 5%; }
-  .view-setlist-heading h1 { margin: 0; }
-  .view-setlist-heading p { color: var(--brown-2); margin: 6px 0 18px; }
   .view-setlist-layout { display: grid; gap: 18px; grid-template-columns: minmax(220px, 28%) minmax(0, 72%); }
   .saved-setlists, .saved-setlist-detail {
     background: var(--cream);
@@ -977,7 +963,15 @@
     border-radius: var(--radius-panel);
     padding: 14px;
   }
-  .saved-setlists { min-height: 420px; }
+  .saved-setlists {
+    align-self: start;
+    max-height: calc(100vh - var(--topbar-height) - 32px);
+    max-height: calc(100dvh - var(--topbar-height) - 32px);
+    overflow-y: auto;
+    position: sticky;
+    top: calc(var(--topbar-height) + 16px);
+  }
+  .saved-setlist-detail { min-width: 0; scroll-margin-top: calc(var(--topbar-height) + 16px); }
   .saved-setlists > input { border-radius: var(--radius-control); height: 40px; margin-bottom: 10px; padding: 0 11px; width: 100%; }
   .saved-setlist {
     border-radius: var(--radius-control);
@@ -1015,12 +1009,14 @@
   .view-setlist-song span { color: var(--brown-2); font-size: var(--text-label); }
   @media (max-width: 900px) {
     .view-setlist-layout { grid-template-columns: 1fr; }
+    .saved-setlists { max-height: none; position: static; }
     .view-setlist-song { grid-template-columns: 28px minmax(140px, 1fr) 80px; }
     .view-setlist-song span:first-of-type { display: none; }
+    .view-setlist-song span:last-child { justify-self: end; }
   }
   /* Refined flat vertical navigation */
   .sidebar { bottom: 0; height: 100vh; left: 0; overflow-y: hidden; position: fixed; top: 0; z-index: 20; }
-  .main-content { margin-left: 252px; }
+  .main-content { margin-left: var(--sidebar-width); }
   .brand { align-items: center; border-bottom: 1px solid var(--leather-line); margin: 0 4px 22px; }
   .brand__mark { border-radius: var(--radius-panel); height: 36px; width: 36px; }
   .brand strong { font-size: var(--text-lead); }
@@ -1033,7 +1029,6 @@
     position: relative;
     transition: color .15s ease, background .15s ease;
   }
-  .nav-item span { font-size: var(--text-lead); width: 22px; }
   .nav-item--active, .nav-item--active:hover { font-weight: 700; }
   .nav-item--active::before {
     background: var(--accent-soft);
@@ -1059,18 +1054,15 @@
   }
   .profile-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .profile-button .avatar--small { height: 28px; width: 28px; }
-  @media (max-width: 700px) {
-    .main-content { margin-left: 68px; }
-  }
   /* Setlist category workspace */
-  .setlist-page { min-height: calc(100vh - 75px); padding-bottom: 76px; }
+  .setlist-page { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-height)); min-height: calc(100dvh - var(--topbar-height)); }
   .setlist-header {
     align-items: end;
     border-bottom: 1px solid var(--border);
     display: grid;
     gap: 16px;
     grid-template-columns: minmax(280px, 1fr) auto;
-    padding: 24px 5%;
+    padding: 24px var(--page-inline);
   }
   .setlist-title-block { display: flex; flex-direction: column; gap: 7px; }
   .setlist-title-block label { font-size: var(--text-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
@@ -1107,7 +1099,7 @@
     display: grid;
     gap: 20px;
     grid-template-columns: minmax(260px, 32%) minmax(0, 68%);
-    padding: 22px 5%;
+    padding: 22px var(--page-inline);
   }
   .setlist-library, .setlist-categories { min-width: 0; }
   .setlist-library { background: var(--cream); border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 16px; }
@@ -1166,10 +1158,9 @@
   .setlist-footer {
     border-top: 1px solid var(--border);
     bottom: 0;
-    left: 252px;
-    padding: 11px 5%;
-    position: fixed;
-    right: 0;
+    margin-top: auto;
+    padding: 11px var(--page-inline);
+    position: sticky;
     z-index: 10;
   }
   .setlist-footer strong { color: var(--brown); font-size: var(--text-small); }
@@ -1178,7 +1169,6 @@
     .setlist-header-actions { width: 100%; }
     .setlist-metrics { flex-wrap: wrap; }
     .setlist-columns { grid-template-columns: 1fr; }
-    .setlist-footer { left: 252px; }
   }
   .saved-setlist-detail > .saved-setlist-detail__heading {
     align-items: center;
@@ -1198,22 +1188,31 @@
     white-space: nowrap;
   }
   .view-setlist-edit:hover { filter: brightness(1.05); }
+  /* Phones: the title gets its own line, then the actions as a tidy grid
+     (the two exports side by side, Edit Setlist full width below them). */
+  @media (max-width: 700px) {
+    .saved-setlist-detail > .saved-setlist-detail__heading { align-items: stretch; flex-direction: column; }
+    .saved-setlist-detail { scroll-margin-top: 16px; }
+    .saved-setlist-detail__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .saved-setlist-detail__actions button { min-height: 44px; }
+    .saved-setlist-detail__actions .view-setlist-edit { grid-column: 1 / -1; }
+  }
   @media (max-width: 1100px) {
     .setlist-columns { grid-template-columns: 1fr; }
     .library-list { max-height: none; }
-    .setlist-footer { left: 252px; }
   }
   @media (max-width: 700px) {
-    .setlist-header { grid-template-columns: 1fr; padding: 20px 4%; }
+    .setlist-header { grid-template-columns: 1fr; padding: 20px var(--page-inline); }
     .setlist-header-actions { flex-wrap: wrap; }
     .setlist-header-actions button { flex: 1; }
-    .setlist-metrics { grid-template-columns: repeat(2, 1fr); }
-    .setlist-columns { padding: 16px 4%; }
+    /* One row of three, number under its label, instead of wrapping 2 + 1. */
+    .setlist-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .setlist-metrics > div { flex-direction: column; gap: 4px; min-width: 0; padding: 9px 10px; }
+    .setlist-columns { padding: 16px var(--page-inline); }
     .set-song { align-items: flex-start; flex-wrap: wrap; }
     .set-song-actions { margin-left: 45px; width: calc(100% - 45px); }
-    .setlist-footer { align-items: stretch; flex-direction: column; gap: 8px; left: 68px; padding: 9px 4%; }
-    .setlist-footer > div:last-child { flex-direction: column; }
-    .setlist-footer button { width: 100%; }
+    .setlist-page { min-height: calc(100vh - var(--tabbar-height) - env(safe-area-inset-bottom, 0px)); min-height: calc(100dvh - var(--tabbar-height) - env(safe-area-inset-bottom, 0px)); }
+    .setlist-footer { gap: 12px; padding: 10px var(--page-inline); }
   }
   .app-shell { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   .main-content {
@@ -1257,10 +1256,6 @@
     border: 2px solid transparent;
     border-radius: var(--radius-control);
     background-clip: padding-box;
-  }
-  @media (max-width: 700px) {
-    .stage-app-shell > .sidebar { width: 68px; }
-    .stage-app-shell > .view-stage { margin-left: 68px; width: calc(100% - 68px); }
   }
   @page {
     margin: 14mm;
@@ -1452,26 +1447,35 @@
     text-transform: uppercase;
   }
   .stage-song-no-lyrics { color: var(--brown-2); font-size: var(--text-body); margin: 16px 0 0; }
-  .stage-setlist-picker { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 24px clamp(16px, 4vw, 48px); }
+  /* Stage View's setlist picker (a workspace page): one card per setlist. */
   .stage-setlist-grid {
     display: grid;
     gap: 14px;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    margin: 0 auto;
-    max-width: 1100px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   }
   .stage-setlist-card {
     align-items: flex-start;
     border-radius: var(--radius-panel);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    min-height: 92px;
-    padding: 16px;
+    gap: 6px;
+    min-height: 128px;
+    padding: 18px;
     text-align: left;
   }
-  .stage-setlist-card strong { font-size: var(--text-ui); }
-  .stage-setlist-card span { color: var(--brown-2); font-size: var(--text-label); }
+  .stage-setlist-card strong { font-size: var(--text-title); line-height: 1.3; }
+  .stage-setlist-card span { color: var(--brown-2); font-size: var(--text-small); }
+  .stage-setlist-card .stage-setlist-card__open {
+    align-items: center;
+    color: var(--accent-hover);
+    display: inline-flex;
+    font-size: var(--text-body);
+    font-weight: 700;
+    gap: 2px;
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  .stage-setlist-card:hover .stage-setlist-card__open { color: var(--brown); }
   .stage-empty-state {
     align-items: center;
     color: var(--brown-2);
@@ -1507,7 +1511,28 @@
     .stage-controls { flex-wrap: wrap; }
     .stage-song-search { flex: 1 1 100%; max-width: none; }
   }
-  .members-page .page-heading p { color: var(--brown-2); margin: 8px 0 0; }
+  /* Player toolbar. Desktop: one row, the Options group dissolves into it
+  (display: contents) with search first as before. Phones: Back, the setlist
+  name and Options on one line, Previous and Next under it, and the rest
+  folded behind Options so the lyrics keep the screen. */
+  .stage-options { display: contents; }
+  .stage-options .stage-song-search { order: -1; }
+  .stage-options-toggle { display: none; }
+  @media (max-width: 700px) {
+    .stage-toolbar { align-items: stretch; flex-direction: column; gap: 8px; padding: 8px 12px 10px; }
+    .stage-toolbar__left { flex-wrap: nowrap; gap: 8px; min-width: 0; }
+    .stage-toolbar__left h1 { flex: 1 1 auto; font-size: var(--text-lead); margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stage-options-toggle { align-items: center; display: inline-flex; flex: 0 0 auto; gap: 6px; }
+    .stage-options-toggle[aria-expanded="true"] { background: var(--beige); border-color: var(--accent); }
+    .stage-controls { display: grid; flex: none; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .stage-controls > .stage-control { justify-content: center; }
+    .stage-options { display: none; }
+    .stage-toolbar--options-open .stage-options { display: grid; gap: 6px; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stage-options .stage-song-search, .stage-options .stage-mode { grid-column: 1 / -1; }
+    .stage-options .stage-song-search { max-width: none; min-width: 0; order: 0; }
+    .stage-options .stage-mode button { flex: 1 1 0; }
+    .stage-options .font-control { justify-content: space-between; }
+  }
   .members-password-panel, .members-list-panel {
     background: var(--cream);
     border: 1px solid var(--border);
@@ -1579,9 +1604,7 @@
   @media (max-width: 750px) {
     .members-password-panel { grid-template-columns: 1fr; padding: 17px; }
     .members-list-panel { padding: 17px; }
-    .members-page .page-heading { margin-bottom: 22px; }
   }
-  .stage-app-shell--player > .view-stage { margin-left: 0; width: 100%; }
   .chord-canvas-actions { align-items: center; display: flex; gap: 8px; }
   .chord-canvas-actions button { border-radius: var(--radius-tag); padding: 6px 9px; }
   .add-chord-box { font-size: var(--text-small); }
@@ -1631,43 +1654,125 @@
     top: 0;
     white-space: nowrap;
   }
-  /* Phones: the sidebar becomes a compact top bar with a scrollable row of
-     labelled tabs, so every page keeps the full screen width. (Earlier rules
-     tried a 68px icon rail, but later layers brought the labels back.) */
+  /* Phones (700px and below): the sidebar and top bar give way to a leather
+     tab bar at the bottom, in thumb reach, with the four main pages and More
+     (MobileNav.jsx). The shell becomes a column: the page scrolls, the tab
+     bar stays put below it, so nothing has to pad around a fixed bar. */
+  .tabbar { display: none; }
   @media (max-width: 700px) {
     .app-shell { flex-direction: column; }
-    .sidebar, .stage-app-shell > .sidebar {
-      align-items: center;
+    .sidebar, .topbar { display: none; }
+    .main-content { flex: 1 1 auto; height: auto; margin-left: 0; min-height: 0; }
+    .tabbar {
+      background: var(--leather);
+      border-top: 1px solid var(--leather-edge);
+      display: grid;
       flex: 0 0 auto;
-      flex-direction: row;
-      gap: 4px;
-      height: auto;
-      position: static;
-      width: 100%;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      min-height: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+      padding: 3px 4px calc(3px + env(safe-area-inset-bottom, 0px));
     }
-    .brand { border-bottom: 0; flex: 0 0 auto; margin: 0; }
-    .brand__mark { height: 32px; width: 32px; }
-    .sidebar__nav { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-    .sidebar__nav::-webkit-scrollbar { display: none; }
-    .nav-item { flex: 0 0 auto; font-size: var(--text-body); gap: 6px; justify-content: flex-start; white-space: nowrap; }
-    .nav-item span { font-size: var(--text-ui); width: auto; }
-    .nav-item--active::before {
-      border-radius: var(--radius-tag);
-      bottom: 3px;
-      height: 3px;
-      left: 10px;
-      right: 10px;
-      top: auto;
-      width: auto;
-    }
-    .main-content { flex: 1; height: auto; margin-left: 0; min-height: 0; }
-    .stage-app-shell > .view-stage { margin-left: 0; width: 100%; }
-    .setlist-footer { left: 0; }
-    /* The tabs already show where you are; keep the bar to one line. */
-    .topbar { gap: 8px; height: auto; min-height: 56px; padding: 8px 4%; }
-    .breadcrumb > span, .breadcrumb > b { display: none; }
-    .topbar-actions { gap: 8px; }
-    .team-code-button, .sign-out-button { white-space: nowrap; }
+  }
+  .tabbar__item {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-control);
+    color: var(--leather-ink);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    justify-content: center;
+    min-width: 0;
+    padding: 4px 2px;
+  }
+  .tabbar__icon {
+    align-items: center;
+    border-radius: var(--radius-pill);
+    display: flex;
+    height: 30px;
+    justify-content: center;
+    transition: background-color .2s cubic-bezier(.22, 1, .36, 1);
+    width: 56px;
+  }
+  .tabbar__label { font-size: var(--text-label); font-weight: 600; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar__item[aria-current="page"] { color: var(--cream); }
+  .tabbar__item[aria-current="page"] .tabbar__icon { background: var(--on-leather-active); }
+  .tabbar__item[aria-current="page"] .tabbar__label { font-weight: 700; }
+  .tabbar__item:active .tabbar__icon { background: var(--on-leather-hover); }
+  /* More sheet: rises from the bottom over a scrim, like a native sheet. It
+     floats above the page, so it takes the one floating shadow. */
+  .sheet-scrim {
+    align-items: flex-end;
+    animation: scrim-in .2s ease-out;
+    background: var(--scrim);
+    display: flex;
+    inset: 0;
+    overscroll-behavior: contain;
+    position: fixed;
+    z-index: 25;
+  }
+  .more-sheet {
+    animation: sheet-in .32s cubic-bezier(.22, 1, .36, 1);
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    box-shadow: var(--shadow-float);
+    color: var(--brown);
+    max-height: 85vh;
+    max-height: 85dvh;
+    outline: 0;
+    overflow-y: auto;
+    padding: 6px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    width: 100%;
+  }
+  .more-sheet__account { align-items: center; display: flex; gap: 12px; padding: 10px 2px 12px 6px; }
+  .more-sheet__account > div { flex: 1; min-width: 0; }
+  .more-sheet__account strong { display: block; font-size: var(--text-lead); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more-sheet__account span:not(.avatar) { color: var(--brown-2); display: block; font-size: var(--text-small); margin-top: 2px; }
+  .more-sheet__close {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: var(--brown-2);
+    display: flex;
+    height: 44px;
+    justify-content: center;
+    width: 44px;
+  }
+  .more-sheet__close:hover { background: var(--hover-paper); color: var(--brown); }
+  .more-sheet__group { border-top: 1px solid var(--border); display: grid; gap: 2px; padding: 6px 0; }
+  .sheet-row {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-control);
+    color: var(--brown);
+    display: flex;
+    font-size: var(--text-lead);
+    gap: 14px;
+    min-height: 50px;
+    padding: 0 10px;
+    text-align: left;
+    width: 100%;
+  }
+  .sheet-row svg { color: var(--brown-2); flex: 0 0 auto; }
+  .sheet-row:hover, .sheet-row:active { background: var(--hover-paper); }
+  .sheet-row[aria-current="page"] { font-weight: 700; }
+  .sheet-row[aria-current="page"] svg { color: var(--accent); }
+  @keyframes sheet-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes scrim-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet-scrim, .more-sheet { animation: none; }
+    .tabbar__icon { transition: none; }
   }
   /* Phones and tablets: library rows become cards instead of a table that
      scrolls sideways and hides the artist and actions. */
@@ -1713,7 +1818,6 @@
   @media (pointer: coarse) {
     .filter-controls { height: auto; }
   }
-  .auth-form { margin-top: 18px; }
   .library-table .row-number { color: var(--brown-2); font-family: var(--font-mono); }
   .delete-song { color: var(--danger); }
   .save-song-button { background: var(--accent); color: var(--on-accent); font-weight: 700; }
@@ -1725,14 +1829,9 @@
   #root,
   .app-shell,
   .main-content,
-  .content,
   .login-page,
   .song-page,
-  .library-page,
-  .chord-page,
-  .edit-song-page,
   .setlist-page,
-  .stage-app-shell,
   .view-stage,
   .library-table-wrap,
   .library-list,
@@ -1745,9 +1844,6 @@
   .sidebar { background: var(--leather); color: var(--cream); border-right: 1px solid var(--leather-edge); }
   .topbar,
   .login-card,
-  .login-card__body,
-  .empty-state,
-  .song-banner,
   .song-workspace,
   .fetch-panel,
   .metadata-section,
@@ -1784,7 +1880,6 @@
   }
   .topbar,
   .library-table th,
-  .song-banner,
   .chord-toolbar,
   .edit-command-bar,
   .edit-palette,
@@ -1819,7 +1914,6 @@
     border: 1px solid var(--border);
   }
   button:where(:not(.offline-stage *)),
-  .library-actions button,
   .filter-controls button,
   .row-actions button,
   .chord-pill,
@@ -1845,7 +1939,6 @@
   .unlock-button,
   .amber-button,
   .save-song-button,
-  .library-actions .amber-button,
   .chord-pill.selected,
   .edit-chord-buttons button.selected,
   .time-pills .selected,
@@ -1859,7 +1952,7 @@
     color: var(--on-accent);
     border-color: var(--accent-edge);
   }
-  .nav-item, .nav-item span, .sidebar__label, .brand span, .sidebar__footer strong, .sidebar__footer span {
+  .nav-item, .sidebar__label, .brand span, .sidebar__footer strong, .sidebar__footer span {
     color: var(--leather-ink);
   }
   .sidebar__footer { border-top: 1px solid var(--leather-edge); }
@@ -1867,7 +1960,6 @@
   :is(h1, h2, h3, th, td):where(:not(.offline-stage *)),
   .brand strong,
   .login-card h1,
-  .library-heading h1,
   .song-name strong,
   .set-song-info strong,
   .tablet-heading,
@@ -1887,7 +1979,6 @@
   .tablet-status,
   .tablet-content label,
   :is(small, label):where(:not(.offline-stage *)),
-  .library-heading p,
   .library-empty,
   .library-song small,
   .set-song-info span,
@@ -1899,7 +1990,11 @@
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(.offline-stage *) {
     outline: 2px solid var(--focus-ring);
   }
-  .sidebar :focus-visible { outline-color: var(--cream); }
+  /* Cream rings on leather (the brown ring is invisible there). The global ring
+     rule above scores (0,3,0) through :is([tabindex]) and :not(), so these need
+     the element type as well to outrank it. */
+  .sidebar button:focus-visible:not(.offline-stage *), .tabbar button:focus-visible:not(.offline-stage *) { outline-color: var(--cream); }
+  .tabbar button:focus-visible:not(.offline-stage *) { outline-offset: -3px; }
   /* Cells carry their own paper background, so they must follow the row or
      the highlight only shows in the gaps between them. */
   .library-table tbody tr:hover,
@@ -1930,7 +2025,6 @@
   .sidebar__label { color: var(--leather-ink-2); padding: 0 10px 8px; }
   .sidebar__nav { gap: 2px; }
   .nav-item { background: transparent; border: 0; border-radius: 0; color: var(--leather-ink); padding: 0 10px; }
-  .nav-item span { color: inherit; }
   .nav-item:hover { background: var(--on-leather-hover); color: var(--cream); }
   .nav-item--active, .nav-item--active:hover { background: var(--on-leather-active); color: var(--cream); }
   .sidebar__footer { border-top: 1px solid var(--leather-line); margin: auto 4px 0; padding: 14px 8px 6px; }
@@ -1959,7 +2053,7 @@
   @media print {
     html, body, #root { height: auto; min-height: 0; overflow: visible; }
     .app-shell { display: block; height: auto; min-height: 0; overflow: visible; }
-    .sidebar, .topbar, .view-setlist-heading, .saved-setlists, .saved-setlist-detail__actions { display: none; }
+    .sidebar, .topbar, .tabbar, .page-header, .saved-setlists, .saved-setlist-detail__actions { display: none; }
     .main-content { height: auto; margin: 0; min-height: 0; overflow: visible; scrollbar-gutter: auto; width: auto; }
     .view-setlist-page { background: var(--print-paper); color: var(--print-ink); min-height: 0; padding: 0; }
     .view-setlist-layout { display: block; }
@@ -2012,13 +2106,6 @@
     color: var(--paper);
   }
   .view-stage--oled .stage-category-link--active { background: var(--accent-hover); }
-  @media (max-width: 700px) {
-    .sidebar, .stage-app-shell > .sidebar { border-bottom: 1px solid var(--leather-edge); border-right: 0; padding: 6px 8px; }
-    .brand { padding: 0 4px; }
-    .brand > div:last-child, .sidebar__label, .sidebar__footer { display: none; }
-    .sidebar__nav { flex-direction: row; }
-    .nav-item { padding: 0 10px; }
-  }
   @media (max-width: 1240px) {
     .library-table td, .library-table td:first-child, .library-table td:last-child {
       border: 0;
@@ -2028,7 +2115,7 @@
   }
   /* In-app navigation moves focus to the page so screen readers start there;
      the container itself is not a control, so it shows no focus ring. */
-  main.main-content[tabindex="-1"]:is(:focus, :focus-visible) { outline: none; }
+  main:is(.main-content, .view-stage)[tabindex="-1"]:is(:focus, :focus-visible) { outline: none; }
   /* Touch screens: every console control is at least 44px tall, as DESIGN.md
      promises. Class rules set smaller heights (34px top bar buttons, 33px
      chord pills). :is() takes the specificity of its most specific entry,

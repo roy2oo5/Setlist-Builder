@@ -334,13 +334,13 @@ export function ChordBuilderPage({ editSongId = '' }) {
 
   return (
     !draft ? (
-      <div className="chord-picker-page">
-        <div className="chord-picker-heading">
+      <div className="page chord-picker-page">
+        <header className="page-header">
           <div>
             <h1>Chord Builder</h1>
             <p>Select a saved song to open the chord editor.</p>
           </div>
-        </div>
+        </header>
         <div className="chord-picker-search">
           <input
             aria-label="Search songs"
@@ -364,7 +364,7 @@ export function ChordBuilderPage({ editSongId = '' }) {
         </div>
       </div>
     ) : (
-    <div className="chord-page">
+    <div className="page chord-page">
       <h1 className="visually-hidden">Chord Builder</h1>
       <section className="chord-toolbar">
         <div className="song-context"><strong>{draft.title || 'Untitled song'}</strong>{scaleEntry ? <span>SCALE <b>{scaleEntry.scale} {scaleEntry.type}</b></span> : draft.defaultKey ? <span>KEY <b>{draft.defaultKey}</b></span> : null}{draft.bpm && <span>TEMPO <b>{draft.bpm} BPM</b></span>}{draft.timeSignature && <span>METER <b>{draft.timeSignature}</b></span>}</div>

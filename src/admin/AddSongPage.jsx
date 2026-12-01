@@ -108,24 +108,24 @@ export function AddSongPage() {
   }
 
   return (
-    <div className="song-page">
-      <div className="song-banner">
+    <div className="page song-page">
+      <header className="page-header">
         <div><h1>Add New Song</h1><p>Enter the song details and save it to the library.</p></div>
-      </div>
+      </header>
 
       <div className="song-workspace">
         <section className="fetch-panel">
-          <div className="section-title"><h2>ϟ &nbsp; Fetch Lyrics</h2></div>
+          <div className="section-title"><h2>Fetch Lyrics</h2></div>
           <div className="fetch-fields">
             <label>SONG TITLE<input onChange={(event) => setTitle(event.target.value)} placeholder="Song title" value={title} /></label>
             <label>ARTIST / BAND NAME<input onChange={(event) => setArtist(event.target.value)} placeholder="Artist or band" value={artist} /></label>
-            <button className="amber-button" disabled={fetching} onClick={fetchLyrics} type="button">{fetching ? 'Fetching...' : 'ϟ  Fetch Plain Lyrics'}</button>
+            <button className="amber-button" disabled={fetching} onClick={fetchLyrics} type="button">{fetching ? 'Fetching...' : 'Fetch Plain Lyrics'}</button>
           </div>
           {fetchMessage && <p className="fetch-message" role="status">{fetchMessage}</p>}
         </section>
 
         <section className="metadata-section">
-          <div className="section-title section-title--plain"><h2>⌁ &nbsp; Song Details</h2></div>
+          <div className="section-title section-title--plain"><h2>Song Details</h2></div>
           <div className="metadata-grid">
             <label className="field-card">TEMPO (BPM, OPTIONAL)<input max="260" min="30" onChange={(event) => setBpm(event.target.value)} type="number" value={bpm} /></label>
             <div className="field-card"><span>TIME SIGNATURE</span><div className="time-pills">{['4/4', '3/4', '6/8', '12/8'].map((item) => <button className={timeSignature === item ? 'selected' : ''} key={item} onClick={() => setTimeSignature(item)} type="button">{item}</button>)}</div></div>

@@ -9,7 +9,9 @@
 export function pickRoute(pathname) {
   var path = String(pathname || '').toLowerCase();
   if (/^\/stage\/?$/.test(path)) return 'stage';
-  if (/^\/admin\/stage(\/[^/]+)?\/?$/.test(path)) return 'adminStage';
+  // Only the player is its own screen; the setlist picker at /admin/stage is
+  // a workspace page.
+  if (/^\/admin\/stage\/[^/]+\/?$/.test(path)) return 'adminStage';
   if (/^\/admin\/login\/?$/.test(path)) return 'login';
   if (/^\/admin(\/|$)/.test(path)) return 'workspace';
   return 'login';
