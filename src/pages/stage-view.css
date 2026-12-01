@@ -67,6 +67,15 @@
 .offline-stage button {
   -webkit-tap-highlight-color: transparent;
 }
+.offline-stage-theme-button {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 12px;
+}
+.offline-stage-theme-button[aria-pressed="true"] {
+  border-color: var(--stage-amber);
+  color: var(--stage-amber);
+}
 /* Focus, selection and caret use the stage palette in both themes. */
 .offline-stage :focus-visible {
   outline: 2px solid var(--stage-amber);

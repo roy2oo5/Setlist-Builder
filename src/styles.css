@@ -2435,9 +2435,9 @@ button:where(:not(.offline-stage *)), .icon-button,
     white-space: nowrap;
   }
 }
-/* Phones: library rows become cards instead of a 980px table that scrolls
-   sideways and hides the artist and actions. */
-@media (max-width: 700px) {
+/* Phones and tablets: library rows become cards instead of a table that
+   scrolls sideways and hides the artist and actions. */
+@media (max-width: 1240px) {
   .library-table {
     min-width: 0;
   }
@@ -2483,4 +2483,25 @@ h1, h2 {
 }
 p {
   text-wrap: pretty;
+}
+
+/* Library row actions: compact text pills (an older .row-actions rule sized
+   them as 17px icon buttons), and the table fits a laptop screen without
+   scrolling sideways. */
+.row-actions .deck-action {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  min-height: 32px;
+  padding: 0 12px;
+}
+@media (pointer: coarse) {
+  .row-actions .deck-action {
+    min-height: 44px;
+  }
+}
+@media (min-width: 1241px) {
+  .library-table {
+    min-width: 0;
+  }
 }

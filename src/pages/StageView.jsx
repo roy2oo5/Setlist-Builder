@@ -790,6 +790,17 @@ export default function StageView() {
             </label>
             <button aria-label="Open gig setup and sync" className="offline-stage-icon-button" onClick={() => setSetupOpen(true)} type="button">⚙</button>
           </>}
+          {/* Everyone, members included, can dim the screen for a dark stage;
+              the setup drawer that also holds this setting is leader-only. */}
+          <button
+            aria-pressed={settings.theme === 'dark'}
+            className="offline-stage-icon-button offline-stage-theme-button"
+            onClick={() => updateSetting('theme', settings.theme === 'dark' ? 'light' : 'dark')}
+            title="Dark stage mode"
+            type="button"
+          >
+            Dark
+          </button>
           <button aria-label="Browse songs and categories" className="offline-stage-icon-button" onClick={() => { setSongSearch(''); setCategoryDrawerOpen(true); }} type="button">☷</button>
           {isBandMember && <button className="offline-stage-logout-button" onClick={signOut} type="button">Log out</button>}
         </div>
