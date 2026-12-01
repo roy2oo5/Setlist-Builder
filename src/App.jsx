@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { adminRequest, clearAdminToken, getAdminUser, setAdminToken } from './api/adminClient';
 import ProtectedRoute from './components/ProtectedRoute';
+import NoticeHost from './components/NoticeHost';
 import {
   getDiatonicChords,
   keyPrefersFlats,
@@ -13,6 +14,11 @@ import {
   transposeKey,
 } from './utils/chordPro';
 import { createGigPack, downloadGigPack } from './utils/gigPack';
+import { parseChordEditorContent, serializeChordEditorContent } from './utils/chordEditorContent';
+import { queueNoticeForNextPage, showNotice } from './utils/noticeStore';
+import { insertAtSelection } from './utils/textInsert';
+import useUnsavedChangesGuard from './hooks/useUnsavedChangesGuard';
+import { leaveGuard } from './utils/leaveGuard';
 import StageView from './pages/StageView';
 
 const pages = [
@@ -122,10 +128,12 @@ function TeamCodeButton() {
 
 function SignOutButton() {
   async function signOut() {
+    if (leaveGuard.hasUnsavedChanges() && !window.confirm('You have unsaved changes. Sign out and lose them?')) return;
+    leaveGuard.allowLeave();
     try {
       await adminRequest('/api/auth/logout', { method: 'POST' });
     } catch (error) {
-      window.alert(`Signed out on this device, but the server session could not be revoked: ${error.message}`);
+      queueNoticeForNextPage(`You are signed out on this device, but the server could not end the session. ${error.message}`);
     } finally {
       clearAdminToken();
       window.location.assign('/admin/login');
@@ -362,7 +370,7 @@ function AddSongPage() {
 
   async function saveSong() {
     if (!title.trim()) {
-      window.alert('Song title is required.');
+      showNotice('Add a song title before saving.');
       return;
     }
     setSaving(true);
@@ -385,7 +393,7 @@ function AddSongPage() {
       setLyrics('');
       window.location.assign('/admin/songs');
     } catch (error) {
-      window.alert(error.message);
+      showNotice(`Could not save the song. ${error.message}`);
     } finally {
       setSaving(false);
     }
@@ -480,7 +488,7 @@ function SongLibraryPage({ onAddSong }) {
             try {
               await adminRequest(`/api/admin/songs/${song.id}`, { method: 'DELETE' });
               setSongs((value) => value.filter((item) => item.id !== song.id));
-            } catch (error) { window.alert(error.message); }
+            } catch (error) { showNotice(`Could not delete "${song.title}". ${error.message}`); }
           }} type="button">Delete Song</button></div></td></tr>)}
         </tbody></table>
         {filteredSongs.length === 0 && <div className="library-empty">{songs.length === 0 ? 'No songs in the library yet.' : 'No songs match the selected filters.'}</div>}
@@ -626,100 +634,6 @@ function TeamMembersPage() {
   );
 }
 
-function parseChordEditorContent(content) {
-  const attached = {};
-  const parsedLines = content.split(/\r?\n/).map((line, lineIndex) => {
-    if (!line.trim()) return { type: 'blank', section: '', words: [] };
-    if (/^\s*\{[^{}]+\}\s*$/.test(line)) {
-      return { type: 'section', section: line.trim(), words: [] };
-    }
-
-    let plainText = '';
-    let cursor = 0;
-    const chordMarkers = [];
-    const chordPattern = /\[([^\]]+)\]/g;
-    let match;
-    while ((match = chordPattern.exec(line)) !== null) {
-      plainText += line.slice(cursor, match.index);
-      chordMarkers.push({ chord: match[1], position: plainText.length });
-      cursor = chordPattern.lastIndex;
-    }
-    plainText += line.slice(cursor);
-
-    const wordMatches = [...plainText.matchAll(/\S+/g)];
-    if (wordMatches.length === 0 && chordMarkers.length > 0) {
-      return { type: 'chords', section: '', words: [], chords: chordMarkers.map(({ chord }) => chord) };
-    }
-
-    const chordGroups = chordMarkers.reduce((groups, marker) => {
-      const previousGroup = groups[groups.length - 1];
-      if (previousGroup?.position === marker.position) previousGroup.chords.push(marker.chord);
-      else groups.push({ position: marker.position, chords: [marker.chord] });
-      return groups;
-    }, []);
-    const chordBoxes = [];
-    chordGroups.forEach(({ position, chords }) => {
-      const containingWordIndex = wordMatches.findIndex((word) => (
-        position >= word.index && position < word.index + word[0].length
-      ));
-      const nextWordIndex = wordMatches.findIndex((word) => word.index >= position);
-      const wordIndex = containingWordIndex >= 0 ? containingWordIndex : nextWordIndex;
-      const isBox = containingWordIndex < 0 && (
-        wordIndex < 0 || plainText.slice(position, wordMatches[wordIndex].index).length > 0
-      );
-      if (isBox) {
-        chords.forEach((chord) => {
-          chordBoxes.push({ position: wordIndex < 0 ? wordMatches.length : wordIndex, chords: [chord] });
-        });
-      } else if (wordIndex >= 0) {
-        attached[`${lineIndex}:${wordIndex}`] = chords[chords.length - 1];
-      }
-    });
-
-    return { type: 'lyrics', section: '', words: wordMatches.map((word) => word[0]), chordBoxes };
-  });
-
-  parsedLines.forEach((line, lineIndex) => {
-    if (line.type !== 'chords') return;
-    let targetLineIndex = -1;
-    for (let index = lineIndex - 1; index >= 0; index -= 1) {
-      if (parsedLines[index].type === 'section') break;
-      if (parsedLines[index].type === 'lyrics') {
-        targetLineIndex = index;
-        break;
-      }
-    }
-    if (targetLineIndex < 0) {
-      for (let index = lineIndex + 1; index < parsedLines.length; index += 1) {
-        if (parsedLines[index].type === 'section') break;
-        if (parsedLines[index].type === 'lyrics') {
-          targetLineIndex = index;
-          break;
-        }
-      }
-    }
-    if (targetLineIndex < 0) return;
-    const targetLine = parsedLines[targetLineIndex];
-    const position = targetLineIndex < lineIndex ? targetLine.words.length : 0;
-    targetLine.chordBoxes.push(...line.chords.map((chord) => ({ position, chords: [chord] })));
-    line.type = 'migrated-chords';
-  });
-
-  const lineIndexMap = new Map();
-  const lines = parsedLines.filter((line, originalIndex) => {
-    if (line.type === 'migrated-chords') return false;
-    lineIndexMap.set(originalIndex, lineIndexMap.size);
-    return true;
-  });
-  const remappedAttached = Object.entries(attached).reduce((next, [tokenId, chord]) => {
-    const [originalLineIndex, wordIndex] = tokenId.split(':').map(Number);
-    const lineIndex = lineIndexMap.get(originalLineIndex);
-    if (lineIndex !== undefined) next[`${lineIndex}:${wordIndex}`] = chord;
-    return next;
-  }, {});
-  return { lines, attached: remappedAttached };
-}
-
 function ChordBuilderPage({ editSongId = '' }) {
   const [activeChord, setActiveChord] = useState('');
   const [customChord, setCustomChord] = useState('');
@@ -738,6 +652,8 @@ function ChordBuilderPage({ editSongId = '' }) {
   const [activeLineIndex, setActiveLineIndex] = useState(-1);
   const [draggingChordBox, setDraggingChordBox] = useState(false);
   const [activeDropTarget, setActiveDropTarget] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [savedPayload, setSavedPayload] = useState(null);
 
   const scaleOptionValue = (entry) => `${entry.scale}::${entry.type}`;
 
@@ -755,6 +671,7 @@ function ChordBuilderPage({ editSongId = '' }) {
     setEditorLines(parsedContent.lines);
     setAttached(parsedContent.attached);
     setActiveLineIndex(-1);
+    setSavedPayload(null);
   }
 
   useEffect(() => {
@@ -767,14 +684,14 @@ function ChordBuilderPage({ editSongId = '' }) {
         if (editSongId) {
           const song = loadedSongs.find((item) => item.id === editSongId);
           if (!song) {
-            window.alert('The selected song could not be found.');
+            showNotice('This song could not be found. It may have been deleted.');
             return;
           }
           selectSong(song, loadedScales);
         }
       })
       .catch((error) => {
-        if (!cancelled) window.alert(error.message);
+        if (!cancelled) showNotice(`Could not load your songs. ${error.message}`);
       });
     return () => { cancelled = true; };
   }, [editSongId]);
@@ -791,6 +708,40 @@ function ChordBuilderPage({ editSongId = '' }) {
     : [];
   const palette = [...scalePalette, ...customChords];
   const lines = editorLines;
+
+  // Everything saveSong sends. Comparing it with the last saved copy is the
+  // unsaved-changes check, so view state (zoom, the selected chord) never
+  // counts as a change.
+  function buildSongPayload() {
+    const currentRoot = /^([A-G](?:#|b)?)/.exec(draft.defaultKey || '')?.[1];
+    const currentMinor = /m(?!aj)|minor/i.test((draft.defaultKey || '').slice(currentRoot?.length || 0));
+    const sameScale = scaleEntry
+      && scaleEntry.scale === currentRoot
+      && (scaleEntry.type.toLowerCase() === 'minor') === currentMinor;
+    const selectedKey = scaleEntry && !sameScale
+      ? `${scaleEntry.scale}${scaleEntry.type.toLowerCase() === 'minor' ? 'm' : ''}`
+      : draft.defaultKey;
+    return {
+      title: draft.title,
+      artist: draft.artist,
+      defaultKey: selectedKey,
+      bpm: draft.bpm,
+      timeSignature: draft.timeSignature,
+      content: serializeChordEditorContent(lines, attached),
+    };
+  }
+  // Serializing on every drag frame is wasted work; only these inputs change it.
+  const currentPayload = useMemo(
+    () => (draft ? JSON.stringify(buildSongPayload()) : ''),
+    // buildSongPayload reads exactly these values.
+    [draft, lines, attached, scaleEntry],
+  );
+  useEffect(() => {
+    // Take the baseline on the first render after a song is selected.
+    if (draft && savedPayload === null) setSavedPayload(currentPayload);
+  }, [draft, currentPayload, savedPayload]);
+  const isDirty = savedPayload !== null && currentPayload !== savedPayload;
+  useUnsavedChangesGuard(isDirty);
 
   function insertChordBoxAt(lineIndex, wordIndex) {
     setEditorLines((current) => current.map((line, index) => {
@@ -982,45 +933,14 @@ function ChordBuilderPage({ editSongId = '' }) {
   }
 
   async function saveSong() {
-    if (!selectedSong || !draft) return;
+    if (!selectedSong || !draft || saving) return;
+    // The exact body sent becomes the new baseline, so edits made while the
+    // request is in flight still count as unsaved.
+    const body = JSON.stringify(buildSongPayload());
+    setSaving(true);
     try {
-      const chordContent = lines.map((line, lineIndex) => {
-        if (line.type === 'blank') return '';
-        if (line.type === 'section') return line.section;
-        if (line.type === 'chords') return line.chords.filter(Boolean).map((chord) => `[${chord}]`).join('');
-        return Array.from({ length: line.words.length + 1 }, (_, wordIndex) => {
-          const chordBoxContent = (line.chordBoxes || [])
-            .filter((box) => box.position === wordIndex)
-            .flatMap((box) => box.chords)
-            .filter(Boolean)
-            .map((chord) => `[${chord}]`)
-            .join('');
-          const hasWord = wordIndex < line.words.length;
-          const tokenId = `${lineIndex}:${wordIndex}`;
-          return `${wordIndex > 0 && (chordBoxContent || hasWord) ? ' ' : ''}` +
-            `${chordBoxContent}${chordBoxContent && hasWord ? ' ' : ''}` +
-            `${hasWord ? `${attached[tokenId] ? `[${attached[tokenId]}]` : ''}${line.words[wordIndex]}` : ''}`;
-        }).join('');
-      }).join('\n');
-      const currentRoot = /^([A-G](?:#|b)?)/.exec(draft.defaultKey || '')?.[1];
-      const currentMinor = /m(?!aj)|minor/i.test((draft.defaultKey || '').slice(currentRoot?.length || 0));
-      const sameScale = scaleEntry
-        && scaleEntry.scale === currentRoot
-        && (scaleEntry.type.toLowerCase() === 'minor') === currentMinor;
-      const selectedKey = scaleEntry && !sameScale
-        ? `${scaleEntry.scale}${scaleEntry.type.toLowerCase() === 'minor' ? 'm' : ''}`
-        : draft.defaultKey;
-      await adminRequest(`/api/admin/songs/${selectedSong.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          title: draft.title,
-          artist: draft.artist,
-          defaultKey: selectedKey,
-          bpm: draft.bpm,
-          timeSignature: draft.timeSignature,
-          content: chordContent,
-        }),
-      });
+      await adminRequest(`/api/admin/songs/${selectedSong.id}`, { method: 'PUT', body });
+      setSavedPayload(body);
       setSaved(true);
       if (editSongId) {
         window.setTimeout(() => setSaved(false), 1800);
@@ -1029,7 +949,9 @@ function ChordBuilderPage({ editSongId = '' }) {
         window.setTimeout(() => window.location.assign('/admin/songs'), 500);
       }
     } catch (error) {
-      window.alert(error.message);
+      showNotice(`Could not save the song. ${error.message}`);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -1211,7 +1133,7 @@ function ChordBuilderPage({ editSongId = '' }) {
           </div>
         </section>
       </div>
-      <footer className="chord-actions"><div><span>Transpose: <button onClick={() => transposeEditor(-1)} type="button">-1</button><b>{offset > 0 ? '+' : ''}{offset}{(scaleEntry?.scale || draft.defaultKey) ? ` (${scaleEntry?.scale || draft.defaultKey})` : ''}</b><button onClick={() => transposeEditor(1)} type="button">+1</button></span></div><div><button className={saved ? 'saved' : ''} onClick={saveSong} type="button">{saved ? '✓ Saved' : 'Save Song'}</button></div></footer>
+      <footer className="chord-actions"><div><span>Transpose: <button onClick={() => transposeEditor(-1)} type="button">-1</button><b>{offset > 0 ? '+' : ''}{offset}{(scaleEntry?.scale || draft.defaultKey) ? ` (${scaleEntry?.scale || draft.defaultKey})` : ''}</b><button onClick={() => transposeEditor(1)} type="button">+1</button></span></div><div><span aria-live="polite" className="save-state">{isDirty ? 'Unsaved changes' : 'All changes saved'}</span><button className={saved ? 'saved' : ''} disabled={saving} onClick={saveSong} type="button">{saving ? 'Saving…' : saved ? '✓ Saved' : 'Save Song'}</button></div></footer>
     </div>
     )
   );
@@ -1223,49 +1145,79 @@ function EditSongPage() {
   const [mode, setMode] = useState('lyrics');
   const [saved, setSaved] = useState(false);
   const [fontSize, setFontSize] = useState(1);
-  const [activeChord, setActiveChord] = useState('');
   const songId = location.pathname.split('/')[3];
   const [song, setSong] = useState(null);
   const [chordPro, setChordPro] = useState('');
+  // What the server has, so the page knows when there is something to save.
+  const [savedState, setSavedState] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const editorRef = useRef(null);
+  const isDirty = Boolean(song && savedState)
+    && (chordPro !== savedState.content || (song.defaultKey || '') !== savedState.key);
+  useUnsavedChangesGuard(isDirty);
   useEffect(() => {
     if (!songId) return;
     adminRequest(`/api/admin/songs/${songId}`)
       .then((loaded) => {
+        // Editing normalizes line endings, so the baseline must too, or a
+        // song saved with CRLF would count as changed after any keystroke.
+        const content = (loaded.content || '').replace(/\r\n?/g, '\n');
         setSong(loaded);
-        setChordPro(loaded.content || '');
-        setActiveChord(loaded.defaultKey || 'C');
+        setChordPro(content);
+        setSavedState({ content, key: loaded.defaultKey || '' });
       })
-      .catch((error) => window.alert(error.message));
+      .catch((error) => showNotice(`Could not load this song. ${error.message}`));
   }, [songId]);
   const chords = song?.defaultKey ? getDiatonicChords(song.defaultKey) : [];
   async function save() {
-    if (!songId || !song) return;
+    if (!songId || !song || saving) return;
+    // Record exactly what was sent: edits typed while the request is in
+    // flight must still count as unsaved.
+    const content = chordPro;
+    const key = song.defaultKey || '';
+    setSaving(true);
     try {
       await adminRequest(`/api/admin/songs/${songId}`, {
         method: 'PUT',
-        body: JSON.stringify({ ...song, content: chordPro, defaultKey: song.defaultKey }),
+        body: JSON.stringify({ ...song, content, defaultKey: song.defaultKey }),
       });
+      setSavedState({ content, key });
+      setOffset(0);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
     } catch (error) {
-      window.alert(error.message);
+      showNotice(`Could not save the song. ${error.message}`);
+    } finally {
+      setSaving(false);
     }
+  }
+  function insertIntoEditor(text, options) {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const { value, cursor } = insertAtSelection(editor.value, editor.selectionStart, editor.selectionEnd, text, options);
+    if (mode === 'lyrics') setChordPro((current) => mergeLyricsEdit(current, value));
+    else setChordPro(value);
+    window.requestAnimationFrame(() => {
+      editor.focus();
+      editor.setSelectionRange(cursor, cursor);
+    });
   }
   async function deleteSong() {
     if (!songId || !song) return;
     if (!window.confirm(`Delete "${song.title}"? It will also be removed from every setlist.`)) return;
     try {
       await adminRequest(`/api/admin/songs/${songId}`, { method: 'DELETE' });
+      leaveGuard.allowLeave();
       window.location.assign('/admin/songs');
     } catch (error) {
-      window.alert(error.message);
+      showNotice(`Could not delete the song. ${error.message}`);
     }
   }
 
   return (
     <div className="edit-song-page">
       <header className="edit-command-bar">
-        <div className="edit-song-identity"><button aria-label="Back to Song Library" type="button" onClick={() => window.location.assign('/admin/songs')}>←</button><div><h1>{song?.title || 'Loading song...'}</h1><p>{song?.artist || ''}{song?.defaultKey && <> &nbsp;•&nbsp; <b>Key: {song.defaultKey}</b></>}{song?.bpm ? <> &nbsp;•&nbsp; {song.bpm} BPM</> : ''}{song?.timeSignature ? <> &nbsp;•&nbsp; {song.timeSignature}</> : ''}</p></div></div>
+        <div className="edit-song-identity"><button aria-label="Back to Song Library" type="button" onClick={() => window.location.assign('/admin/songs')}>←</button><div><h1 title={song?.title || undefined}>{song?.title || 'Loading song…'}</h1><p>{song?.artist || ''}{song?.defaultKey && <> &nbsp;•&nbsp; <b>Key: {song.defaultKey}</b></>}{song?.bpm ? <> &nbsp;•&nbsp; {song.bpm} BPM</> : ''}{song?.timeSignature ? <> &nbsp;•&nbsp; {song.timeSignature}</> : ''}</p></div></div>
         <div className="edit-header-actions"><div className="transpose"><button onClick={() => {
           const nextKey = transposeKey(song?.defaultKey || 'C', -1);
           setOffset((value) => value - 1);
@@ -1276,17 +1228,17 @@ function EditSongPage() {
           setOffset((value) => value + 1);
           setChordPro((value) => transposeContent(value, 1, { preferFlats: keyPrefersFlats(nextKey) }));
           setSong((value) => value ? { ...value, defaultKey: nextKey } : value);
-        }} type="button">+1</button></div><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button onClick={() => window.location.assign(`/admin/songs/${songId}/edit/chords`)} type="button">⌖ Edit Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" onClick={deleteSong} type="button">Delete Song</button><button className="save-song-button" onClick={save} type="button">{saved ? '✓ Saved' : 'Save'}</button></div>
+        }} type="button">+1</button></div><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button onClick={() => window.location.assign(`/admin/songs/${songId}/edit/chords`)} type="button">⌖ Edit Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" onClick={deleteSong} type="button">Delete Song</button><button className="save-song-button" disabled={!song || saving} onClick={save} type="button">{saving ? 'Saving…' : saved ? '✓ Saved' : 'Save'}</button></div>
       </header>
       <div className="edit-grid">
         <section className="edit-main">
-          <section className="edit-palette"><div><span>♬ &nbsp; {song?.defaultKey ? `Chords in ${song.defaultKey}` : 'Chords'}</span></div><div className="edit-chord-buttons">{chords.map((chord) => <button className={activeChord === chord ? 'selected' : ''} key={chord} onClick={() => setActiveChord(chord)} type="button">{chord}</button>)}<button type="button">+ Custom</button></div></section>
-          <div className="marker-row"><span>INSERT MARKER:</span>{['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Guitar Solo', 'Outro'].map((marker) => <button key={marker} type="button">{`{${marker}}`}</button>)}</div>
-          {mode === 'lyrics' ? <section className="chordpro-editor"><div>Lyrics <span>Chords stay with their words as you edit</span></div><textarea onChange={(event) => { const edited = event.target.value; setChordPro((current) => mergeLyricsEdit(current, edited)); }} value={stripChords(chordPro)} spellCheck="false" /></section> : <section className="chordpro-editor"><div>ChordPro source <span>{'Chords in [brackets], sections in {braces}'}</span></div><textarea onChange={(event) => setChordPro(event.target.value)} value={chordPro} spellCheck="false" /></section>}
+          <section className="edit-palette"><div><span>♬ &nbsp; {song?.defaultKey ? `Chords in ${song.defaultKey}` : 'Chords'}</span><em>{mode === 'chordpro' ? 'Click a chord to insert it at the cursor' : 'Switch to ChordPro to insert chords, or use Edit Chords to place them on words'}</em></div><div className="edit-chord-buttons">{chords.map((chord) => <button disabled={mode !== 'chordpro'} key={chord} onClick={() => insertIntoEditor(`[${chord}]`)} type="button">{chord}</button>)}</div></section>
+          <div className="marker-row"><span>Insert section:</span>{['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Guitar Solo', 'Outro'].map((marker) => <button key={marker} onClick={() => insertIntoEditor(`{${marker}}`, { ownLine: true })} type="button">{`{${marker}}`}</button>)}</div>
+          {mode === 'lyrics' ? <section className="chordpro-editor"><div>Lyrics <span>Chords stay with their words as you edit</span></div><textarea aria-label="Lyrics" onChange={(event) => { const edited = event.target.value; setChordPro((current) => mergeLyricsEdit(current, edited)); }} ref={editorRef} value={stripChords(chordPro)} spellCheck="false" /></section> : <section className="chordpro-editor"><div>ChordPro source <span>{'Chords in [brackets], sections in {braces}'}</span></div><textarea aria-label="ChordPro source" onChange={(event) => setChordPro(event.target.value)} ref={editorRef} value={chordPro} spellCheck="false" /></section>}
         </section>
         <aside className="edit-preview"><div className="tablet-frame"><div className="tablet-status"><span>● STAGE PREVIEW</span></div><div className="tablet-screen" style={{ fontSize: `${fontSize}em` }}><div className="tablet-heading"><div><h2>{song?.title || 'Untitled song'}</h2><span>{song?.artist || ''}</span></div><div><b>{song?.defaultKey || ''}</b>{song?.bpm ? <small>{song.bpm} BPM</small> : null}</div></div><div className="tablet-content">{chordPro ? <pre>{chordPro}</pre> : <p>No chord chart content.</p>}</div></div></div><div className="preview-tools"><button onClick={() => setFontSize((value) => Math.min(1.2, value + .1))} type="button">A+</button><button onClick={() => setFontSize((value) => Math.max(.85, value - .1))} type="button">A−</button></div></aside>
       </div>
-      <footer className="edit-footer"><span>Changes are kept only when you save.</span><div><button className="save-song-button" onClick={save} type="button">{saved ? '✓ Saved' : 'Save Song'}</button></div></footer>
+      <footer className="edit-footer"><span aria-live="polite">{!song ? '' : isDirty ? 'Unsaved changes' : 'All changes saved'}</span><div><button className="save-song-button" disabled={!song || saving} onClick={save} type="button">{saving ? 'Saving…' : saved ? '✓ Saved' : 'Save Song'}</button></div></footer>
     </div>
   );
 }
@@ -1622,7 +1574,7 @@ function ViewSetlistPage() {
         const selected = loadedSetlists.find((setlist) => setlist.id === requestedSetlistID) || loadedSetlists[0];
         setSelectedID(selected?.id || '');
       })
-      .catch((error) => window.alert(error.message));
+      .catch((error) => showNotice(`Could not load your setlists. ${error.message}`));
   }, [requestedSetlistID]);
 
   const normalizedSearch = search.trim().toLowerCase();
@@ -1648,7 +1600,7 @@ function ViewSetlistPage() {
     try {
       pack = createGigPack(selected, songs);
     } catch (error) {
-      window.alert(error.message);
+      showNotice(`Could not build the gig pack. ${error.message}`);
       return;
     }
     downloadGigPack(pack);
@@ -1777,7 +1729,7 @@ function SetlistBuilderPage() {
           setActiveCategoryID(loadedCategories[0]?.id || '');
         }
       })
-      .catch((error) => window.alert(error.message));
+      .catch((error) => showNotice(`Could not load your songs and setlists. ${error.message}`));
   }, [editSetlistID]);
 
   const available = librarySongs.filter((song) =>
@@ -1806,7 +1758,7 @@ function SetlistBuilderPage() {
 
   function addSongToCategory(song) {
     if (!activeCategoryID) {
-      window.alert('Create or select a category first.');
+      showNotice('Create or select a category first, then add songs to it.');
       return;
     }
     setCategories((current) => current.map((category) => {
@@ -1848,7 +1800,7 @@ function SetlistBuilderPage() {
 
   async function pushStage() {
     if (!title.trim()) {
-      window.alert('Setlist name is required.');
+      showNotice('Name the setlist before saving.');
       return;
     }
     setSaving(true);
@@ -1875,7 +1827,7 @@ function SetlistBuilderPage() {
       setActiveCategoryID('');
       window.setTimeout(() => setPushed(false), 2800);
     } catch (error) {
-      window.alert(error.message);
+      showNotice(`Could not save the setlist. ${error.message}`);
     } finally {
       setSaving(false);
     }
@@ -2040,6 +1992,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/admin/login" replace />} />
       </Routes>
+      <NoticeHost />
     </BrowserRouter>
   );
 }

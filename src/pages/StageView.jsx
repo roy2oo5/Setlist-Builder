@@ -14,6 +14,7 @@ import {
 } from '../db/stageStore';
 import useStageSync, { getGigPackURL } from '../hooks/useStageSync';
 import { adminRequest, clearAdminToken, getAdminAuthHeaders, getAdminUser } from '../api/adminClient';
+import { queueNoticeForNextPage } from '../utils/noticeStore';
 import './stage-view.css';
 
 const defaultSettings = {
@@ -748,7 +749,7 @@ export default function StageView() {
     try {
       await adminRequest('/api/auth/logout', { method: 'POST' });
     } catch (error) {
-      window.alert(`Signed out on this device, but the server session could not be revoked: ${error.message}`);
+      queueNoticeForNextPage(`You are signed out on this device, but the server could not end the session. ${error.message}`);
     } finally {
       clearAdminToken();
       window.location.assign('/admin/login');

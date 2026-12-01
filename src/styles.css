@@ -367,11 +367,12 @@ h1 { color: var(--brown); font-size: clamp(30px, 4vw, 42px); letter-spacing: -.0
 
 .edit-song-page { background: var(--paper); color: var(--brown); min-height: calc(100vh - 75px); }
 .edit-command-bar { align-items: center; background: var(--cream); display: flex; gap: 20px; justify-content: space-between; padding: 16px 5%; }
-.edit-song-identity { align-items: center; display: flex; gap: 11px; min-width: 0; }
+.edit-song-identity { align-items: center; display: flex; flex: 1 1 0; gap: 11px; min-width: 0; }
+.edit-song-identity > div { min-width: 0; }
 .edit-song-identity > button { background: transparent; border: 0; color: var(--brown-2); font-size: 24px; }
-.edit-song-identity h1 { font-size: 19px; letter-spacing: 0; white-space: nowrap; }
+.edit-song-identity h1 { font-size: 19px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .edit-song-identity h1 small { background: var(--cream); border-radius: 4px; color: var(--brown-2); font: 11px var(--font-ui); margin-left: 8px; padding: 5px; }
-.edit-song-identity p { color: var(--brown-2); font-size: 11px; margin: 6px 0 0; white-space: nowrap; }
+.edit-song-identity p { color: var(--brown-2); font-size: 11px; margin: 6px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .edit-song-identity p b { color: var(--brown); }
 .edit-header-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .transpose, .mode-switch { align-items: center; background: var(--beige); border: 1px solid var(--border); border-radius: 7px; display: flex; }
@@ -389,7 +390,7 @@ h1 { color: var(--brown); font-size: clamp(30px, 4vw, 42px); letter-spacing: -.0
 .edit-main { min-width: 0; }
 .edit-palette, .edit-canvas, .chordpro-editor, .edit-preview > .tablet-frame { background: var(--cream); border-radius: 11px; padding: 17px; }
 .edit-palette > div:first-child { align-items: center; display: flex; gap: 10px; }
-.edit-palette > div:first-child span { color: var(--brown-2); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.edit-palette > div:first-child span { color: var(--brown-2); font-size: 11px; font-weight: 700; letter-spacing: .1em; white-space: nowrap; }
 .edit-palette > div:first-child small { background: var(--beige); border: 1px solid var(--border); border-radius: 4px; color: var(--brown-2); font: 700 11px var(--font-ui); letter-spacing: .06em; padding: 4px 6px; }
 .edit-palette > div:first-child em { color: var(--brown-2); font: 11px var(--font-ui); margin-left: auto; }
 .edit-chord-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
@@ -448,11 +449,12 @@ h1 { color: var(--brown); font-size: clamp(30px, 4vw, 42px); letter-spacing: -.0
 
 @media (max-width: 1050px) {
   .edit-command-bar { align-items: flex-start; flex-direction: column; }
+  .edit-song-identity { flex: none; width: 100%; }
   .edit-header-actions { justify-content: flex-start; }
 }
 @media (max-width: 650px) {
   .edit-grid { grid-template-columns: 1fr; padding: 16px 4%; }
-  .edit-song-identity h1 { font-size: 16px; }
+  .edit-song-identity h1 { font-size: 16px; overflow-wrap: anywhere; white-space: normal; }
   .edit-song-identity p { white-space: normal; }
   .edit-palette > div:first-child { align-items: flex-start; flex-direction: column; }
   .edit-palette > div:first-child em { margin-left: 0; }
@@ -2496,3 +2498,57 @@ p {
     min-width: 0;
   }
 }
+/* Notices: the non-blocking replacement for window.alert. They float above
+   the page, so they get the one floating shadow the system allows. */
+.notice-host {
+  display: grid;
+  pointer-events: none;
+  position: fixed;
+  right: 24px;
+  top: 84px;
+  width: min(380px, calc(100vw - 32px));
+  z-index: 30;
+}
+.notice {
+  align-items: flex-start;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  box-shadow: 0 8px 20px rgba(48, 34, 20, .18);
+  color: var(--brown);
+  display: flex;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  pointer-events: auto;
+}
+.notice-stack { display: grid; gap: 8px; }
+.notice-stack:not(:empty) + .notice-stack:not(:empty) { margin-top: 8px; }
+.notice--error { border-color: var(--danger); }
+.notice p {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.notice__dismiss {
+  border-radius: 7px;
+  flex: 0 0 auto;
+  font-size: 18px;
+  height: 32px;
+  line-height: 1;
+  padding: 0;
+  width: 32px;
+}
+@media (pointer: coarse) {
+  .notice__dismiss { height: 44px; width: 44px; }
+}
+/* Phones: below the top nav (57px) and the sticky bar (57px), never on them. */
+@media (max-width: 700px) {
+  .notice-host { left: 16px; right: 16px; top: 122px; width: auto; }
+}
+
+/* Editor states added with the unsaved-changes guard. */
+.edit-chord-buttons button:disabled { cursor: not-allowed; opacity: .5; }
+.save-song-button:disabled, .chord-actions button:disabled { cursor: progress; opacity: .7; }
+.chord-actions .save-state { color: var(--brown-2); font-size: 12px; }

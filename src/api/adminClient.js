@@ -1,3 +1,6 @@
+import { leaveGuard } from '../utils/leaveGuard';
+import { toSentence } from '../utils/messages';
+
 const API_BASE =
   import.meta.env.VITE_ADMIN_API_BASE_URL ||
   `${window.location.protocol}//${window.location.hostname}:8080`;
@@ -53,11 +56,16 @@ export async function adminRequest(path, options = {}) {
   try {
     response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   } catch {
-    throw new Error('Cannot connect to the backend. Check that the API is running and reachable.');
+    throw new Error('Could not reach Setlist Builder. Check your internet connection and try again.');
   }
   if (response.status === 401 && token) {
     clearAdminToken();
     if (window.location.pathname !== '/admin/login') {
+      // Redirecting now would throw away unsaved work (or, if the person
+      // cancels the leave prompt, strand a request that never settles).
+      if (leaveGuard.hasUnsavedChanges()) {
+        throw new Error('Your session expired. Sign in again in a new tab with "Keep me signed in" ticked, then try again here.');
+      }
       window.location.assign('/admin/login');
       // The page is leaving; settle never so callers do not show error alerts.
       return new Promise(() => {});
@@ -65,6 +73,9 @@ export async function adminRequest(path, options = {}) {
   }
   if (response.status === 204) return null;
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || 'Request failed');
+  if (!response.ok) {
+    const serverMessage = typeof body.error === 'string' ? toSentence(body.error) : '';
+    throw new Error(serverMessage || 'Something went wrong on the server. Try again in a moment.');
+  }
   return body;
 }
