@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+const MAX_SCROLL_BUFFERED_BYTES = 16 * 1024;
+
 function relayBaseURL() {
   const configuredURL = import.meta.env.VITE_STAGE_RELAY_URL;
   if (configuredURL) return configuredURL.replace(/\/+$/, '');
@@ -41,10 +43,31 @@ export default function useStageSync(onStateUpdate, onOpen) {
   useEffect(() => {
     let disposed = false;
     let reconnectTimer;
+    let scrollFlushTimer;
     let reconnectAttempt = 0;
     // Back off when no relay answers (cloud mode, or the hotspot phone is
     // off) instead of retrying every few seconds forever and draining battery.
     const delays = [1000, 2000, 5000, 10000, 20000, 30000];
+
+    function scheduleScrollFlush() {
+      if (scrollFlushTimer) return;
+      scrollFlushTimer = window.setTimeout(() => {
+        scrollFlushTimer = undefined;
+        const socket = socketRef.current;
+        const message = pendingRef.current.SCROLL_POSITION;
+        if (!message || !socket || socket.readyState !== WebSocket.OPEN) return;
+        if (socket.bufferedAmount > MAX_SCROLL_BUFFERED_BYTES) {
+          scheduleScrollFlush();
+          return;
+        }
+        try {
+          socket.send(JSON.stringify(message));
+          delete pendingRef.current.SCROLL_POSITION;
+        } catch {
+          socket.close();
+        }
+      }, 16);
+    }
 
     function connect() {
       if (disposed || !navigator.onLine) {
@@ -133,8 +156,14 @@ export default function useStageSync(onStateUpdate, onOpen) {
     sendRef.current = (message) => {
       const socket = socketRef.current;
       if (socket && socket.readyState === WebSocket.OPEN) {
+        if (message.type === 'SCROLL_POSITION' && socket.bufferedAmount > MAX_SCROLL_BUFFERED_BYTES) {
+          pendingRef.current[message.type] = message;
+          scheduleScrollFlush();
+          return false;
+        }
         try {
           socket.send(JSON.stringify(message));
+          if (message.type === 'SCROLL_POSITION') delete pendingRef.current[message.type];
           return true;
         } catch {
           pendingRef.current[message.type] = message;
@@ -152,6 +181,7 @@ export default function useStageSync(onStateUpdate, onOpen) {
     return () => {
       disposed = true;
       window.clearTimeout(reconnectTimer);
+      window.clearTimeout(scrollFlushTimer);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       document.removeEventListener('visibilitychange', handleVisibilityChange);

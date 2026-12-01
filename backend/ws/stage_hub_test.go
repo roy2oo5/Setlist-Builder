@@ -70,6 +70,34 @@ func TestStageHubSendsInitialStateAndBroadcastsLeaderChanges(t *testing.T) {
 	assertStageScrollPosition(t, leader, scrollLine, scrollOffset)
 	assertStageScrollPosition(t, secondLeader, scrollLine, scrollOffset)
 	assertStageScrollPosition(t, follower, scrollLine, scrollOffset)
+
+	for line := 0; line < 60; line++ {
+		if err := leader.WriteJSON(map[string]any{
+			"type":         "SCROLL_POSITION",
+			"scrollLine":   line,
+			"scrollOffset": float64(line) / 100,
+		}); err != nil {
+			t.Fatalf("send scroll-position burst: %v", err)
+		}
+	}
+	if err := follower.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+		t.Fatalf("set websocket read deadline: %v", err)
+	}
+	for {
+		var state StageState
+		if err := follower.ReadJSON(&state); err != nil {
+			t.Fatalf("read latest Stage Hub scroll position: %v", err)
+		}
+		if state.ScrollLine == 59 {
+			if state.Type != "STATE_UPDATE" || state.ScrollOffset != 0.59 || state.UpdatedAt == 0 {
+				t.Fatalf("unexpected latest scroll position: %+v", state)
+			}
+			break
+		}
+		if state.ScrollLine > 59 {
+			t.Fatalf("received an out-of-order scroll position: %+v", state)
+		}
+	}
 }
 
 func TestStageHubCarriesTheCategoryOfARepeatedSong(t *testing.T) {
