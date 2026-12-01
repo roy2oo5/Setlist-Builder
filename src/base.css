@@ -24,6 +24,69 @@
   --focus-ring: #845737;
   --danger: #8a4c36;
 
+  /* Type scale (DESIGN.md typography): label 11, small 12, body 13, ui 14,
+     lead 16, title 18, heading 22, display 27, headline 34. */
+  --text-label: 11px;
+  --text-small: 12px;
+  --text-body: 13px;
+  --text-ui: 14px;
+  --text-lead: 16px;
+  --text-title: 18px;
+  --text-heading: 22px;
+  --text-display: 27px;
+  --text-headline: 34px;
+
+  /* Corners (DESIGN.md rounded). */
+  --radius-tag: 4px;
+  --radius-control: 7px;
+  --radius-panel: 11px;
+  --radius-pill: 999px;
+
+  /* Leather sidebar, control edges and states. */
+  --leather: #5a4637;
+  --leather-hover: #725c49;
+  --leather-edge: #806650;
+  --leather-ink: #dcccb7;
+  --leather-ink-2: #c9b79f;
+  --control-border: #cbb998;
+  --border-strong: #d2c2aa;
+  --hover-paper: #f3eadc;
+  --on-accent: #fffaf3;
+  --accent-edge: #9a633f;
+  --accent-hover: #8a5a37;
+  --accent-tint: #f5e1c4;
+  --accent-wash: rgba(155, 102, 64, .14);
+  --accent-wash-faint: rgba(155, 102, 64, .05);
+  --scrollbar: #b99a72;
+
+  /* Cream washes on the leather sidebar. */
+  --on-leather-hover: rgba(255, 250, 241, .07);
+  --on-leather-active: rgba(255, 250, 241, .12);
+  --leather-line: rgba(255, 250, 241, .14);
+
+  /* Floating things only (DESIGN.md: The Flat Paper Rule). */
+  --shadow-float: 0 8px 20px rgba(48, 34, 20, .18);
+  --scrim: rgba(48, 34, 20, .55);
+
+  /* Status, text only (the console's one accent stays brown). */
+  --success: #315b36;
+  --danger-edge: #d7a69d;
+  --danger-tint: #f9e8e4;
+  --success-tint: #e8f4e8;
+
+  /* The admin stage page's dark (OLED) mode. */
+  --night: #000;
+  --night-surface: #141414;
+  --night-edge: #252525;
+  --night-line: #49423b;
+
+  /* Printed setlists: black on white reads best on paper under stage light. */
+  --print-paper: #fff;
+  --print-ink: #111;
+  --print-rule: #ccc;
+  --print-wash: #eee;
+  --print-chord: #7b4b22;
+
   font-family: var(--font-ui);
   color: var(--brown);
   background: var(--paper);
@@ -40,7 +103,7 @@ button { font: inherit; cursor: pointer; }
 .route-loading {
   animation: route-loading-in .2s ease .4s both;
   color: var(--brown-2);
-  font-size: 14px;
+  font-size: var(--text-ui);
   padding: 48px 24px;
   text-align: center;
 }

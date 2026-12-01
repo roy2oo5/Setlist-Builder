@@ -16,6 +16,27 @@ colors:
   leather: "#5a4637"
   leather-hover: "#725c49"
   on-accent: "#fffaf3"
+  leather-edge: "#806650"
+  leather-ink: "#dcccb7"
+  leather-ink-2: "#c9b79f"
+  control-border: "#cbb998"
+  border-strong: "#d2c2aa"
+  hover-paper: "#f3eadc"
+  accent-edge: "#9a633f"
+  accent-hover: "#8a5a37"
+  accent-tint: "#f5e1c4"
+  scrollbar: "#b99a72"
+  success: "#315b36"
+  success-tint: "#e8f4e8"
+  danger-edge: "#d7a69d"
+  danger-tint: "#f9e8e4"
+  night-surface: "#141414"
+  night-edge: "#252525"
+  night-line: "#49423b"
+  print-ink: "#111111"
+  print-rule: "#cccccc"
+  print-chord: "#7b4b22"
+  stage-live: "#28c77a"
   stage-ink: "#28231b"
   stage-amber: "#985700"
   stage-muted: "#6b6256"
@@ -30,16 +51,42 @@ typography:
     fontSize: "34px"
     fontWeight: 700
     lineHeight: 1.15
+    letterSpacing: "-0.04em"
+  display:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif"
+    fontSize: "27px"
+    fontWeight: 700
+    lineHeight: 1.15
+  heading:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif"
+    fontSize: "22px"
+    fontWeight: 700
+    lineHeight: 1.2
   title:
     fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif"
     fontSize: "18px"
     fontWeight: 700
     lineHeight: 1.3
+  lead:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.45
+  ui:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.4
   body:
     fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
+  small:
+    fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.45
   label:
     fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Noto Sans, sans-serif"
     fontSize: "11px"
@@ -139,6 +186,16 @@ A single family of warm paper and brown ink, with one leather tone for the spine
 - **Focus Graphite** (focus-ring): the 2px keyboard focus outline on paper surfaces. On the leather sidebar the ring switches to cream.
 - **Rust Ink** (danger): text for destructive actions (Delete Song, Clear All Chords) and error messages. Text only, never a fill.
 
+### Supporting tones
+- **Leather Edge** (leather-edge), **Leather Ink** (leather-ink) and **Faded Leather Ink** (leather-ink-2): the sidebar's border and its primary and secondary text.
+- **Pressed Edge** (control-border): the border of secondary buttons and filter chips. **Strong Rule** (border-strong): the border under beige headers and toolbars.
+- **Hover Paper** (hover-paper): the hover and highlight wash on cream rows, cards and the selected setlist.
+- **Saddle Edge** (accent-edge), **Saddle Shade** (accent-hover) and **Saddle Tint** (accent-tint): the accent's border, its hover and pressed state, and a pale fill for admin badges.
+- **Status** (success and danger, each with a tint and danger with an edge): feedback text and its background. Text carries the meaning; color only confirms it.
+- **Night** (night-surface, night-edge, night-line): the admin stage page's dark mode, matching Stage View's dark theme.
+- **Print** (print-ink, print-rule, print-chord on white): printed setlists, where black on white reads best under stage light.
+- **Live** (stage-live): the one green, the dot that says the Stage relay is connected.
+
 ### Stage View
 - **Lamp Amber** (stage-amber, light) and **Spotlight Amber** (stage-amber-dark, dark): chord symbols and the selected state in Stage View. This is the only place bright amber is allowed.
 - **Stage Ink**, **Stage Paper**, **Stage Surface**: light-mode text, page and panel. **Stage Ink Dark** on **Blackout** for dark mode.
@@ -148,6 +205,8 @@ A single family of warm paper and brown ink, with one leather tone for the spine
 
 **The Amber Belongs On Stage Rule.** Bright amber (#f59e0b family) appears only inside Stage View, and there only for chords and selected controls. Never in the console: no orange dots, bars, buttons or glows.
 
+**The Token Rule.** Every color, font size and corner radius in the stylesheets is a token: a CSS custom property in src/base.css named like the entries above (`var(--accent)`, `var(--text-title)`, `var(--radius-control)`). A value that is not on the scale needs a new token here first.
+
 ## Typography
 
 **Body Font:** system-ui (with -apple-system, Segoe UI, Roboto, Noto Sans)
@@ -156,9 +215,13 @@ A single family of warm paper and brown ink, with one leather tone for the spine
 **Character:** The native system face reads like the band's own handwriting cleaned up: neutral, fast, familiar on every phone. Monospace is a tool for aligning data, not a costume.
 
 ### Hierarchy
-- **Headline** (700, 34px, 1.15): page titles such as the library heading. Balanced wrapping.
+- **Headline** (700, 34px, 1.15): every page title, the same size on every screen; **Display** (27px) on phones and for dialog titles. Balanced wrapping.
+- **Heading** (700, 22px): large section headings and Stage View's drawer and landscape titles.
 - **Title** (700, 18px, 1.3): panel and section headings, song names in banners.
+- **Lead** (16px): standout values and subtitles.
+- **UI** (14px): inputs, buttons with room to breathe, notice text.
 - **Body** (400, 13px, 1.5): table cells, form text, descriptions. Pretty wrapping on paragraphs.
+- **Small** (12px): compact buttons, helper text, meta lines.
 - **Label** (700, 11px, 0.06em tracking, often uppercase): column heads, field labels, nav labels, badges. 11px is the floor.
 - **Data** (400, 12px+, monospace): keys, BPM, time signatures, ChordPro source.
 - **Chord** (700, 0.85em of the lyric size): chord symbols above lyrics in Stage View and previews, in amber, with 0.45em trailing space so adjacent chords never collide.
@@ -183,7 +246,8 @@ Stage View is a single reading column. In phone landscape (orientation landscape
 The system is flat paper. Surfaces stack by tone (Binder Paper, then Cream Leaf for content, then Tab Beige for structure) and are separated by 1px Pencil Rule borders. There are no resting shadows and no glows.
 
 ### Shadow Vocabulary
-- **Floating list** (`box-shadow: 0 8px 20px rgba(48, 34, 20, .18)`): only for menus that float over content, such as the Stage search results. Nothing that sits in the page flow gets a shadow.
+- **Floating** (`--shadow-float`, `0 8px 20px rgba(48, 34, 20, .18)`): only for things that float over content, such as notices and the Stage search results. Nothing that sits in the page flow gets a shadow.
+- **Scrim** (`--scrim`, warm brown at 55%): behind dialogs such as Team code.
 
 ### Named Rules
 **The Flat Paper Rule.** If an element is part of the page, it is flat. Shadows are only for things that genuinely hover above the page (popovers, search results) and disappear when they close.
@@ -222,6 +286,9 @@ Quiet, pressed-card buttons; the brown one is the only loud one.
 - **Desktop:** Spine Leather sidebar with cream text. Hover and active items fill with Worn Leather; the active item also carries `aria-current`.
 - **Phone (700px and below):** horizontal scrolling top nav, labels hidden, active item underlined.
 
+### Notices
+Messages that never block the page: a cream card with the floating shadow, top right under the top bar (below the navigation on phones). Errors have a Rust Ink border and stay until dismissed; information clears itself. A delete shows **Undo** as a Saddle Brown button for 10 seconds, and the countdown waits while the notice is hovered or focused.
+
 ### Stage View Reader
 The signature surface. Lyrics in Stage Ink on Stage Paper (light) or near-white on Blackout (dark); chords in amber at 0.85em bold above the lyric they start on. A Dark toggle in the top bar (`aria-pressed`) switches themes for any member and persists. Transpose and text size controls are paired icon buttons with spoken labels.
 
@@ -235,6 +302,9 @@ The signature surface. Lyrics in Stage Ink on Stage Paper (light) or near-white 
 - **Do** let tables become cards (1240px) and the sidebar become a top nav (700px) instead of scrolling sideways.
 - **Do** keep amber for chords and selected controls inside Stage View.
 
+- **Do** offer Undo after a delete instead of asking "Are you sure?". Keep confirmations for actions that cannot be undone.
+- **Do** take every size, radius and color from a token (see The Token Rule).
+
 ### Don't:
 - **Don't** use bright orange (#f59e0b) anywhere in the console: no status dots, row bars, footer buttons or glows.
 - **Don't** bring back dark panels, black pills or dark badges inside the paper console.
@@ -242,3 +312,4 @@ The signature surface. Lyrics in Stage Ink on Stage Paper (light) or near-white 
 - **Don't** use colored side stripes on rows or cards to mark state.
 - **Don't** use monospace as decoration for labels, headings or login copy.
 - **Don't** add fake system readouts or telemetry copy as atmosphere.
+- **Don't** use `!important`. The cascade order is set by layers: reset (base.css), console (styles.css), components (notices).

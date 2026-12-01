@@ -16,8 +16,8 @@
   align-items: flex-start;
   background: var(--cream);
   border: 1px solid var(--border);
-  border-radius: 11px;
-  box-shadow: 0 8px 20px rgba(48, 34, 20, .18);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
   color: var(--brown);
   display: flex;
   gap: 10px;
@@ -29,7 +29,7 @@
 .notice--error { border-color: var(--danger); }
 .notice p {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--text-ui);
   line-height: 1.45;
   margin: 6px 0;
   overflow-wrap: anywhere;
@@ -39,20 +39,20 @@
 .notice__action {
   align-self: center;
   background: var(--accent);
-  border: 1px solid #9a633f;
-  border-radius: 7px;
-  color: #fffaf3;
+  border: 1px solid var(--accent-edge);
+  border-radius: var(--radius-control);
+  color: var(--on-accent);
   flex: 0 0 auto;
-  font-size: 13px;
+  font-size: var(--text-body);
   font-weight: 700;
   min-height: 32px;
   padding: 0 14px;
 }
-.notice__action:hover { background: #8a5a37; }
+.notice__action:hover { background: var(--accent-hover); }
 .notice__dismiss {
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   flex: 0 0 auto;
-  font-size: 18px;
+  font-size: var(--text-title);
   height: 32px;
   line-height: 1;
   padding: 0;

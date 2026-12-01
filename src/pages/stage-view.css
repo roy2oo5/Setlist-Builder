@@ -1,4 +1,7 @@
 .offline-stage {
+  /* Live status: the relay is connected. */
+  --stage-live: #28c77a;
+  --stage-scrim: rgba(0, 0, 0, .7);
   --stage-ink: #28231b;
   --stage-amber: #985700;
   --stage-muted: #6b6256;
@@ -68,7 +71,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .offline-stage-theme-button {
-  font-size: 13px;
+  font-size: var(--text-body);
   font-weight: 600;
   padding: 0 12px;
 }
@@ -113,14 +116,14 @@
   min-width: 0;
 }
 .offline-stage-brand strong {
-  font-size: 15px;
+  font-size: var(--text-lead);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .offline-stage-brand small {
   color: var(--stage-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .offline-stage-status {
   background: var(--stage-amber);
@@ -131,8 +134,8 @@
   width: 9px;
 }
 .offline-stage-status.is-live {
-  background: #28c77a;
-  color: #28c77a;
+  background: var(--stage-live);
+  color: var(--stage-live);
 }
 .offline-stage-status.is-solo {
   background: var(--stage-amber);
@@ -147,16 +150,16 @@
   align-items: center;
   color: var(--stage-muted);
   display: flex;
-  font-size: 11px;
+  font-size: var(--text-label);
   gap: 6px;
 }
 .offline-stage-role select {
   appearance: none;
   background: var(--stage-surface-alt);
   border: 1px solid var(--stage-control-border);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--stage-ink);
-  font-size: 12px;
+  font-size: var(--text-small);
   max-width: 150px;
   min-height: 38px;
   padding: 0 9px;
@@ -169,7 +172,7 @@
   align-items: center;
   background: var(--stage-surface-alt);
   border: 1px solid var(--stage-control-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--stage-ink);
   cursor: pointer;
   display: inline-flex;
@@ -179,7 +182,7 @@
 }
 .offline-stage-logout-button {
   color: var(--stage-ink);
-  font-size: 12px;
+  font-size: var(--text-small);
   padding: 0 11px;
   white-space: nowrap;
 }
@@ -208,14 +211,14 @@
 }
 .offline-stage-song-heading p {
   color: var(--stage-amber);
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: .08em;
   margin: 0 0 2px;
   text-transform: uppercase;
 }
 .offline-stage-song-heading h1 {
-  font-size: clamp(20px, 4vw, 32px);
+  font-size: clamp(var(--text-heading), 4vw, var(--text-headline));
   /* Tight tracking for the large title (it used to leak in from the admin
      stylesheet, which Stage View no longer loads). */
   letter-spacing: -.04em;
@@ -230,13 +233,13 @@
   color: var(--stage-muted);
   display: flex;
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: var(--text-label);
   gap: 10px;
   white-space: nowrap;
 }
 .offline-stage-song-meta b {
   color: var(--stage-ink);
-  font-size: 16px;
+  font-size: var(--text-lead);
   margin-left: 4px;
 }
 .offline-stage-reader {
@@ -328,7 +331,7 @@
 .offline-stage-free-browse {
   background: var(--stage-surface-alt);
   border: 1px solid var(--stage-control-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--stage-ink);
   cursor: pointer;
   min-height: 40px;
@@ -355,10 +358,10 @@
 .offline-stage-chords-toggle {
   background: var(--stage-surface-alt);
   border: 1px solid var(--stage-control-border);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--stage-ink);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--text-small);
   min-height: 32px;
   padding: 0 10px;
 }
@@ -371,7 +374,7 @@
   align-items: center;
   color: var(--stage-muted);
   display: flex;
-  font-size: 11px;
+  font-size: var(--text-label);
   gap: 5px;
 }
 .offline-stage-adjust-control button {
@@ -387,7 +390,7 @@
   align-items: center;
   color: var(--stage-muted);
   display: flex;
-  font-size: 11px;
+  font-size: var(--text-label);
   gap: 8px;
 }
 .offline-stage-scroll-control > span {
@@ -415,7 +418,7 @@
   background: transparent;
   border: 0;
   color: var(--stage-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   min-height: 32px;
 }
 .offline-stage-free-browse.is-active {
@@ -427,19 +430,19 @@
   text-align: center;
 }
 .offline-stage-empty h1 {
-  font-size: 26px;
+  font-size: var(--text-display);
 }
 .offline-stage-empty p,
 .offline-stage-drawer-note,
 .offline-stage-connection {
   color: var(--stage-muted);
-  font-size: 13px;
+  font-size: var(--text-body);
   line-height: 1.5;
 }
 .offline-stage-empty button {
   background: var(--stage-amber);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--stage-action-ink);
   font-weight: 800;
   min-height: 44px;
@@ -451,7 +454,7 @@
   border-bottom: 1px solid var(--stage-ios-border);
   color: var(--stage-ios-ink);
   display: flex;
-  font-size: 12px;
+  font-size: var(--text-small);
   gap: 10px;
   justify-content: space-between;
   padding: 8px 12px;
@@ -476,7 +479,7 @@
   width: 1px;
 }
 .offline-stage-drawer-backdrop {
-  background: rgba(0, 0, 0, .7);
+  background: var(--stage-scrim);
   border: 0;
   inset: 0;
   position: fixed;
@@ -505,23 +508,23 @@
   padding-bottom: 13px;
 }
 .offline-stage-drawer header h2 {
-  font-size: 21px;
+  font-size: var(--text-heading);
   margin: 0 0 4px;
 }
 .offline-stage-drawer header p {
   color: var(--stage-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   margin: 0;
 }
 .offline-stage-drawer header > button {
   background: var(--stage-surface-alt);
   flex: 0 0 auto;
-  font-size: 20px;
+  font-size: var(--text-heading);
 }
 .offline-stage-drawer-primary,
 .offline-stage-drawer-button {
-  border: 1px solid #383838;
-  border-radius: 8px;
+  border: 1px solid var(--stage-control-border);
+  border-radius: var(--radius-control);
   cursor: pointer;
   display: block;
   min-height: 46px;
@@ -546,7 +549,7 @@
 .offline-stage-theme-control {
   align-items: center;
   border: 1px solid var(--stage-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--stage-muted);
   display: flex;
   justify-content: space-between;
@@ -557,7 +560,7 @@
 .offline-stage-theme-control select {
   background: var(--stage-surface-alt);
   border: 1px solid var(--stage-control-border);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--stage-ink);
   min-height: 32px;
   padding: 0 8px;
@@ -578,7 +581,7 @@
 .offline-stage-song-search {
   background: var(--stage-surface-alt);
   border: 1px solid var(--stage-control-border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--stage-ink);
   font: inherit;
   min-height: 44px;
@@ -590,7 +593,7 @@
 }
 .offline-stage-drawer-category h3 {
   color: var(--stage-amber);
-  font-size: 12px;
+  font-size: var(--text-small);
   letter-spacing: .07em;
   margin: 0 0 6px;
   text-transform: uppercase;
@@ -619,10 +622,10 @@
   align-items: center;
   background: var(--stage-toast);
   border: 1px solid var(--stage-border);
-  border-radius: 9px;
+  border-radius: var(--radius-panel);
   bottom: 185px;
   display: flex;
-  font-size: 12px;
+  font-size: var(--text-small);
   gap: 10px;
   left: 50%;
   max-width: min(90vw, 500px);
@@ -661,7 +664,7 @@
     display: none;
   }
   .offline-stage-role select {
-    font-size: 11px;
+    font-size: var(--text-label);
     max-width: 130px;
     min-height: 36px;
   }
@@ -680,7 +683,7 @@
     gap: 8px;
   }
   .offline-stage-song-heading h1 {
-    font-size: clamp(18px, 5vw, 25px);
+    font-size: clamp(var(--text-title), 5vw, var(--text-heading));
   }
   .offline-stage-song-meta {
     gap: 6px;
@@ -766,7 +769,7 @@
     padding: 10px clamp(12px, 3vw, 24px) 0;
   }
   .offline-stage-song-heading h1 {
-    font-size: 22px;
+    font-size: var(--text-heading);
   }
   .offline-stage-reader {
     padding: 12px 0 16px;

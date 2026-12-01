@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T15:12:13+00:00",
+  "generatedAt": "2026-12-01T17:20:22+00:00",
   "title": "Design System: Setlist Builder",
   "extensions": {
     "colorMeta": {
@@ -214,6 +214,321 @@
           "#f2eee7"
         ]
       },
+      "leather-edge": {
+        "role": "neutral",
+        "displayName": "Leather Edge",
+        "canonical": "oklch(53.0% 0.047 61.8)",
+        "tonalRamp": [
+          "#140801",
+          "#322112",
+          "#523d2c",
+          "#745c47",
+          "#967d68",
+          "#b7a08d",
+          "#dac5b3",
+          "#feebdb"
+        ]
+      },
+      "leather-ink": {
+        "role": "neutral",
+        "displayName": "Leather Ink",
+        "canonical": "oklch(85.3% 0.034 74.8)",
+        "tonalRamp": [
+          "#0e0a06",
+          "#2a241d",
+          "#484137",
+          "#696053",
+          "#8c8071",
+          "#b0a391",
+          "#d6c7b2",
+          "#fbecd8"
+        ]
+      },
+      "leather-ink-2": {
+        "role": "neutral",
+        "displayName": "Faded Leather Ink",
+        "canonical": "oklch(78.8% 0.039 75.1)",
+        "tonalRamp": [
+          "#0f0a04",
+          "#2b241a",
+          "#4a4034",
+          "#6b5f4f",
+          "#8e806d",
+          "#b3a28c",
+          "#d8c6af",
+          "#fcecd7"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Pressed Edge",
+        "canonical": "oklch(79.2% 0.049 82.6)",
+        "tonalRamp": [
+          "#0f0a03",
+          "#2b2416",
+          "#4a412f",
+          "#6b604a",
+          "#8f8067",
+          "#b3a385",
+          "#d8c7a7",
+          "#fdedcf"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "oklch(82.1% 0.037 78.1)",
+        "tonalRamp": [
+          "#0f0a05",
+          "#2a241b",
+          "#494135",
+          "#6a6051",
+          "#8c806e",
+          "#b1a38e",
+          "#d7c7af",
+          "#fbecd6"
+        ]
+      },
+      "hover-paper": {
+        "role": "neutral",
+        "displayName": "Hover Paper",
+        "canonical": "oklch(94.0% 0.021 79.1)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#272521",
+          "#45413c",
+          "#656159",
+          "#878179",
+          "#aba499",
+          "#d0c8bc",
+          "#f6eddf"
+        ]
+      },
+      "accent-edge": {
+        "role": "primary",
+        "displayName": "Saddle Edge",
+        "canonical": "oklch(55.1% 0.088 53.2)",
+        "tonalRamp": [
+          "#1c0300",
+          "#3d1a01",
+          "#603618",
+          "#865332",
+          "#aa7452",
+          "#cb9979",
+          "#ecbea2",
+          "#ffe5cc"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Saddle Shade",
+        "canonical": "oklch(51.2% 0.080 55.9)",
+        "tonalRamp": [
+          "#1b0400",
+          "#3b1b01",
+          "#5e3719",
+          "#835533",
+          "#a57757",
+          "#c69b7e",
+          "#e7c0a6",
+          "#ffe7d0"
+        ]
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Saddle Tint",
+        "canonical": "oklch(91.8% 0.044 77.2)",
+        "tonalRamp": [
+          "#0e0a05",
+          "#2a241b",
+          "#494135",
+          "#6a6050",
+          "#8d806d",
+          "#b2a38c",
+          "#d8c6ac",
+          "#ffeccf"
+        ]
+      },
+      "scrollbar": {
+        "role": "neutral",
+        "displayName": "Scrollbar Thumb",
+        "canonical": "oklch(70.5% 0.066 73.5)",
+        "tonalRamp": [
+          "#130900",
+          "#31220d",
+          "#513e25",
+          "#745d3f",
+          "#987d5a",
+          "#be9f78",
+          "#e1c4a0",
+          "#ffeac9"
+        ]
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Success",
+        "canonical": "oklch(43.0% 0.077 146.8)",
+        "tonalRamp": [
+          "#001100",
+          "#0a2d10",
+          "#254c2a",
+          "#456c49",
+          "#698d6c",
+          "#8eaf91",
+          "#b5d2b7",
+          "#def6df"
+        ]
+      },
+      "success-tint": {
+        "role": "status",
+        "displayName": "Success Tint",
+        "canonical": "oklch(95.5% 0.020 145.4)",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#232623",
+          "#3f433f",
+          "#5d635d",
+          "#7d857d",
+          "#9fa89f",
+          "#c2ccc2",
+          "#e6f2e6"
+        ]
+      },
+      "danger-edge": {
+        "role": "status",
+        "displayName": "Danger Edge",
+        "canonical": "oklch(76.8% 0.060 30.4)",
+        "tonalRamp": [
+          "#150705",
+          "#331f1b",
+          "#553a36",
+          "#795852",
+          "#9f7770",
+          "#c69890",
+          "#ecbcb4",
+          "#ffe3db"
+        ]
+      },
+      "danger-tint": {
+        "role": "status",
+        "displayName": "Danger Tint",
+        "canonical": "oklch(94.3% 0.019 33.4)",
+        "tonalRamp": [
+          "#0d0a0a",
+          "#292423",
+          "#47403f",
+          "#685f5d",
+          "#8a807d",
+          "#aea29f",
+          "#d4c5c2",
+          "#fbeae6"
+        ]
+      },
+      "night-surface": {
+        "role": "stage",
+        "displayName": "Night Surface",
+        "canonical": "oklch(19.1% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "night-edge": {
+        "role": "stage",
+        "displayName": "Night Edge",
+        "canonical": "oklch(26.4% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "night-line": {
+        "role": "stage",
+        "displayName": "Night Line",
+        "canonical": "oklch(38.4% 0.015 67.4)",
+        "tonalRamp": [
+          "#0f0a06",
+          "#2a241e",
+          "#48413a",
+          "#676059",
+          "#87817b",
+          "#aaa49e",
+          "#cdc8c3",
+          "#f2eee9"
+        ]
+      },
+      "print-ink": {
+        "role": "print",
+        "displayName": "Print Ink",
+        "canonical": "oklch(17.8% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "print-rule": {
+        "role": "print",
+        "displayName": "Print Rule",
+        "canonical": "oklch(84.5% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "print-chord": {
+        "role": "print",
+        "displayName": "Print Chord",
+        "canonical": "oklch(46.0% 0.086 58.6)",
+        "tonalRamp": [
+          "#1c0300",
+          "#3d1a00",
+          "#60360f",
+          "#84552e",
+          "#a47755",
+          "#c59c7c",
+          "#e6c1a5",
+          "#ffe8d0"
+        ]
+      },
+      "stage-live": {
+        "role": "stage",
+        "displayName": "Live",
+        "canonical": "oklch(73.4% 0.168 155.8)",
+        "tonalRamp": [
+          "#001300",
+          "#00310e",
+          "#005326",
+          "#00763f",
+          "#009c5a",
+          "#25c377",
+          "#68e69e",
+          "#9effc8"
+        ]
+      },
       "stage-ink": {
         "role": "stage",
         "displayName": "Stage Ink",
@@ -338,7 +653,27 @@
     "typographyMeta": {
       "headline": {
         "displayName": "Headline",
-        "purpose": "Page titles such as the library heading."
+        "purpose": "Every page title (27px on phones)."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles on phones, dialog titles, the login title."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Large section headings; Stage View drawer and landscape titles."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Standout values and subtitles."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Inputs, roomier buttons and notice text."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Compact buttons, helper text and meta lines."
       },
       "title": {
         "displayName": "Title",
@@ -456,6 +791,14 @@
       "css": ".ds-card { background: var(--cream, #fffaf1); color: var(--brown, #4a3528); border: 1px solid var(--border, #d8cbb8); border-radius: 11px; overflow: hidden; width: 260px; font: 400 13px/1.5 system-ui, sans-serif; } .ds-card-head { background: var(--beige, #eee5d7); border-bottom: 1px solid #d2c2aa; padding: 10px 16px; font: 700 11px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; } .ds-card-body { padding: 16px; }"
     },
     {
+      "name": "Notice with Undo",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "Non-blocking message; a delete offers Undo for 10 seconds.",
+      "html": "<div class=\"ds-notice\"><p>Deleted \"Saltwater\" from the library and every setlist.</p><button class=\"ds-notice-action\" type=\"button\">Undo</button><button aria-label=\"Dismiss\" class=\"ds-notice-close\" type=\"button\">x</button></div>",
+      "css": ".ds-notice { display: flex; align-items: flex-start; gap: 10px; width: 380px; background: var(--cream, #fffaf1); color: var(--brown, #4a3528); border: 1px solid var(--border, #d8cbb8); border-radius: 11px; box-shadow: 0 8px 20px rgba(48, 34, 20, .18); padding: 10px 10px 10px 16px; font: 400 14px/1.45 system-ui, sans-serif; } .ds-notice p { flex: 1; margin: 6px 0; } .ds-notice-action { align-self: center; background: var(--accent, #9b6640); color: #fffaf3; border: 1px solid #9a633f; border-radius: 7px; min-height: 32px; padding: 0 14px; font: 700 13px system-ui, sans-serif; } .ds-notice-action:hover { background: #8a5a37; } .ds-notice-close { width: 32px; height: 32px; border-radius: 7px; background: var(--control, #efe4d2); color: var(--brown, #4a3528); border: 1px solid #cbb998; } .ds-notice-action:focus-visible, .ds-notice-close:focus-visible { outline: 2px solid var(--focus-ring, #845737); outline-offset: 2px; }"
+    },
+    {
       "name": "Stage Chord Line",
       "kind": "custom",
       "refersTo": "stage-reader",
@@ -486,6 +829,11 @@
         "section": "colors"
       },
       {
+        "name": "The Token Rule",
+        "body": "Every color, font size and corner radius in the stylesheets is a token: a CSS custom property in src/base.css named like the entries above (`var(--accent)`, `var(--text-title)`, `var(--radius-control)`). A value that is not on the scale needs a new token here first.",
+        "section": "colors"
+      },
+      {
         "name": "The 11px Floor Rule",
         "body": "No text renders below 11px anywhere, including badges and captions.",
         "section": "typography"
@@ -507,7 +855,9 @@
       "Do keep every text size at 11px or larger.",
       "Do give every interactive element the shared 2px focus outline.",
       "Do let tables become cards (1240px) and the sidebar become a top nav (700px) instead of scrolling sideways.",
-      "Do keep amber for chords and selected controls inside Stage View."
+      "Do keep amber for chords and selected controls inside Stage View.",
+      "Do offer Undo after a delete instead of asking \"Are you sure?\". Keep confirmations for actions that cannot be undone.",
+      "Do take every size, radius and color from a token (see The Token Rule)."
     ],
     "donts": [
       "Don't use bright orange (#f59e0b) anywhere in the console: no status dots, row bars, footer buttons or glows.",
@@ -515,7 +865,8 @@
       "Don't add resting shadows, glows or gradients to cards, buttons or rows.",
       "Don't use colored side stripes on rows or cards to mark state.",
       "Don't use monospace as decoration for labels, headings or login copy.",
-      "Don't add fake system readouts or telemetry copy as atmosphere."
+      "Don't add fake system readouts or telemetry copy as atmosphere.",
+      "Don't use `!important`. The cascade order is set by layers: reset (base.css), console (styles.css), components (notices)."
     ]
   }
 }
