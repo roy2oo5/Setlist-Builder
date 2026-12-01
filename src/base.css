@@ -1,6 +1,11 @@
 /* Global base for every screen, the admin console and Stage View alike:
    reset, type stacks and the paper design tokens (see DESIGN.md). The admin
    console's own rules live in styles.css and load with the admin screens. */
+/* Cascade order for every stylesheet: later layers win. Each file repeats
+   this line so the order holds whichever file the browser sees first. */
+@layer reset, console, console-overrides, components;
+
+@layer reset {
 :root {
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -45,4 +50,5 @@ button { font: inherit; cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   .route-loading { animation-duration: 0s; }
+}
 }
