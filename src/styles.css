@@ -691,8 +691,9 @@ html, body, #root,
 }
 
 /* Element-wide rules skip Stage View, which has its own light and dark
-   tokens; with !important they would otherwise override it. */
-:is(input, textarea, select):not(.offline-stage *),
+   tokens; with !important they would otherwise override it. :where() keeps
+   the exclusion from raising specificity above the class rules below. */
+:is(input, textarea, select):where(:not(.offline-stage *)),
 .pin-input, .library-search, .library-search-row > input,
 .filter-controls select, .chordpro-editor textarea,
 .chord-controls form input, .lyrics-section textarea,
@@ -703,7 +704,7 @@ html, body, #root,
   border: 1px solid var(--border) !important;
 }
 
-button:not(.offline-stage *), .icon-button,
+button:where(:not(.offline-stage *)), .icon-button,
 .library-actions button, .filter-controls button,
 .key-filter button, .genre-filter button, .pagination button,
 .row-actions button, .chord-pill, .chord-controls button,
@@ -749,7 +750,7 @@ button:not(.offline-stage *), .icon-button,
   color: var(--brown) !important;
 }
 
-:is(h1, h2, h3, th, td):not(.offline-stage *), .brand strong,
+:is(h1, h2, h3, th, td):where(:not(.offline-stage *)), .brand strong,
 .login-card h1, .library-heading h1, .song-name strong,
 .set-song-info strong, .stage-line p, .stage-lyrics,
 .tablet-heading, .tablet-content, .stage-section,
@@ -764,7 +765,7 @@ button:not(.offline-stage *), .icon-button,
 .sidebar__footer span, .section-title span, .lyrics-meta,
 .setlist-status, .setlist-header p, .stage-toolbar small,
 .stage-meta, .tablet-status, .tablet-content label,
-.device-status, .stage-footer, :is(small, label):not(.offline-stage *),
+.device-status, .stage-footer, :is(small, label):where(:not(.offline-stage *)),
 .library-heading p, .library-empty, .library-footer,
 .library-song small, .set-song-info span, .set-song-info em,
 .set-song-info small, .tempo-value, .sync-value {
@@ -2331,4 +2332,145 @@ button:not(.offline-stage *), .icon-button,
 }
 .chord-preview-token--box .chord-preview-word {
   min-width: 1ch;
+}
+
+/* Phones: the sidebar becomes a compact top bar with a scrollable row of
+   labelled tabs, so every page keeps the full screen width. (Earlier rules
+   tried a 68px icon rail, but later layers brought the labels back.) */
+@media (max-width: 700px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .sidebar,
+  .stage-app-shell > .sidebar {
+    align-items: center;
+    border-bottom: 1px solid #806650 !important;
+    border-right: 0 !important;
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 4px;
+    height: auto;
+    padding: 6px 8px !important;
+    position: static;
+    width: 100%;
+  }
+  .brand {
+    border-bottom: 0;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0 4px !important;
+  }
+  .brand__mark {
+    height: 32px;
+    width: 32px;
+  }
+  .brand > div:last-child,
+  .sidebar__label,
+  .sidebar__footer {
+    display: none !important;
+  }
+  .sidebar__nav {
+    flex: 1;
+    flex-direction: row !important;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .sidebar__nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-item {
+    flex: 0 0 auto;
+    font-size: 13px;
+    gap: 6px;
+    justify-content: flex-start;
+    padding: 0 10px !important;
+    white-space: nowrap;
+  }
+  .nav-item span {
+    font-size: 15px;
+    width: auto;
+  }
+  .nav-item--active::before {
+    border-radius: 3px;
+    bottom: 3px;
+    height: 3px;
+    left: 10px;
+    right: 10px;
+    top: auto;
+    width: auto;
+  }
+  .main-content {
+    flex: 1;
+    height: auto;
+    margin-left: 0;
+    min-height: 0;
+  }
+  .stage-app-shell > .view-stage {
+    margin-left: 0;
+    width: 100%;
+  }
+  .setlist-footer,
+  .stage-footer {
+    left: 0;
+  }
+  /* The tabs already show where you are; keep the bar to one line. */
+  .topbar {
+    gap: 8px;
+    height: auto;
+    min-height: 56px;
+    padding: 8px 4%;
+  }
+  .breadcrumb > span,
+  .breadcrumb > b {
+    display: none;
+  }
+  .topbar-actions {
+    gap: 8px;
+  }
+  .team-code-button,
+  .sign-out-button {
+    white-space: nowrap;
+  }
+}
+/* Phones: library rows become cards instead of a 980px table that scrolls
+   sideways and hides the artist and actions. */
+@media (max-width: 700px) {
+  .library-table {
+    min-width: 0;
+  }
+  .library-table thead {
+    display: none;
+  }
+  .library-table,
+  .library-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .library-table tr {
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    gap: 4px 12px;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    padding: 12px 14px;
+  }
+  .library-table td {
+    border: 0 !important;
+    padding: 0;
+    text-align: left !important;
+    white-space: normal;
+    width: auto !important;
+  }
+  .library-table td:nth-child(1) { grid-column: 1; grid-row: 1 / 3; align-self: start; padding-top: 2px; }
+  .library-table td:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .library-table td:nth-child(3) { grid-column: 2; grid-row: 2; font-size: 12px; }
+  .library-table td:nth-child(4) { grid-column: 3; grid-row: 1; justify-self: end; }
+  .library-table td:nth-child(5) { grid-column: 3; grid-row: 2; font-size: 12px; justify-self: end; }
+  .library-table td:nth-child(6) { grid-column: 1 / -1; grid-row: 3; padding-top: 8px; }
+  .library-table .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
 }

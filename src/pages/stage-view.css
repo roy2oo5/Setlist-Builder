@@ -690,3 +690,101 @@
     width: 45vw;
   }
 }
+
+/* Touch screens: 44px targets for performers (sweaty hands, dim light),
+   including the auto-scroll switch and slider. */
+@media (pointer: coarse) {
+  .offline-stage-navigation button,
+  .offline-stage-adjust-control button,
+  .offline-stage-chords-toggle,
+  .offline-stage-icon-button,
+  .offline-stage-logout-button,
+  .offline-stage-free-browse {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .offline-stage-icon-button,
+  .offline-stage-logout-button {
+    height: 44px;
+  }
+  .offline-stage-scroll-control input[type="checkbox"] {
+    height: 22px;
+    width: 22px;
+  }
+  .offline-stage-scroll-control input[type="range"] {
+    height: 44px;
+  }
+}
+
+/* A phone on its side (music stand, mic-stand clip) has width to spare but
+   little height: give the lyrics the full height and move the controls into
+   a side column instead of stacking bars above and below them. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .offline-stage {
+    display: grid;
+    grid-template-areas:
+      "prompt prompt"
+      "top top"
+      "current follow"
+      "current controls";
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 32vw, 300px);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .offline-stage-ios-prompt,
+  .offline-stage-prompt-spacer {
+    grid-area: prompt;
+  }
+  .offline-stage-topbar {
+    grid-area: top;
+    min-height: 0;
+    padding-bottom: 6px;
+    padding-top: 6px;
+  }
+  .offline-stage-follow-bar {
+    border-bottom: 0;
+    border-left: 1px solid var(--stage-border);
+    grid-area: follow;
+  }
+  .offline-stage-current {
+    grid-area: current;
+    padding: 10px clamp(12px, 3vw, 24px) 0;
+  }
+  .offline-stage-song-heading h1 {
+    font-size: 22px;
+  }
+  .offline-stage-reader {
+    padding: 12px 0 16px;
+  }
+  .offline-stage-controls {
+    align-items: stretch;
+    border-left: 1px solid var(--stage-border);
+    border-top: 0;
+    flex-direction: column;
+    grid-area: controls;
+    justify-content: flex-start;
+    overflow-y: auto;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .offline-stage-navigation {
+    gap: 8px;
+    grid-template-columns: 1fr;
+    min-width: 0;
+  }
+  /* Next is the most-tapped control on stage: first in the side column. */
+  .offline-stage-navigation button:last-child {
+    order: -1;
+  }
+  .offline-stage-performer-controls {
+    flex: 0 0 auto;
+    justify-content: space-between;
+  }
+  .offline-stage-scroll-control {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+  .offline-stage-scroll-control input[type="range"] {
+    flex: 1;
+    max-width: none;
+    width: auto;
+  }
+}

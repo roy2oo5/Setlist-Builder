@@ -31,7 +31,7 @@ function Sidebar({ activePage, onNavigate, onViewStage }) {
     <div className="brand"><div className="brand__mark">♪</div><div><strong>Setlist</strong><span>Builder</span></div></div>
     <nav className="sidebar__nav" aria-label="Main navigation">
       <span className="sidebar__label">Workspace</span>
-      {pages.filter((item) => item.id !== 'team-members' || user?.role === 'leader').map((item) => <button className={`nav-item ${activePage === item.id ? 'nav-item--active' : ''}`} key={item.id} onClick={() => item.id === 'view-song' ? onViewStage() : onNavigate(item.id)} type="button"><span>{item.icon}</span>{item.label}</button>)}
+      {pages.filter((item) => item.id !== 'team-members' || user?.role === 'leader').map((item) => <button aria-current={activePage === item.id ? 'page' : undefined} className={`nav-item ${activePage === item.id ? 'nav-item--active' : ''}`} key={item.id} onClick={() => item.id === 'view-song' ? onViewStage() : onNavigate(item.id)} type="button"><span>{item.icon}</span>{item.label}</button>)}
     </nav>
     <div className="sidebar__footer">
       <span className="avatar" aria-hidden="true">{(user?.band?.name || 'B').slice(0, 1).toUpperCase()}</span>
