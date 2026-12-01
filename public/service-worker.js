@@ -92,7 +92,11 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith((async () => {
-      const cached = await caches.match(request);
+      // Asset names carry a content hash, so a cached copy is always right.
+      // Servers answer with "Vary: Origin" and module scripts send an Origin
+      // header that the precache fetch did not, so honoring Vary here made
+      // offline loads miss files that were in the cache.
+      const cached = await caches.match(request, { ignoreVary: true });
       if (cached) return cached;
       const response = await fetch(request);
       if (response.ok) {
