@@ -181,7 +181,7 @@ function LoginPage({ onUnlock }) {
       }
     } catch (requestError) {
       setStatus('idle');
-      setError(requestError.message || 'Unable to continue');
+      setError(requestError.message || 'That did not go through. Check your details and try again.');
     }
   }
 
@@ -196,18 +196,10 @@ function LoginPage({ onUnlock }) {
 
   return (
     <main className="login-page">
-      <div className="login-glow login-glow--top" />
-      <div className="login-glow login-glow--bottom" />
-      <div className="telemetry">
-        <span><i /> STAGE MESH ACTIVE</span>
-        <span>NODE 04 // FOH LINKED <b>⌁</b></span>
-      </div>
-
       <section className="login-card">
-        <div className="login-card__accent" />
         <div className="login-card__body">
-          <div className="stage-logo">♪</div>
-          <h1>STAGECHORD</h1>
+          <div aria-hidden="true" className="stage-logo">♪</div>
+          <h1>Setlist Builder</h1>
           <p className="login-subtitle">Your band's private setlist workspace</p>
 
           {!registeredTeamCode && screen === 'role' && (
@@ -216,13 +208,16 @@ function LoginPage({ onUnlock }) {
               <button className="auth-tab" onClick={() => { setScreen('member'); setError(''); }} type="button">Member</button>
             </div>
           )}
+          {!registeredTeamCode && screen === 'role' && (
+            <p className="auth-role-hint">Leaders manage the band's songs and setlists. Members join with the team code their leader shares.</p>
+          )}
 
           {!registeredTeamCode && screen === 'leader' && !leaderFormOpen && (
             <>
               <button className="auth-back-button" onClick={() => setScreen('role')} type="button">← Choose Leader or Member</button>
             <div aria-label="Leader account action" className="auth-mode-tabs" role="tablist">
-              <button className="auth-mode-tab" onClick={() => { setLeaderMode('register'); setLeaderFormOpen(true); setError(''); }} type="button">Register</button>
-              <button className="auth-mode-tab" onClick={() => { setLeaderMode('login'); setLeaderFormOpen(true); setError(''); }} type="button">Login</button>
+              <button className="auth-mode-tab" onClick={() => { setLeaderMode('register'); setLeaderFormOpen(true); setError(''); }} type="button">Create Band</button>
+              <button className="auth-mode-tab" onClick={() => { setLeaderMode('login'); setLeaderFormOpen(true); setError(''); }} type="button">Log In</button>
             </div>
             </>
           )}
@@ -242,7 +237,7 @@ function LoginPage({ onUnlock }) {
               setError('');
               if (isMember) setScreen('role');
               else setLeaderFormOpen(false);
-            }} type="button">{isMember ? '← Choose Leader or Member' : '← Register or Login'}</button>
+            }} type="button">{isMember ? '← Choose Leader or Member' : '← Create Band or Log In'}</button>
             <form className="auth-form" onSubmit={handleSubmit}>
               {(isMember || leaderMode === 'register') && (
                 <label>
@@ -279,15 +274,15 @@ function LoginPage({ onUnlock }) {
                 Keep me signed in on this device
               </label>
               <button className="unlock-button" disabled={status === 'loading'} type="submit">
-                {status === 'loading' ? 'Please wait…' : isMember ? 'Join Band' : leaderMode === 'register' ? 'Create Band' : 'Log In'}
+                {status === 'loading'
+                  ? (isMember ? 'Joining band…' : leaderMode === 'register' ? 'Creating band…' : 'Logging in…')
+                  : (isMember ? 'Join Band' : leaderMode === 'register' ? 'Create Band' : 'Log In')}
               </button>
             </form>
             </>
           ) : null}
 
-          <div className="patch-status"><span><i /> Private band workspace</span></div>
         </div>
-        <footer className="login-footer">♢ &nbsp; BAND SETLIST &amp; SONG WORKSPACE</footer>
       </section>
 
     </main>
@@ -479,8 +474,8 @@ function SongLibraryPage({ onAddSong }) {
         <div className="library-search-row"><input aria-label="Search song library" onChange={(event) => setQuery(event.target.value)} placeholder="⌕  Search songs by title or artist..." value={query} /><div className="filter-controls"><select aria-label="Filter by tempo" onChange={(event) => setTempo(event.target.value)} value={tempo}><option value="any">Tempo: Any Tempo</option><option value="slow">Slow (&lt;80 BPM)</option><option value="mid">Mid (80-120 BPM)</option><option value="upbeat">Upbeat (120+ BPM)</option></select><button aria-label="Reset filters" onClick={resetFilters} type="button">⟲</button></div></div>
       </div>
       <div className="library-table-wrap">
-        <table className="library-table"><thead><tr><th>#</th><th>Song Title</th><th>Artist</th><th>Key</th><th>Tempo &amp; Meter</th><th>Deck Actions</th></tr></thead><tbody>
-          {filteredSongs.map((song, index) => <tr key={song.id || song.title}><td className="row-number">{String(index + 1).padStart(2, '0')}</td><td><div className="song-name"><span><strong>{song.title}</strong></span></div></td><td>{song.artist}</td><td><b className="key-badge">{song.key || '—'}</b></td><td><span className="tempo-value">{song.bpm ? `${song.bpm} BPM` : '—'}</span>{song.meter ? <><em> • </em>{song.meter}</> : null}</td><td><div className="row-actions"><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/chords`)} type="button">Edit Chords</button><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/lyrics`)} type="button">Edit Lyrics</button><button className="deck-action deck-action--delete" title="Delete song" onClick={async () => {
+        <table className="library-table"><thead><tr><th>#</th><th>Song Title</th><th>Artist</th><th>Key</th><th>Tempo &amp; Meter</th><th>Actions</th></tr></thead><tbody>
+          {filteredSongs.map((song, index) => <tr key={song.id || song.title}><td className="row-number">{String(index + 1).padStart(2, '0')}</td><td><div className="song-name"><span><strong>{song.title}</strong></span></div></td><td>{song.artist}</td><td>{song.key ? <b className="key-badge">{song.key}</b> : 'No key'}</td><td><span className="tempo-value">{song.bpm ? `${song.bpm} BPM` : 'No tempo'}</span>{song.meter ? <><em> • </em>{song.meter}</> : null}</td><td><div className="row-actions"><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/chords`)} type="button">Edit Chords</button><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/lyrics`)} type="button">Edit Lyrics</button><button className="deck-action deck-action--delete" title="Delete song" onClick={async () => {
             if (!window.confirm(`Delete ${song.title}?`)) return;
             try {
               await adminRequest(`/api/admin/songs/${song.id}`, { method: 'DELETE' });
@@ -608,7 +603,7 @@ function TeamMembersPage() {
                   <tr key={member.id}>
                     <td><strong>{member.name}</strong></td>
                     <td>{member.phone}</td>
-                    <td>{member.createdAt ? new Date(member.createdAt).toLocaleDateString() : '—'}</td>
+                    <td>{member.createdAt ? new Date(member.createdAt).toLocaleDateString() : 'Unknown'}</td>
                     <td><span className={`member-role-badge ${member.role === 'admin' ? 'member-role-badge--admin' : ''}`}>{member.role === 'admin' ? 'Admin' : 'Member'}</span></td>
                     <td>
                       <button
@@ -1073,8 +1068,8 @@ function ChordBuilderPage({ editSongId = '' }) {
     <div className="chord-page">
       <h1 className="visually-hidden">Chord Builder</h1>
       <section className="chord-toolbar">
-        <div className="song-context"><strong>{draft.title || 'Untitled song'}</strong>{scaleEntry ? <span>SCALE <b>{scaleEntry.scale} — {scaleEntry.type}</b></span> : draft.defaultKey ? <span>KEY <b>{draft.defaultKey}</b></span> : null}{draft.bpm && <span>TEMPO <b>{draft.bpm} BPM</b></span>}{draft.timeSignature && <span>METER <b>{draft.timeSignature}</b></span>}</div>
-        <div className="mode-pill">⌖ &nbsp; Click a lyric word or chord box to attach <b>{activeChord || 'a selected chord'}</b></div>
+        <div className="song-context"><strong>{draft.title || 'Untitled song'}</strong>{scaleEntry ? <span>SCALE <b>{scaleEntry.scale} {scaleEntry.type}</b></span> : draft.defaultKey ? <span>KEY <b>{draft.defaultKey}</b></span> : null}{draft.bpm && <span>TEMPO <b>{draft.bpm} BPM</b></span>}{draft.timeSignature && <span>METER <b>{draft.timeSignature}</b></span>}</div>
+        <div className="mode-pill">{activeChord ? <>Click a word or chord box to attach <b>{activeChord}</b></> : 'Pick a chord below, then click a word or chord box to attach it.'}</div>
         <div className="chord-controls">
           <label className="scale-select-label">
             SCALE
@@ -1085,7 +1080,7 @@ function ChordBuilderPage({ editSongId = '' }) {
               <option value="">Select a scale</option>
               {scales.map((entry) => (
                 <option key={scaleOptionValue(entry)} value={scaleOptionValue(entry)}>
-                  {entry.scale} — {entry.type}
+                  {entry.scale} {entry.type}
                 </option>
               ))}
             </select>
@@ -1100,7 +1095,7 @@ function ChordBuilderPage({ editSongId = '' }) {
       <div className="chord-split">
         <section className="chord-panel lyric-canvas">
           <div className="chord-panel-heading">
-            <h2>✎ &nbsp; Interactive Lyric Canvas <small>EDITOR MODE</small></h2>
+            <h2>✎ &nbsp; Interactive Lyric Canvas</h2>
             <div className="chord-canvas-actions">
               <button
                 className="add-chord-box"
@@ -1216,7 +1211,7 @@ function ChordBuilderPage({ editSongId = '' }) {
           </div>
         </section>
       </div>
-      <footer className="chord-actions"><div>☁ &nbsp; Autosaved <span>Transpose: <button onClick={() => transposeEditor(-1)} type="button">-1</button><b>{offset > 0 ? '+' : ''}{offset} ({scaleEntry?.scale || draft.defaultKey || '—'})</b><button onClick={() => transposeEditor(1)} type="button">+1</button></span></div><div><button type="button">▣ &nbsp; Preview on Stage iPads</button><button className={saved ? 'saved' : ''} onClick={saveSong} type="button">{saved ? '✓ Saved' : '✓ Save Song & Chords to Library'}</button></div></footer>
+      <footer className="chord-actions"><div><span>Transpose: <button onClick={() => transposeEditor(-1)} type="button">-1</button><b>{offset > 0 ? '+' : ''}{offset}{(scaleEntry?.scale || draft.defaultKey) ? ` (${scaleEntry?.scale || draft.defaultKey})` : ''}</b><button onClick={() => transposeEditor(1)} type="button">+1</button></span></div><div><button className={saved ? 'saved' : ''} onClick={saveSong} type="button">{saved ? '✓ Saved' : 'Save Song'}</button></div></footer>
     </div>
     )
   );
@@ -1225,7 +1220,7 @@ function ChordBuilderPage({ editSongId = '' }) {
 function EditSongPage() {
   const [offset, setOffset] = useState(0);
   const location = useLocation();
-  const [mode, setMode] = useState(location.pathname.endsWith('/lyrics') ? 'lyrics' : 'point');
+  const [mode, setMode] = useState('lyrics');
   const [saved, setSaved] = useState(false);
   const [fontSize, setFontSize] = useState(1);
   const [activeChord, setActiveChord] = useState('');
@@ -1243,9 +1238,6 @@ function EditSongPage() {
       .catch((error) => window.alert(error.message));
   }, [songId]);
   const chords = song?.defaultKey ? getDiatonicChords(song.defaultKey) : [];
-  const sections = chordPro
-    ? [{ title: 'SONG', note: '', lines: chordPro.split('\n').filter(Boolean).map((line) => ['', '', line]) }]
-    : [];
   async function save() {
     if (!songId || !song) return;
     try {
@@ -1273,28 +1265,28 @@ function EditSongPage() {
   return (
     <div className="edit-song-page">
       <header className="edit-command-bar">
-        <div className="edit-song-identity"><button type="button" onClick={() => window.location.assign('/admin/songs')}>←</button><div><h1>{song?.title || 'Loading song...'}</h1><p>{song?.artist || ''}{song?.defaultKey && <> &nbsp;•&nbsp; <b>Key: {song.defaultKey}</b></>}{song?.bpm ? <> &nbsp;•&nbsp; {song.bpm} BPM</> : ''}{song?.timeSignature ? <> &nbsp;•&nbsp; {song.timeSignature}</> : ''}</p></div></div>
+        <div className="edit-song-identity"><button aria-label="Back to Song Library" type="button" onClick={() => window.location.assign('/admin/songs')}>←</button><div><h1>{song?.title || 'Loading song...'}</h1><p>{song?.artist || ''}{song?.defaultKey && <> &nbsp;•&nbsp; <b>Key: {song.defaultKey}</b></>}{song?.bpm ? <> &nbsp;•&nbsp; {song.bpm} BPM</> : ''}{song?.timeSignature ? <> &nbsp;•&nbsp; {song.timeSignature}</> : ''}</p></div></div>
         <div className="edit-header-actions"><div className="transpose"><button onClick={() => {
           const nextKey = transposeKey(song?.defaultKey || 'C', -1);
           setOffset((value) => value - 1);
           setChordPro((value) => transposeContent(value, -1, { preferFlats: keyPrefersFlats(nextKey) }));
           setSong((value) => value ? { ...value, defaultKey: nextKey } : value);
-        }} type="button">-1</button><span>KEY <b>{song?.defaultKey || 'Bm'} ({offset})</b></span><button onClick={() => {
+        }} type="button">-1</button><span>Key <b>{song?.defaultKey || '-'}{offset ? ` (${offset > 0 ? '+' : ''}${offset})` : ''}</b></span><button onClick={() => {
           const nextKey = transposeKey(song?.defaultKey || 'C', 1);
           setOffset((value) => value + 1);
           setChordPro((value) => transposeContent(value, 1, { preferFlats: keyPrefersFlats(nextKey) }));
           setSong((value) => value ? { ...value, defaultKey: nextKey } : value);
-        }} type="button">+1</button></div><span className="capo-pill">♩ Capo: <b>Open</b></span><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button className={mode === 'point' ? 'selected' : ''} onClick={() => setMode('point')} type="button">⌖ Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" onClick={deleteSong} type="button">Delete Song</button><button className="save-song-button" onClick={save} type="button">☁ {saved ? 'Saved' : 'Save'}</button></div>
+        }} type="button">+1</button></div><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button onClick={() => window.location.assign(`/admin/songs/${songId}/edit/chords`)} type="button">⌖ Edit Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" onClick={deleteSong} type="button">Delete Song</button><button className="save-song-button" onClick={save} type="button">{saved ? '✓ Saved' : 'Save'}</button></div>
       </header>
       <div className="edit-grid">
         <section className="edit-main">
-          <section className="edit-palette"><div><span>♬ &nbsp; BM DIATONIC PALETTE</span><small>i - VII + Secondary Dominants</small><em>Click chord to stamp syllable</em></div><div className="edit-chord-buttons">{chords.map((chord) => <button className={activeChord === chord ? 'selected' : ''} key={chord} onClick={() => setActiveChord(chord)} type="button">{chord}</button>)}<button type="button">+ Custom</button></div></section>
+          <section className="edit-palette"><div><span>♬ &nbsp; {song?.defaultKey ? `Chords in ${song.defaultKey}` : 'Chords'}</span></div><div className="edit-chord-buttons">{chords.map((chord) => <button className={activeChord === chord ? 'selected' : ''} key={chord} onClick={() => setActiveChord(chord)} type="button">{chord}</button>)}<button type="button">+ Custom</button></div></section>
           <div className="marker-row"><span>INSERT MARKER:</span>{['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Guitar Solo', 'Outro'].map((marker) => <button key={marker} type="button">{`{${marker}}`}</button>)}</div>
-          {mode === 'lyrics' ? <section className="chordpro-editor"><div>SONG LYRICS <span>Plain Text</span></div><textarea onChange={(event) => { const edited = event.target.value; setChordPro((current) => mergeLyricsEdit(current, edited)); }} value={stripChords(chordPro)} spellCheck="false" /></section> : mode === 'chordpro' ? <section className="chordpro-editor"><div>CHORDPRO 6.0 STRICT SYNTAX</div><textarea onChange={(event) => setChordPro(event.target.value)} value={chordPro} spellCheck="false" /></section> : <section className="edit-canvas"><div className="edit-canvas-heading"><h2>✎ &nbsp; Interactive Chord Canvas <small>EDITOR MODE</small></h2><button type="button">Clear Chords</button></div>{sections.map((section) => <div className="song-section" key={section.title}><div className="song-section-heading"><b>[SECTION: {section.title}]</b><span>{section.note}</span><aside>⚙　▣　×</aside></div>{section.lines.map((line) => <div className="edit-line" key={line[2]}><div><button onClick={() => setActiveChord(line[0])} type="button">{line[0]}</button><button onClick={() => setActiveChord(line[1])} type="button">{line[1]}</button></div><p>{line[2]}</p></div>)}</div>)}<button className="add-section" type="button">⊕ &nbsp; Add Song Section (Bridge, Guitar Outro, Tag)</button></section>}
+          {mode === 'lyrics' ? <section className="chordpro-editor"><div>Lyrics <span>Chords stay with their words as you edit</span></div><textarea onChange={(event) => { const edited = event.target.value; setChordPro((current) => mergeLyricsEdit(current, edited)); }} value={stripChords(chordPro)} spellCheck="false" /></section> : <section className="chordpro-editor"><div>ChordPro source <span>{'Chords in [brackets], sections in {braces}'}</span></div><textarea onChange={(event) => setChordPro(event.target.value)} value={chordPro} spellCheck="false" /></section>}
         </section>
         <aside className="edit-preview"><div className="tablet-frame"><div className="tablet-status"><span>● STAGE PREVIEW</span></div><div className="tablet-screen" style={{ fontSize: `${fontSize}em` }}><div className="tablet-heading"><div><h2>{song?.title || 'Untitled song'}</h2><span>{song?.artist || ''}</span></div><div><b>{song?.defaultKey || ''}</b>{song?.bpm ? <small>{song.bpm} BPM</small> : null}</div></div><div className="tablet-content">{chordPro ? <pre>{chordPro}</pre> : <p>No chord chart content.</p>}</div></div></div><div className="preview-tools"><button onClick={() => setFontSize((value) => Math.min(1.2, value + .1))} type="button">A+</button><button onClick={() => setFontSize((value) => Math.max(.85, value - .1))} type="button">A−</button></div></aside>
       </div>
-      <footer className="edit-footer"><span>☁ Autosaved 12s ago</span><span>Chord engine ready • {activeChord} selected</span><div><button type="button">Preview on Stage iPads</button><button className="save-song-button" onClick={save} type="button">✓ {saved ? 'Synced' : 'Save Song & Chords to Library'}</button></div></footer>
+      <footer className="edit-footer"><span>Changes are kept only when you save.</span><div><button className="save-song-button" onClick={save} type="button">{saved ? '✓ Saved' : 'Save Song'}</button></div></footer>
     </div>
   );
 }
@@ -1535,7 +1527,7 @@ function ViewSongPage() {
             <section aria-label="Setlist songs" className="stage-reader" onScroll={handleReaderScroll} ref={readerRef}>
               {entries.length === 0 ? <p className="stage-empty-state">This setlist has no songs.</p> : entries.map((entry, index) => {
                 const transposeBy = transposeByEntry[entry.key] || 0;
-                const displayedKey = entry.song.defaultKey ? transposeChord(entry.song.defaultKey, transposeBy) : '—';
+                const displayedKey = entry.song.defaultKey ? transposeChord(entry.song.defaultKey, transposeBy) : 'Not set';
                 return (
                   <article
                     className={activeEntryKey === entry.key ? 'stage-song-card stage-song-card--active' : 'stage-song-card'}
@@ -1551,7 +1543,7 @@ function ViewSongPage() {
                       <div>
                         <span className="stage-song-category">{entry.category.name} · {index + 1} / {entries.length}</span>
                         <h2>{entry.song.title}</h2>
-                        <p>{entry.song.artist || '—'}</p>
+                        <p>{entry.song.artist || 'Unknown artist'}</p>
                       </div>
                       <div className="stage-song-tools">
                         <span className="stage-song-scale">Scale <strong>{displayedKey}</strong></span>
@@ -1730,8 +1722,8 @@ function ViewSetlistPage() {
                             <div className="view-setlist-song">
                               <b>{String(index + 1).padStart(2, '0')}</b>
                               <strong>{song.title}</strong>
-                              <span>{song.artist || '—'}</span>
-                              <span>{song.defaultKey || '—'}</span>
+                              <span>{song.artist || 'Unknown artist'}</span>
+                              <span>{song.defaultKey || 'No key'}</span>
                             </div>
                             <PrintSongLyrics content={song.content} />
                           </article>
@@ -1927,7 +1919,7 @@ function SetlistBuilderPage() {
           <div className="library-list">
             {available.length === 0 ? <p className="library-empty">No songs available.</p> : available.map((song) => (
               <div className="library-song" key={song.id}>
-                <div><strong>{song.title}</strong><small>{song.artist || '—'}{song.key ? ` • ${song.key}` : ''}{song.bpm ? ` • ${song.bpm} BPM` : ''}</small></div>
+                <div><strong>{song.title}</strong><small>{song.artist || 'Unknown artist'}{song.key ? ` • ${song.key}` : ''}{song.bpm ? ` • ${song.bpm} BPM` : ''}</small></div>
                 <button onClick={() => addSongToCategory(song)} type="button">+ Add</button>
               </div>
             ))}
@@ -1960,7 +1952,7 @@ function SetlistBuilderPage() {
                   return (
                     <div className="set-song" key={songID}>
                       <b className="song-index">{String(songIndex + 1).padStart(2, '0')}</b>
-                      <div className="set-song-info"><strong>{song.title}</strong><span>{song.artist || '—'}{song.key ? ` • ${song.key}` : ''}{song.bpm ? ` • ${song.bpm} BPM` : ''}</span></div>
+                      <div className="set-song-info"><strong>{song.title}</strong><span>{song.artist || 'Unknown artist'}{song.key ? ` • ${song.key}` : ''}{song.bpm ? ` • ${song.bpm} BPM` : ''}</span></div>
                       <div className="set-song-actions">
                         <button onClick={() => moveSong(category.id, songIndex, -1)} disabled={songIndex === 0} type="button">↑</button>
                         <button onClick={() => moveSong(category.id, songIndex, 1)} disabled={songIndex === category.songIds.length - 1} type="button">↓</button>
@@ -1999,7 +1991,7 @@ function Workspace({ onViewStage }) {
   const [activePage, setActivePage] = useState(routePage);
   useEffect(() => setActivePage(routePage), [routePage]);
   const page = pages.find((item) => item.id === activePage)
-    ?? (activePage === 'edit-song' ? { label: 'Edit Song / Chords', icon: '✎' } : pages[0]);
+    ?? (activePage === 'edit-song' ? { label: location.pathname.endsWith('/lyrics') ? 'Edit Lyrics' : 'Edit Chords', icon: '✎' } : pages[0]);
 
   function navigatePage(pageID) {
     const routes = {

@@ -758,7 +758,7 @@ export default function StageView() {
   const currentSong = currentEntry?.song;
   const currentKey = currentSong?.defaultKey
     ? transposeKey(currentSong.defaultKey, currentTranspose)
-    : '—';
+    : '-';
   // Spell chords for the key being played (Bb, not A#, in F).
   const preferFlats = currentSong?.defaultKey ? keyPrefersFlats(currentKey) : undefined;
 
@@ -940,7 +940,7 @@ export default function StageView() {
                     onClick={() => navigateToEntry(entry)}
                     type="button"
                   >
-                    <span>{entry.song.title}</span><small>{entry.song.defaultKey || '—'}</small>
+                    <span>{entry.song.title}</span><small>{entry.song.defaultKey || '-'}</small>
                   </button>
                 );
               })}
