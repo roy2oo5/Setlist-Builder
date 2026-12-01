@@ -769,43 +769,6 @@
     .edit-footer { align-items: stretch; flex-direction: column; }
     .edit-footer > div { flex-direction: column; }
   }
-  .view-stage { min-height: 100vh; padding-bottom: 60px; }
-  .stage-toolbar {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
-    justify-content: space-between;
-    padding: 14px 4%;
-    position: sticky;
-    top: 0;
-    z-index: 4;
-  }
-  .stage-toolbar__left, .stage-controls { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-  .exit-stage, .stage-control, .stage-mode, .font-control { border-radius: var(--radius-control); padding: 8px 10px; }
-  .exit-stage, .stage-control { font-size: var(--text-label); letter-spacing: .08em; }
-  .exit-stage:hover, .stage-control:hover { color: var(--brown); }
-  .stage-toolbar h1 { font-size: var(--text-heading); margin: 0 0 0 6px; white-space: nowrap; }
-  .stage-toolbar h1 small { color: var(--brown); font-size: var(--text-body); font-weight: 400; }
-  .stage-mode, .font-control { background: var(--paper); display: flex; padding: 3px; }
-  .stage-mode button, .font-control button {
-    background: transparent;
-    border: 0;
-    color: var(--brown-2);
-    font: var(--text-label) var(--font-ui);
-    padding: 6px 8px;
-  }
-  .stage-mode button.selected, .stage-control.selected { background: var(--beige); color: var(--brown); }
-  .font-control { align-items: center; }
-  .font-control b { color: var(--brown-2); font: var(--text-label) var(--font-ui); padding: 0 4px; }
-  @media (max-width: 1050px) {
-    .stage-controls { width: 100%; }
-  }
-  @media (max-width: 650px) {
-    .stage-toolbar { align-items: flex-start; flex-direction: column; padding: 12px 15px; }
-    .stage-toolbar__left h1 { font-size: var(--text-title); white-space: normal; }
-    .stage-controls { gap: 5px; }
-  }
   /* One visible keyboard focus ring across the console (WCAG 2.4.7). It wins
      over the older outline resets, some of which had no focus style at all. */
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(.offline-stage *) {
@@ -1340,44 +1303,6 @@
     .print-song-lyrics h4 { break-after: avoid-page; font-size: 9pt; margin: 8px 0 3px; }
   }
   .stage-app-shell > .view-stage { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
-  .stage-toolbar { align-items: center; flex: 0 0 auto; gap: 12px; padding: 14px 3%; }
-  .stage-toolbar__left { flex: 0 1 auto; min-width: 180px; }
-  .stage-toolbar__left h1 { font-size: var(--text-title); white-space: normal; }
-  .stage-controls { flex: 1 1 640px; justify-content: flex-end; min-width: 0; }
-  .stage-song-search { flex: 1 1 150px; max-width: 220px; min-width: 130px; position: relative; }
-  .stage-song-search input {
-    border-radius: var(--radius-control);
-    font: var(--text-small) var(--font-ui);
-    height: 34px;
-    outline: 0;
-    padding: 0 10px;
-    width: 100%;
-  }
-  .stage-search-results {
-    background: var(--cream);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    box-shadow: var(--shadow-float);
-    left: 0;
-    max-height: 280px;
-    overflow-y: auto;
-    position: absolute;
-    right: 0;
-    top: calc(100% + 5px);
-    z-index: 20;
-  }
-  .stage-search-results button {
-    align-items: flex-start;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 9px 10px;
-    text-align: left;
-    width: 100%;
-  }
-  .stage-search-results span, .stage-search-results p { color: var(--brown-2); font-size: var(--text-label); margin: 0; }
-  .stage-search-results p { padding: 10px; }
-  .stage-control:disabled { cursor: not-allowed; opacity: .45; }
   .stage-player-layout {
     display: grid;
     flex: 1 1 auto;
@@ -1441,14 +1366,6 @@
     gap: 14px;
     justify-content: space-between;
     padding-bottom: 12px;
-  }
-  .stage-song-category {
-    color: var(--brown-2);
-    display: block;
-    font-size: var(--text-label);
-    letter-spacing: .06em;
-    margin-bottom: 4px;
-    text-transform: uppercase;
   }
   .stage-song-heading h2 { color: var(--brown); font-size: clamp(var(--text-title), 2.2vw, var(--text-display)); margin: 0; }
   .stage-song-heading p { color: var(--brown-2); font-size: var(--text-small); margin: 4px 0 0; }
@@ -1543,11 +1460,6 @@
     padding: 24px;
     text-align: center;
   }
-  .view-stage--oled .stage-song-scale, .view-stage--oled .stage-transpose-control { background: var(--night-edge); }
-  @media (max-width: 1050px) {
-    .stage-toolbar { align-items: flex-start; }
-    .stage-controls { flex-basis: 100%; justify-content: flex-start; }
-  }
   @media (max-width: 700px) {
     .stage-player-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
     .stage-category-nav {
@@ -1564,30 +1476,6 @@
     .stage-reader { padding: 14px 10px 32px; }
     .stage-song-heading { align-items: flex-start; flex-direction: column; }
     .stage-song-tools { gap: 7px; }
-    .stage-controls { flex-wrap: wrap; }
-    .stage-song-search { flex: 1 1 100%; max-width: none; }
-  }
-  /* Player toolbar. Desktop: one row, the Options group dissolves into it
-  (display: contents) with search first as before. Phones: Back, the setlist
-  name and Options on one line, Previous and Next under it, and the rest
-  folded behind Options so the lyrics keep the screen. */
-  .stage-options { display: contents; }
-  .stage-options .stage-song-search { order: -1; }
-  .stage-options-toggle { display: none; }
-  @media (max-width: 700px) {
-    .stage-toolbar { align-items: stretch; flex-direction: column; gap: 8px; padding: 8px 12px 10px; }
-    .stage-toolbar__left { flex-wrap: nowrap; gap: 8px; min-width: 0; }
-    .stage-toolbar__left h1 { flex: 1 1 auto; font-size: var(--text-lead); margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .stage-options-toggle { align-items: center; display: inline-flex; flex: 0 0 auto; gap: 6px; }
-    .stage-options-toggle[aria-expanded="true"] { background: var(--beige); border-color: var(--accent); }
-    .stage-controls { display: grid; flex: none; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-    .stage-controls > .stage-control { justify-content: center; }
-    .stage-options { display: none; }
-    .stage-toolbar--options-open .stage-options { display: grid; gap: 6px; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .stage-options .stage-song-search, .stage-options .stage-mode { grid-column: 1 / -1; }
-    .stage-options .stage-song-search { max-width: none; min-width: 0; order: 0; }
-    .stage-options .stage-mode button { flex: 1 1 0; }
-    .stage-options .font-control { justify-content: space-between; }
   }
   .members-password-panel, .members-list-panel {
     background: var(--cream);
@@ -1952,8 +1840,7 @@
   .tablet-status,
   .tablet-heading,
   .tablet-content,
-  .edit-footer,
-  .stage-toolbar {
+  .edit-footer {
     background: var(--cream);
     color: var(--brown);
     border-color: var(--border);
@@ -1965,8 +1852,7 @@
   .marker-row,
   .tablet-status,
   .chord-actions,
-  .edit-footer,
-  .stage-toolbar {
+  .edit-footer {
     background: var(--beige);
     color: var(--brown);
     border-color: var(--border-strong);
@@ -1998,9 +1884,6 @@
   .edit-chord-buttons button,
   .marker-row button,
   .mode-switch button,
-  .stage-mode button,
-  .font-control button,
-  .stage-control,
   .preview-tools button,
   .song-actions button,
   .time-pills button,
@@ -2016,8 +1899,6 @@
   .edit-chord-buttons button.selected,
   .time-pills .selected,
   .mode-switch .selected,
-  .stage-mode .selected,
-  .stage-control.selected,
   .nav-item--active,
   .key-badge,
   .checkbox-mark {
@@ -2045,7 +1926,6 @@
   .sidebar__footer span,
   .section-title span,
   .lyrics-meta,
-  .stage-toolbar small,
   .tablet-status,
   .tablet-content label,
   :is(small, label):where(:not(.offline-stage *)),
@@ -2078,7 +1958,6 @@
     color: var(--brown);
   }
   .library-table th, .library-table td { border-bottom: 1px solid var(--border); }
-  .view-stage--oled { background: var(--paper); color: var(--brown); }
   .deck-action { background: var(--control); border: 1px solid var(--control-border); color: var(--brown); }
   .deck-action--delete { color: var(--danger); }
   .song-actions, .song-actions > button, .song-actions div, .song-actions div > button {
@@ -2132,8 +2011,6 @@
     .print-lyric-text { color: var(--print-ink); }
     .print-song-lyrics h4 { color: var(--print-ink); }
   }
-  .stage-toolbar__left h1 { color: var(--brown); }
-  .stage-song-search input { background: var(--cream); border: 1px solid var(--border); color: var(--brown); }
   .stage-search-results button {
     background: transparent;
     border: 0;
@@ -2143,26 +2020,174 @@
   .stage-search-results button:hover { background: var(--hover-paper); }
   .stage-category-link { background: transparent; border: 0; color: var(--brown); }
   .stage-category-link:hover { background: var(--accent-wash); }
-  .stage-category-link--active { background: var(--accent); color: var(--on-accent); }
+  /* Hovering the current category keeps its fill, or its cream text vanishes. */
+  .stage-category-link--active, .stage-category-link--active:hover { background: var(--accent); color: var(--on-accent); }
   .stage-category-link small { color: inherit; }
   .stage-transpose-control button { background: var(--cream); border: 1px solid var(--border); color: var(--brown); }
   .stage-setlist-card { background: var(--cream); border: 1px solid var(--border); color: var(--brown); }
   .stage-setlist-card:hover { background: var(--hover-paper); border-color: var(--accent); }
-  .view-stage--oled .stage-category-nav, .view-stage--oled .stage-reader { background: var(--night-surface); }
-  .view-stage--oled .stage-category-nav h2,
-  .view-stage--oled .stage-song-heading h2,
-  .view-stage--oled .stage-song-scale strong,
-  .view-stage--oled .stage-transpose-control output,
-  .view-stage--oled .stage-category-link,
-  .view-stage--oled .stage-live-text {
-    color: var(--paper);
+  /* Admin stage player toolbar. Light: the console's paper with quiet
+     controls, all one button style. On desktop the Options group dissolves
+     into the row (display: contents) with search first; on phones Back, the
+     setlist name and Options share one line, Previous and Next sit under it,
+     and the rest folds behind Options so the lyrics keep the screen. */
+  .stage-toolbar {
+    align-items: center;
+    background: var(--paper);
+    border-bottom: 1px solid var(--border);
+    color: var(--brown);
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    justify-content: space-between;
+    padding: 12px clamp(16px, 3vw, 32px);
+    position: relative;
+    z-index: 4;
   }
-  .view-stage--oled .stage-song-card, .view-stage--oled .stage-setlist-card {
-    background: var(--night-edge);
-    border-color: var(--night-line);
-    color: var(--paper);
+  .stage-toolbar__left { align-items: center; display: flex; gap: 12px; min-width: 0; }
+  .stage-toolbar__left h1 { color: var(--brown); font-size: var(--text-title); letter-spacing: -.01em; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Takes the rest of the row (right-aligned): sized to its own content it can
+     come out narrower than its items and wrap the last one. */
+  .stage-controls { align-items: center; display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 8px; justify-content: flex-end; min-width: 0; }
+  .stage-options { display: contents; }
+  .stage-options .stage-song-search { order: -1; }
+  /* Phones only (it is also a .stage-control, so it needs both classes). */
+  .stage-control.stage-options-toggle { display: none; }
+  .stage-back, .stage-control {
+    align-items: center;
+    background: var(--cream);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-control);
+    color: var(--brown);
+    display: inline-flex;
+    font: 600 var(--text-body) var(--font-ui);
+    gap: 6px;
+    height: 36px;
+    justify-content: center;
+    padding: 0 12px;
+    white-space: nowrap;
   }
-  .view-stage--oled .stage-category-link--active { background: var(--accent-hover); }
+  .stage-back { background: transparent; border-color: transparent; color: var(--brown-2); padding: 0 10px 0 4px; }
+  .stage-back:hover { background: var(--hover-paper); color: var(--brown); }
+  .stage-control:hover:not(:disabled) { background: var(--hover-paper); }
+  .stage-control:disabled { cursor: not-allowed; opacity: .45; }
+  .stage-control[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent-edge); color: var(--accent-hover); }
+  /* Two small segmented groups: Chords & lyrics | Vocalist, and text size. */
+  .stage-mode, .font-control {
+    align-items: center;
+    background: var(--beige);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    display: flex;
+    gap: 2px;
+    height: 36px;
+    padding: 2px;
+  }
+  .stage-mode button, .font-control button {
+    align-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-tag);
+    color: var(--brown-2);
+    display: inline-flex;
+    font: 600 var(--text-body) var(--font-ui);
+    height: 100%;
+    justify-content: center;
+    padding: 0 10px;
+  }
+  .stage-mode button[aria-pressed="true"] { background: var(--cream); border-color: var(--border); color: var(--brown); font-weight: 700; }
+  .stage-mode button:hover, .font-control button:hover:not(:disabled) { color: var(--brown); }
+  .font-control button { padding: 0 8px; }
+  .font-control button:disabled { cursor: not-allowed; opacity: .4; }
+  .font-control output { color: var(--brown); font: 600 var(--text-small) var(--font-mono); min-width: 40px; text-align: center; }
+  .stage-song-search { flex: 0 1 220px; min-width: 150px; position: relative; }
+  .stage-song-search__icon { color: var(--brown-2); left: 10px; pointer-events: none; position: absolute; top: 50%; transform: translateY(-50%); }
+  .stage-song-search input {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    color: var(--brown);
+    font: var(--text-body) var(--font-ui);
+    height: 36px;
+    padding: 0 10px 0 32px;
+    width: 100%;
+  }
+  .stage-search-results {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-float);
+    left: 0;
+    max-height: 280px;
+    overflow-y: auto;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+  }
+  .stage-search-results button { align-items: flex-start; display: flex; flex-direction: column; gap: 3px; padding: 9px 12px; text-align: left; width: 100%; }
+  .stage-search-results span, .stage-search-results p { color: var(--brown-2); font-size: var(--text-small); margin: 0; }
+  .stage-search-results p { padding: 10px 12px; }
+  /* Below 1280px the controls no longer fit beside the title: give them their
+     own row instead of letting the last few wrap. */
+  @media (max-width: 1279px) {
+    .stage-controls { flex-basis: 100%; justify-content: flex-start; }
+  }
+  @media (max-width: 700px) {
+    .stage-toolbar { align-items: stretch; flex-direction: column; flex-wrap: nowrap; gap: 8px; padding: 8px 12px 10px; }
+    .stage-toolbar__left { gap: 8px; }
+    .stage-toolbar__left h1 { flex: 1 1 auto; font-size: var(--text-lead); min-width: 0; }
+    .stage-control.stage-options-toggle { display: inline-flex; flex: 0 0 auto; }
+    .stage-options-toggle[aria-expanded="true"] { background: var(--accent-tint); border-color: var(--accent-edge); color: var(--accent-hover); }
+    /* flex: none: in the stacked (column) toolbar a basis or grow would size its height. */
+    .stage-controls { display: grid; flex: none; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .stage-options { display: none; }
+    .stage-toolbar--options-open .stage-options { display: grid; gap: 6px; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stage-options .stage-song-search, .stage-options .stage-mode { grid-column: 1 / -1; }
+    .stage-options .stage-song-search { max-width: none; min-width: 0; order: 0; }
+    .stage-options .stage-mode button { flex: 1 1 0; }
+    .stage-options .font-control { justify-content: space-between; }
+  }
+  /* Touch: the console makes every control 44px tall; let the groups grow. */
+  @media (pointer: coarse) {
+    .stage-mode, .font-control { height: auto; }
+  }
+  /* Dark stage mode (the Dark toggle, a device setting shared with members'
+     Stage View): black page, near-black panels, cream text, chords in warm
+     tan and secondary text in faded leather ink, both well above 4.5:1. */
+  .view-stage--dark { background: var(--night); color: var(--paper); }
+  .view-stage--dark .stage-toolbar { background: var(--night); border-color: var(--night-line); color: var(--paper); }
+  .view-stage--dark .stage-toolbar__left h1 { color: var(--paper); }
+  .view-stage--dark .stage-back { color: var(--leather-ink); }
+  .view-stage--dark .stage-back:hover, .view-stage--dark .stage-control:hover:not(:disabled) { background: var(--night-edge); color: var(--paper); }
+  .view-stage--dark .stage-control, .view-stage--dark .stage-song-search input { background: var(--night-surface); border-color: var(--night-line); color: var(--paper); }
+  .view-stage--dark .stage-song-search input::placeholder, .view-stage--dark .stage-song-search__icon { color: var(--leather-ink-2); }
+  .view-stage--dark .stage-control[aria-pressed="true"] { background: var(--night-line); border-color: var(--accent-soft); color: var(--accent-soft); }
+  .view-stage--dark .stage-mode, .view-stage--dark .font-control { background: var(--night-surface); border-color: var(--night-line); }
+  .view-stage--dark .stage-mode button, .view-stage--dark .font-control button { color: var(--leather-ink-2); }
+  .view-stage--dark .stage-mode button[aria-pressed="true"] { background: var(--night-line); border-color: var(--night-line); color: var(--paper); }
+  .view-stage--dark .stage-mode button:hover, .view-stage--dark .font-control button:hover:not(:disabled), .view-stage--dark .font-control output { color: var(--paper); }
+  .view-stage--dark .stage-search-results { background: var(--night-surface); border-color: var(--night-line); }
+  .view-stage--dark .stage-search-results button { border-color: var(--night-line); color: var(--paper); }
+  .view-stage--dark .stage-search-results button:hover { background: var(--night-edge); }
+  .view-stage--dark .stage-search-results span, .view-stage--dark .stage-search-results p { color: var(--leather-ink-2); }
+  .view-stage--dark .stage-category-nav { background: var(--night-surface); border-color: var(--night-line); scrollbar-color: var(--night-line) transparent; }
+  .view-stage--dark .stage-category-nav h2, .view-stage--dark .stage-category-link { color: var(--paper); }
+  .view-stage--dark .stage-category-link:hover { background: var(--night-edge); }
+  .view-stage--dark .stage-category-link--active, .view-stage--dark .stage-category-link--active:hover { background: var(--accent-hover); color: var(--on-accent); }
+  .view-stage--dark .stage-reader { background: var(--night); scrollbar-color: var(--night-line) transparent; }
+  .view-stage--dark .stage-song-card { background: var(--night-surface); border-color: var(--night-line); color: var(--paper); }
+  .view-stage--dark .stage-song-card--active { border-color: var(--accent-soft); box-shadow: none; }
+  .view-stage--dark .stage-song-heading { border-color: var(--night-line); }
+  .view-stage--dark .stage-song-heading h2, .view-stage--dark .stage-song-lyrics, .view-stage--dark .stage-live-text { color: var(--paper); }
+  .view-stage--dark .stage-song-heading p, .view-stage--dark .stage-live-lyrics h3, .view-stage--dark .stage-song-no-lyrics, .view-stage--dark .stage-empty-state { color: var(--leather-ink-2); }
+  .view-stage--dark .stage-live-chord { color: var(--accent-soft); }
+  .view-stage--dark .stage-song-scale, .view-stage--dark .stage-transpose-control { background: var(--night-edge); color: var(--leather-ink-2); }
+  .view-stage--dark .stage-song-scale strong, .view-stage--dark .stage-transpose-control output { color: var(--paper); }
+  .view-stage--dark .stage-transpose-control button { background: var(--night-surface); border-color: var(--night-line); color: var(--paper); }
+  /* Cream focus rings on black; the element type outranks the global ring. */
+  .view-stage--dark button:focus-visible:not(.offline-stage *), .view-stage--dark input:focus-visible:not(.offline-stage *) { outline-color: var(--cream); }
   @media (max-width: 1240px) {
     .library-table td, .library-table td:first-child, .library-table td:last-child {
       border: 0;

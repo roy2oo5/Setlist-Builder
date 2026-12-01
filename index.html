@@ -6,11 +6,12 @@
     <meta name="theme-color" content="#5a4637" />
     <title>Setlist Builder</title>
     <script>
-      // Stage View in dark mode paints black from the first frame, so a dark
-      // room never sees a light flash while the app loads.
+      // Stage View (and the admin stage player, which shares its dark setting)
+      // paints black from the first frame in dark mode, so a dark room never
+      // sees a light flash while the app loads.
       (function () {
         try {
-          if (!/^\/stage(\/|$)/.test(location.pathname)) return;
+          if (!/^\/(stage(\/|$)|admin\/stage\/[^/]+\/?$)/i.test(location.pathname)) return;
           var settings = JSON.parse(localStorage.getItem('stage_device_settings') || '{}');
           if (settings.theme !== 'dark') return;
           document.documentElement.style.background = '#000';

@@ -192,7 +192,7 @@ A single family of warm paper and brown ink, with one leather tone for the spine
 - **Hover Paper** (hover-paper): the hover and highlight wash on cream rows, cards and the selected setlist.
 - **Saddle Edge** (accent-edge), **Saddle Shade** (accent-hover) and **Saddle Tint** (accent-tint): the accent's border, its hover and pressed state, and a pale fill for admin badges.
 - **Status** (success and danger, each with a tint and danger with an edge): feedback text and its background. Text carries the meaning; color only confirms it.
-- **Night** (night-surface, night-edge, night-line): the admin stage page's dark mode, matching Stage View's dark theme.
+- **Night** (night, night-surface, night-edge, night-line): the admin stage player's Dark mode: a black page and toolbar, near-black panels and cards, night-line borders. Text is Binder Paper, secondary text Faded Leather Ink, chords Pencil Shaving (accent-soft), all above 4.5:1. The console's own pages have no dark mode.
 - **Print** (print-ink, print-rule, print-chord on white): printed setlists, where black on white reads best under stage light.
 - **Live** (stage-live): the one green, the dot that says the Stage relay is connected.
 
@@ -245,7 +245,9 @@ Spacing is a tight, near-4px rhythm: 4px inside chips, 8px between related contr
 
 Stage View is a single reading column. In phone landscape (orientation landscape and height 540px or less) it switches to a two-column grid: the song text on the left, follow status and controls on the right, with Next ahead of Previous.
 
-The admin stage player (`/admin/stage/:id`) is full screen, outside the console shell; its setlist picker (`/admin/stage`) is an ordinary workspace page. On phones the player's toolbar keeps only Back, the setlist name, an Options button and Previous / Next; search, Chords & Lyrics / Vocalist, text size, Auto Scroll and Low Glare fold behind Options so the lyrics keep the screen. On wider screens they all sit in one row.
+The admin stage player (`/admin/stage/:id`) is full screen, outside the console shell; its setlist picker (`/admin/stage`) is an ordinary workspace page. Its toolbar follows the console: the same paper and hairline as the top bar, a quiet "All setlists" back link, the setlist name, then one row of 36px controls in a single style: search (icon inside), Previous and Next, a Chords & lyrics | Vocalist segmented switch, a text size stepper with spoken labels, and Auto scroll and Dark as pressed-state toggles (Saddle Tint when on). Labels are sentence case with icons, never uppercase or letter-spaced. Below 1280px the controls take their own row; on phones Back, the name and an Options button share one line, Previous and Next sit under it, and the rest folds behind Options so the lyrics keep the screen. The song heading is the title with one meta line under it (artist, category, "2 of 26"), no label above it.
+
+**Dark** in the player is a device setting shared with members' Stage View (`stage_device_settings.theme`): turning it on in either view darkens both on that device, it survives reloads, and index.html paints the page black before the app loads so a dark room never sees a flash.
 
 ## Elevation & Depth
 

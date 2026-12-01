@@ -2,17 +2,26 @@
 // setlist picker before it is a workspace page (StagePickerPage).
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { SlidersHorizontal } from 'lucide-react';
+import { AArrowDown, AArrowUp, ChevronLeft, ChevronRight, Moon, Pause, Play, Search, SlidersHorizontal } from 'lucide-react';
 import { adminRequest } from '../api/adminClient';
+import { loadDeviceSettings, saveDeviceSettings } from '../db/stageStore';
 import { transposeChord, transposeContent } from '../utils/chordPro';
 import { StageSongLyrics } from './StageSongLyrics';
 import '../styles.css';
+
+// The browser bar colour in index.html, restored when the player closes.
+const APP_THEME_COLOR = '#5a4637';
+const TOOL_ICON = { 'aria-hidden': true, size: 16, strokeWidth: 2 };
+const MIN_FONT_SCALE = 0.85;
+const MAX_FONT_SCALE = 1.5;
 
 export function ViewSongPage() {
   const [viewMode, setViewMode] = useState('both');
   const [fontScale, setFontScale] = useState(1);
   const [autoScroll, setAutoScroll] = useState(false);
-  const [oled, setOled] = useState(false);
+  // Dark stage mode is a device setting shared with the members' Stage View:
+  // the same phone under the same lights wants the same theme in both.
+  const [dark, setDark] = useState(() => loadDeviceSettings().theme === 'dark');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -52,6 +61,25 @@ export function ViewSongPage() {
   }, [setlistID]);
 
   const selectedSetlist = setlists.find((setlist) => setlist.id === setlistID) || null;
+
+  function toggleDark() {
+    const next = !dark;
+    setDark(next);
+    saveDeviceSettings({ ...loadDeviceSettings(), theme: next ? 'dark' : 'light' });
+  }
+
+  // Dark paints the whole page and the browser bar black (index.html does the
+  // same before the app loads, so a dark room never sees a light flash).
+  useEffect(() => {
+    const root = document.documentElement;
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    root.style.background = dark ? '#000' : '';
+    if (themeColor) themeColor.content = dark ? '#000000' : APP_THEME_COLOR;
+    return () => {
+      root.style.background = '';
+      if (themeColor) themeColor.content = APP_THEME_COLOR;
+    };
+  }, [dark]);
 
   // The picker's card is gone once the player opens: start keyboard and
   // screen reader focus here rather than on the page body.
@@ -119,48 +147,49 @@ export function ViewSongPage() {
 
   return (
     <div className="stage-app-shell">
-      <main className={`view-stage ${oled ? 'view-stage--oled' : ''}`} ref={mainRef} tabIndex={-1}>
+      <main className={`view-stage ${dark ? 'view-stage--dark' : ''}`} ref={mainRef} tabIndex={-1}>
         <header className={`stage-toolbar ${optionsOpen ? 'stage-toolbar--options-open' : ''}`}>
           <div className="stage-toolbar__left">
-            <button className="exit-stage" onClick={() => navigate('/admin/stage')} type="button">← All Setlists</button>
+            <button className="stage-back" onClick={() => navigate('/admin/stage')} type="button"><ChevronLeft {...TOOL_ICON} size={18} />All setlists</button>
             <h1>{selectedSetlist?.gigName || 'Stage View'}</h1>
             {selectedSetlist && (
               <button aria-controls="stage-options" aria-expanded={optionsOpen} className="stage-control stage-options-toggle" onClick={() => setOptionsOpen((open) => !open)} type="button">
-                <SlidersHorizontal aria-hidden="true" size={15} strokeWidth={2} />Options
+                <SlidersHorizontal {...TOOL_ICON} />Options
               </button>
             )}
           </div>
           {selectedSetlist && (
             <div className="stage-controls">
-              <button className="stage-control" disabled={activeEntryIndex <= 0} onClick={() => jumpToEntry(entries[activeEntryIndex - 1])} type="button">← Previous</button>
-              <button className="stage-control" disabled={activeEntryIndex < 0 || activeEntryIndex >= entries.length - 1} onClick={() => jumpToEntry(entries[activeEntryIndex + 1])} type="button">Next →</button>
+              <button className="stage-control" disabled={activeEntryIndex <= 0} onClick={() => jumpToEntry(entries[activeEntryIndex - 1])} type="button"><ChevronLeft {...TOOL_ICON} />Previous</button>
+              <button className="stage-control" disabled={activeEntryIndex < 0 || activeEntryIndex >= entries.length - 1} onClick={() => jumpToEntry(entries[activeEntryIndex + 1])} type="button">Next<ChevronRight {...TOOL_ICON} /></button>
               {/* Desktop shows these in the same row (display: contents);
                   phones fold them behind the Options button to keep the
                   lyrics on screen. */}
               <div className="stage-options" id="stage-options">
-              <div className="stage-song-search">
-                <input aria-label="Search songs in this setlist" onChange={(event) => setSearch(event.target.value)} placeholder="Search songs" value={search} />
-                {search.trim() && (
-                  <div className="stage-search-results">
-                    {searchResults.length ? searchResults.map((entry) => (
-                      <button key={entry.key} onClick={() => jumpToEntry(entry)} type="button">
-                        <strong>{entry.song.title}</strong><span>{entry.category.name}</span>
-                      </button>
-                    )) : <p>No matching songs.</p>}
-                  </div>
-                )}
-              </div>
-              <div className="stage-mode">
-                <button className={viewMode === 'both' ? 'selected' : ''} onClick={() => setViewMode('both')} type="button">CHORDS &amp; LYRICS</button>
-                <button className={viewMode === 'vocalist' ? 'selected' : ''} onClick={() => setViewMode('vocalist')} type="button">VOCALIST</button>
-              </div>
-              <div className="font-control">
-                <button onClick={() => setFontScale((value) => Math.max(.85, value - .1))} type="button">A-</button>
-                <b>{Math.round(fontScale * 100)}%</b>
-                <button onClick={() => setFontScale((value) => Math.min(1.5, value + .1))} type="button">A+</button>
-              </div>
-              <button className={autoScroll ? 'stage-control selected' : 'stage-control'} onClick={() => setAutoScroll((value) => !value)} type="button">{autoScroll ? 'Ⅱ Pause' : '▶ Auto Scroll'}</button>
-              <button className="stage-control" onClick={() => setOled((value) => !value)} type="button">Low Glare</button>
+                <div className="stage-song-search">
+                  <Search {...TOOL_ICON} className="stage-song-search__icon" size={15} />
+                  <input aria-label="Search songs in this setlist" onChange={(event) => setSearch(event.target.value)} placeholder="Search songs" value={search} />
+                  {search.trim() && (
+                    <div className="stage-search-results">
+                      {searchResults.length ? searchResults.map((entry) => (
+                        <button key={entry.key} onClick={() => jumpToEntry(entry)} type="button">
+                          <strong>{entry.song.title}</strong><span>{entry.category.name}</span>
+                        </button>
+                      )) : <p>No matching songs.</p>}
+                    </div>
+                  )}
+                </div>
+                <div aria-label="Show" className="stage-mode" role="group">
+                  <button aria-pressed={viewMode === 'both'} onClick={() => setViewMode('both')} type="button">Chords &amp; lyrics</button>
+                  <button aria-pressed={viewMode === 'vocalist'} onClick={() => setViewMode('vocalist')} type="button">Vocalist</button>
+                </div>
+                <div aria-label="Text size" className="font-control" role="group">
+                  <button aria-label="Smaller text" disabled={fontScale <= MIN_FONT_SCALE} onClick={() => setFontScale((value) => Math.max(MIN_FONT_SCALE, value - .1))} type="button"><AArrowDown {...TOOL_ICON} /></button>
+                  <output aria-live="polite">{Math.round(fontScale * 100)}%</output>
+                  <button aria-label="Larger text" disabled={fontScale >= MAX_FONT_SCALE} onClick={() => setFontScale((value) => Math.min(MAX_FONT_SCALE, value + .1))} type="button"><AArrowUp {...TOOL_ICON} /></button>
+                </div>
+                <button aria-pressed={autoScroll} className="stage-control" onClick={() => setAutoScroll((value) => !value)} type="button">{autoScroll ? <Pause {...TOOL_ICON} /> : <Play {...TOOL_ICON} />}Auto scroll</button>
+                <button aria-pressed={dark} className="stage-control" onClick={toggleDark} title="Dark stage mode" type="button"><Moon {...TOOL_ICON} />Dark</button>
               </div>
             </div>
           )}
@@ -210,9 +239,8 @@ export function ViewSongPage() {
                   >
                     <header className="stage-song-heading">
                       <div>
-                        <span className="stage-song-category">{entry.category.name} · {index + 1} / {entries.length}</span>
                         <h2>{entry.song.title}</h2>
-                        <p>{entry.song.artist || 'Unknown artist'}</p>
+                        <p>{entry.song.artist || 'Unknown artist'} · {entry.category.name} · {index + 1} of {entries.length}</p>
                       </div>
                       <div className="stage-song-tools">
                         <span className="stage-song-scale">Scale <strong>{displayedKey}</strong></span>
