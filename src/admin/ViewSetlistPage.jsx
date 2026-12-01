@@ -77,9 +77,14 @@ export function ViewSetlistPage() {
   }
 
   useEffect(() => {
-    if (!scrollToDetail.current) return;
-    scrollToDetail.current = false;
-    revealDetail();
+    if (scrollToDetail.current) {
+      scrollToDetail.current = false;
+      revealDetail();
+      return;
+    }
+    // Side by side, the setlist scrolls inside its own panel: open each one
+    // at its top. (Stacked, the panel is not a scroll area and this is a no-op.)
+    detailRef.current?.scrollTo?.(0, 0);
   }, [selectedID]);
 
   useEffect(() => {
@@ -139,6 +144,7 @@ export function ViewSetlistPage() {
             placeholder="Search setlists"
             value={search}
           />
+          <div className="saved-setlists__list">
           {visibleSetlists.length === 0 ? (
             <p className="library-empty">No setlists found.</p>
           ) : visibleSetlists.map((setlist) => (
@@ -153,6 +159,7 @@ export function ViewSetlistPage() {
               <span>{countLabel((setlist.categories || []).length, 'category', 'categories')} · {countLabel((setlist.songIds || []).length, 'song', 'songs')}</span>
             </button>
           ))}
+          </div>
         </aside>
 
         <section className="saved-setlist-detail" ref={detailRef}>

@@ -862,15 +862,27 @@
     border-radius: var(--radius-panel);
     padding: 14px;
   }
-  .saved-setlists {
-    align-self: start;
-    max-height: calc(100vh - var(--topbar-height) - 32px);
-    max-height: calc(100dvh - var(--topbar-height) - 32px);
-    overflow-y: auto;
-    position: sticky;
-    top: calc(var(--topbar-height) + 16px);
-  }
   .saved-setlist-detail { min-width: 0; scroll-margin-top: calc(var(--topbar-height) + 16px); }
+  /* Side by side (desktop), the page fits the window and never scrolls: the
+     title stays put and each panel scrolls on its own, the list under its
+     search box and the setlist under its pinned heading and actions.
+     Stacked (900px and below) it is one page scroll. Screen only: print
+     must show the whole setlist. */
+  @media screen and (min-width: 901px) {
+    .view-setlist-page {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - var(--topbar-height));
+      height: calc(100dvh - var(--topbar-height));
+      min-height: 560px;
+      padding-bottom: 24px;
+    }
+    .view-setlist-layout { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+    .saved-setlists { display: flex; flex-direction: column; min-height: 0; }
+    .saved-setlists__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-color: var(--scrollbar) transparent; scrollbar-width: thin; }
+    .saved-setlist-detail { min-height: 0; overflow-y: auto; padding-top: 0; scrollbar-color: var(--scrollbar) transparent; scrollbar-width: thin; }
+    .saved-setlist-detail > .saved-setlist-detail__heading { background: var(--cream); padding-top: 14px; position: sticky; top: 0; z-index: 2; }
+  }
   .saved-setlists > input { border-radius: var(--radius-control); height: 40px; margin-bottom: 10px; padding: 0 11px; width: 100%; }
   .saved-setlist {
     border-radius: var(--radius-control);
@@ -908,7 +920,6 @@
   .view-setlist-song span { color: var(--brown-2); font-size: var(--text-label); }
   @media (max-width: 900px) {
     .view-setlist-layout { grid-template-columns: 1fr; }
-    .saved-setlists { max-height: none; position: static; }
     .view-setlist-song { grid-template-columns: 28px minmax(140px, 1fr) 80px; }
     .view-setlist-song span:first-of-type { display: none; }
     .view-setlist-song span:last-child { justify-self: end; }
@@ -993,7 +1004,21 @@
   }
   .library-search { border-radius: var(--radius-control); font-size: var(--text-ui); height: 42px; margin: 14px 0 12px; padding: 0 12px; width: 100%; }
   .setlist-category-select { display: grid; gap: 6px; margin-bottom: 12px; }
-  .setlist-category-select label { color: var(--brown-2); font-size: var(--text-label); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .setlist-category-select label, .setlist-category-select__label { color: var(--brown-2); font-size: var(--text-label); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .setlist-first-category {
+    align-items: center;
+    background: var(--cream);
+    border: 1px dashed var(--control-border);
+    border-radius: var(--radius-control);
+    color: var(--brown);
+    display: flex;
+    font-size: var(--text-ui);
+    font-weight: 600;
+    gap: 8px;
+    height: 40px;
+    justify-content: center;
+  }
+  .setlist-first-category:hover { background: var(--hover-paper); border-color: var(--accent); }
   .setlist-category-select select { border-radius: var(--radius-control); font-size: var(--text-ui); height: 40px; padding: 0 10px; width: 100%; }
   /* The library reads as one list (rows split by hairlines), not a stack of
      boxes; each row ends in a square add button. */
@@ -1130,11 +1155,64 @@
     padding: 0 14px;
   }
   .setlist-dock__cancel:hover { background: var(--hover-paper); }
+  /* View switch: only when the columns stack (1100px and below). One view at
+     a time and one scroll (the page), never a scroll area inside the page. */
+  .setlist-switch { display: none; }
+  .setlist-switch__track {
+    background: var(--beige);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    display: grid;
+    gap: 2px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 3px;
+  }
+  .setlist-switch__track button {
+    align-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-tag);
+    color: var(--brown-2);
+    display: flex;
+    font-size: var(--text-ui);
+    font-weight: 600;
+    gap: 8px;
+    justify-content: center;
+    min-height: 40px;
+  }
+  .setlist-switch__track button[aria-pressed="true"] { background: var(--cream); border-color: var(--border); color: var(--brown); font-weight: 700; }
+  .setlist-switch__track span {
+    background: var(--accent-tint);
+    border-radius: var(--radius-pill);
+    color: var(--accent-hover);
+    font-size: var(--text-label);
+    font-weight: 700;
+    min-width: 22px;
+    padding: 2px 7px;
+  }
   @media (max-width: 1100px) {
     .setlist-columns { grid-template-columns: 1fr; }
-    /* Stacked, the library scrolls inside its own box so the categories
-       stay a short scroll away instead of below every song. */
-    .library-list { max-height: min(420px, 55vh); }
+    .setlist-switch { background: var(--paper); display: block; margin: -8px 0 8px; padding: 8px 0; position: sticky; top: var(--topbar-height); z-index: 6; }
+    .setlist-columns--library .setlist-categories, .setlist-columns--setlist .setlist-library { display: none; }
+    .library-list { max-height: none; overflow: visible; }
+  }
+  /* Desktop: the page fits the window and never scrolls. The header and the
+     save dock stay put; only the song list and the category list scroll,
+     each inside its own panel. */
+  @media screen and (min-width: 1101px) {
+    .setlist-page {
+      height: calc(100vh - var(--topbar-height));
+      height: calc(100dvh - var(--topbar-height));
+      min-height: 600px;
+    }
+    .setlist-columns { align-items: stretch; flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); margin-bottom: 16px; min-height: 0; }
+    .setlist-library, .setlist-categories { display: flex; flex-direction: column; min-height: 0; }
+    /* Only the lists flex; headings, search and toolbar keep their height. */
+    .setlist-library > :not(.library-list), .setlist-categories > :not(.category-list) { flex: 0 0 auto; }
+    .library-list { flex: 1 1 auto; max-height: none; min-height: 0; scrollbar-color: var(--scrollbar) transparent; scrollbar-width: thin; }
+    .category-list { flex: 1 1 auto; margin-right: -6px; min-height: 0; overflow-y: auto; padding-right: 6px; scrollbar-color: var(--scrollbar) transparent; scrollbar-width: thin; }
+    /* Part of the layout here, not floating over it: flat (Flat Paper Rule). */
+    .setlist-dock { box-shadow: none; position: static; }
   }
   @media (max-width: 700px) {
     .setlist-page {
@@ -1143,6 +1221,7 @@
       padding-bottom: 12px;
     }
     .setlist-name-input { font-size: var(--text-display); }
+    .setlist-switch { top: 0; }
     .category-toolbar { align-items: stretch; flex-direction: column; }
     .setlist-dock { bottom: 12px; gap: 12px; padding: 8px 8px 8px 16px; }
     .setlist-dock__save { min-height: 48px; min-width: 0; padding: 0 18px; }

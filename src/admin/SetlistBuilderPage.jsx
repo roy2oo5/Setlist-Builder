@@ -1,5 +1,5 @@
 // Setlist Builder: create or edit a setlist and its categories.
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowDown, ArrowUp, Check, Plus, Trash2, X } from 'lucide-react';
 import { undoableActions } from '../utils/undoableActions';
 import { useLocation } from 'react-router-dom';
@@ -23,6 +23,21 @@ export function SetlistBuilderPage() {
   const [librarySongs, setLibrarySongs] = useState([]);
   const [categories, setCategories] = useState([]);
   const [activeCategoryID, setActiveCategoryID] = useState('');
+  // Stacked layouts (1100px and below) show one view at a time instead of
+  // scrolling areas inside the page: the library to pick from, or the setlist.
+  const [pane, setPane] = useState(editSetlistID ? 'setlist' : 'library');
+  const switchRef = useRef(null);
+  const columnsRef = useRef(null);
+
+  useEffect(() => {
+    // The switch stays pinned; if the page is scrolled past the top of the
+    // views, bring the newly chosen view's top up under the switch.
+    const bar = switchRef.current;
+    const columns = columnsRef.current;
+    if (!bar || !columns || getComputedStyle(bar).display === 'none') return;
+    const overlap = columns.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+    if (overlap < 0) columns.closest('.main-content')?.scrollBy({ top: overlap });
+  }, [pane]);
 
   useEffect(() => {
     const setlistsRequest = editSetlistID ? adminRequest('/api/admin/setlists') : Promise.resolve([]);
@@ -167,7 +182,14 @@ export function SetlistBuilderPage() {
         </p>
       </header>
 
-      <div className="setlist-columns">
+      <div className="setlist-switch" ref={switchRef}>
+        <div aria-label="Show" className="setlist-switch__track" role="group">
+          <button aria-pressed={pane === 'library'} onClick={() => setPane('library')} type="button">Song Library</button>
+          <button aria-pressed={pane === 'setlist'} onClick={() => setPane('setlist')} type="button">Setlist <span>{totalSongs}</span></button>
+        </div>
+      </div>
+
+      <div className={`setlist-columns setlist-columns--${pane}`} ref={columnsRef}>
         <section className="setlist-library">
           <div className="setlist-card-heading">
             <h2>Song Library</h2>
@@ -175,11 +197,20 @@ export function SetlistBuilderPage() {
           </div>
           <input aria-label="Search songs" className="library-search" onChange={(event) => setSearch(event.target.value)} placeholder="Search songs" value={search} />
           <div className="setlist-category-select">
-            <label htmlFor="add-to-category">Add songs to</label>
-            <select id="add-to-category" value={activeCategoryID} onChange={(event) => setActiveCategoryID(event.target.value)}>
-              <option value="">Select category</option>
-              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
+            {categories.length === 0 ? (
+              <>
+                <span className="setlist-category-select__label">Add songs to</span>
+                <button className="setlist-first-category" onClick={addCategory} type="button"><Plus {...ROW_ICON} />Create a category first</button>
+              </>
+            ) : (
+              <>
+                <label htmlFor="add-to-category">Add songs to</label>
+                <select id="add-to-category" value={activeCategoryID} onChange={(event) => setActiveCategoryID(event.target.value)}>
+                  <option value="">Select category</option>
+                  {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                </select>
+              </>
+            )}
           </div>
           <div className="library-list">
             {available.length === 0 ? <p className="library-empty">No songs available.</p> : available.map((song) => {
@@ -211,6 +242,7 @@ export function SetlistBuilderPage() {
             <div><h2>Setlist Categories</h2><p>Organize the gig playlist into sections.</p></div>
             <button className="amber-button" onClick={addCategory} type="button"><Plus {...ROW_ICON} strokeWidth={2} />Add Category</button>
           </div>
+          <div className="category-list">
           {categories.length === 0 ? (
             <div className="category-empty">Create a category, then add songs from the library.</div>
           ) : categories.map((category, categoryIndex) => (
@@ -244,6 +276,7 @@ export function SetlistBuilderPage() {
               </div>
             </article>
           ))}
+          </div>
         </section>
       </div>
 
