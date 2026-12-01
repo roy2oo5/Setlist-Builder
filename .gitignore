@@ -5,3 +5,6 @@ backend/cmd/stage-relay/web/dist/*
 !backend/cmd/stage-relay/web/dist/index.html
 dist/
 node_modules/
+
+# Per-machine Vite settings (.env.local, .env.development.local)
+*.local
