@@ -480,7 +480,7 @@ function SongLibraryPage({ onAddSong }) {
       </div>
       <div className="library-table-wrap">
         <table className="library-table"><thead><tr><th>#</th><th>Song Title</th><th>Artist</th><th>Key</th><th>Tempo &amp; Meter</th><th>Deck Actions</th></tr></thead><tbody>
-          {filteredSongs.map((song, index) => <tr key={song.id || song.title}><td className="row-number">{String(index + 1).padStart(2, '0')}</td><td><div className="song-name"><i /><span><strong>{song.title}</strong></span></div></td><td>{song.artist}</td><td><b className="key-badge">{song.key || '—'}</b></td><td><span className="tempo-value">{song.bpm ? `${song.bpm} BPM` : '—'}</span>{song.meter ? <><em> • </em>{song.meter}</> : null}</td><td><div className="row-actions"><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/chords`)} type="button">Edit Chords</button><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/lyrics`)} type="button">Edit Lyrics</button><button className="deck-action deck-action--delete" title="Delete song" onClick={async () => {
+          {filteredSongs.map((song, index) => <tr key={song.id || song.title}><td className="row-number">{String(index + 1).padStart(2, '0')}</td><td><div className="song-name"><span><strong>{song.title}</strong></span></div></td><td>{song.artist}</td><td><b className="key-badge">{song.key || '—'}</b></td><td><span className="tempo-value">{song.bpm ? `${song.bpm} BPM` : '—'}</span>{song.meter ? <><em> • </em>{song.meter}</> : null}</td><td><div className="row-actions"><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/chords`)} type="button">Edit Chords</button><button className="deck-action" onClick={() => window.location.assign(`/admin/songs/${song.id}/edit/lyrics`)} type="button">Edit Lyrics</button><button className="deck-action deck-action--delete" title="Delete song" onClick={async () => {
             if (!window.confirm(`Delete ${song.title}?`)) return;
             try {
               await adminRequest(`/api/admin/songs/${song.id}`, { method: 'DELETE' });
@@ -1073,7 +1073,7 @@ function ChordBuilderPage({ editSongId = '' }) {
     <div className="chord-page">
       <h1 className="visually-hidden">Chord Builder</h1>
       <section className="chord-toolbar">
-        <div className="song-context"><span className="live-dot" /><strong>{draft.title || 'Untitled song'}</strong>{scaleEntry ? <span>SCALE <b>{scaleEntry.scale} — {scaleEntry.type}</b></span> : draft.defaultKey ? <span>KEY <b>{draft.defaultKey}</b></span> : null}{draft.bpm && <span>TEMPO <b>{draft.bpm} BPM</b></span>}{draft.timeSignature && <span>METER <b>{draft.timeSignature}</b></span>}</div>
+        <div className="song-context"><strong>{draft.title || 'Untitled song'}</strong>{scaleEntry ? <span>SCALE <b>{scaleEntry.scale} — {scaleEntry.type}</b></span> : draft.defaultKey ? <span>KEY <b>{draft.defaultKey}</b></span> : null}{draft.bpm && <span>TEMPO <b>{draft.bpm} BPM</b></span>}{draft.timeSignature && <span>METER <b>{draft.timeSignature}</b></span>}</div>
         <div className="mode-pill">⌖ &nbsp; Click a lyric word or chord box to attach <b>{activeChord || 'a selected chord'}</b></div>
         <div className="chord-controls">
           <label className="scale-select-label">

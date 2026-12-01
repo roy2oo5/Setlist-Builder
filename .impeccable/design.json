@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T15:04:46+00:00",
+  "generatedAt": "2026-12-01T15:12:13+00:00",
   "title": "Design System: Setlist Builder",
   "extensions": {
     "colorMeta": {
@@ -152,6 +152,21 @@
           "#c39c81",
           "#e5c1a9",
           "#ffe7d2"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Rust Ink",
+        "canonical": "oklch(48.6% 0.091 40.1)",
+        "tonalRamp": [
+          "#1f0000",
+          "#411605",
+          "#66311e",
+          "#8c4e38",
+          "#ac725d",
+          "#cd9683",
+          "#eebcab",
+          "#ffe3d4"
         ]
       },
       "leather": {

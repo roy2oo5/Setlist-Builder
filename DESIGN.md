@@ -12,6 +12,7 @@ colors:
   accent: "#9b6640"
   accent-soft: "#d4ad7d"
   focus-ring: "#845737"
+  danger: "#8a4c36"
   leather: "#5a4637"
   leather-hover: "#725c49"
   on-accent: "#fffaf3"
@@ -136,6 +137,7 @@ A single family of warm paper and brown ink, with one leather tone for the spine
 - **Faded Ink** (brown-2): secondary text, metadata, captions. Darkened to keep 4.5:1 on cream and beige.
 - **Spine Leather** (leather) and **Worn Leather** (leather-hover): the sidebar and its hovered or active nav item, with cream text.
 - **Focus Graphite** (focus-ring): the 2px keyboard focus outline on paper surfaces. On the leather sidebar the ring switches to cream.
+- **Rust Ink** (danger): text for destructive actions (Delete Song, Clear All Chords) and error messages. Text only, never a fill.
 
 ### Stage View
 - **Lamp Amber** (stage-amber, light) and **Spotlight Amber** (stage-amber-dark, dark): chord symbols and the selected state in Stage View. This is the only place bright amber is allowed.
