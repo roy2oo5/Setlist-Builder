@@ -226,8 +226,12 @@
 }
 .offline-stage-token {
   display: inline-flex;
-  flex: 0 0 auto;
+  /* Shrink to the screen width so long phrases wrap instead of forcing the
+     reader to scroll sideways mid-song. */
+  flex: 0 1 auto;
   flex-direction: column;
+  max-width: 100%;
+  min-width: 0;
   vertical-align: bottom;
   white-space: pre-wrap;
 }
@@ -247,6 +251,7 @@
   display: block;
   line-height: 1.35;
   min-height: 1.35em;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 .offline-stage-section {

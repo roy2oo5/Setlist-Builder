@@ -6,6 +6,7 @@ const STORE_NAME = 'gig-packs';
 const ACTIVE_PACK_KEY = 'active';
 const PACK_FALLBACK_KEY = 'stage_gig_pack';
 const SETTINGS_KEY = 'stage_device_settings';
+const POSITION_KEY_PREFIX = 'stage_last_position';
 
 function activePackKey() {
   const bandID = getAdminUser()?.band?.id;
@@ -91,6 +92,35 @@ export async function saveGigPack(pack) {
     return 'localStorage';
   } catch (fallbackError) {
     throw new Error(`Could not save this gig pack offline. IndexedDB: ${indexedDBError.message} Local storage: ${fallbackError.message}`);
+  }
+}
+
+function positionKey(setlistID) {
+  const bandID = getAdminUser()?.band?.id || 'local';
+  return `${POSITION_KEY_PREFIX}:${bandID}:${setlistID}`;
+}
+
+/**
+ * The song this device was showing for a setlist, so a reload or a locked
+ * phone resumes mid-gig instead of jumping back to the first song.
+ * @param {string} setlistID
+ * @returns {{ songId: string, categoryId: string } | null}
+ */
+export function loadLastPosition(setlistID) {
+  if (!setlistID) return null;
+  try {
+    return JSON.parse(window.localStorage.getItem(positionKey(setlistID)) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastPosition(setlistID, position) {
+  if (!setlistID || !position?.songId) return;
+  try {
+    window.localStorage.setItem(positionKey(setlistID), JSON.stringify(position));
+  } catch (error) {
+    console.warn('Could not remember the Stage View position:', error);
   }
 }
 

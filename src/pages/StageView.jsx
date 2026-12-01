@@ -1,7 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { parseChordProLine, transposeChord, transposeContent } from '../utils/chordPro';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isChordSymbol, keyPrefersFlats, parseChordProLine, transposeContent, transposeKey } from '../utils/chordPro';
 import { downloadGigPack } from '../utils/gigPack';
-import { loadDeviceSettings, loadGigPack, saveDeviceSettings, saveGigPack } from '../db/stageStore';
+import {
+  loadDeviceSettings,
+  loadGigPack,
+  loadLastPosition,
+  saveDeviceSettings,
+  saveGigPack,
+  saveLastPosition,
+} from '../db/stageStore';
 import useStageSync, { getGigPackURL } from '../hooks/useStageSync';
 import { getAdminAuthHeaders } from '../api/adminClient';
 import './stage-view.css';
@@ -78,20 +85,40 @@ function getChordLineSegments(line) {
   return segments;
 }
 
-function ChordLyrics({ content, viewMode, fontScale }) {
+const MAX_TRANSPOSE = 12;
+const STATUS_TOAST_MS = 6000;
+
+function parseLyricLines(content) {
+  return (content || '').replace(/\r\n/g, '\n').split('\n').map((line) => {
+    const trimmed = line.trim();
+    const braceSection = /^\{([^{}]+)\}$/.exec(trimmed);
+    // Lyrics pasted from the web often mark sections as [Chorus] or [Verse 1].
+    const bracketSection = /^\[([^\]]+)\]$/.exec(trimmed);
+    if (braceSection) return { kind: 'section', text: braceSection[1] };
+    if (bracketSection && !isChordSymbol(bracketSection[1].trim())) return { kind: 'section', text: bracketSection[1] };
+    if (!trimmed) return { kind: 'blank' };
+    return { kind: 'line', segments: getChordLineSegments(line) };
+  });
+}
+
+// Memoized so leader scroll messages, toasts and drawers do not re-parse and
+// re-render the whole song on every update.
+const ChordLyrics = memo(function ChordLyrics({ content, transpose, preferFlats, viewMode, fontScale }) {
+  const lines = useMemo(
+    () => parseLyricLines(transposeContent(content || '', transpose, { preferFlats })),
+    [content, transpose, preferFlats],
+  );
+  const chordClass = viewMode === 'vocalist' ? 'offline-stage-chord offline-stage-chord--hidden' : 'offline-stage-chord';
   return (
     <div className="offline-stage-lyrics" style={{ fontSize: `${fontScale}em` }}>
-      {(content || '').replace(/\r\n/g, '\n').split('\n').map((line, lineIndex) => {
-        const section = /^\{([^{}]+)\}$/.exec(line.trim());
-        if (section) return <h3 className="offline-stage-section" key={lineIndex}>{section[1]}</h3>;
-        if (!line.trim()) return <div aria-hidden="true" className="offline-stage-line offline-stage-line--blank" key={lineIndex} />;
+      {lines.map((line, lineIndex) => {
+        if (line.kind === 'section') return <h3 className="offline-stage-section" key={lineIndex}>{line.text}</h3>;
+        if (line.kind === 'blank') return <div aria-hidden="true" className="offline-stage-line offline-stage-line--blank" key={lineIndex} />;
         return (
           <div className="offline-stage-line" key={lineIndex}>
-            {getChordLineSegments(line).map((segment, segmentIndex) => (
+            {line.segments.map((segment, segmentIndex) => (
               <span className="offline-stage-token" key={segmentIndex}>
-                <span className={viewMode === 'vocalist' ? 'offline-stage-chord offline-stage-chord--hidden' : 'offline-stage-chord'}>
-                  {segment.chord || '\u00a0'}
-                </span>
+                <span className={chordClass}>{segment.chord || '\u00a0'}</span>
                 <span className="offline-stage-text">{segment.lyric || '\u00a0'}</span>
               </span>
             ))}
@@ -100,6 +127,29 @@ function ChordLyrics({ content, viewMode, fontScale }) {
       })}
     </div>
   );
+});
+
+function resolveEntry(entries, position) {
+  if (!entries.length) return null;
+  if (!position?.songId) return entries[0];
+  return entries.find((entry) => entry.song.id === position.songId && entry.category.id === position.categoryId) ||
+    entries.find((entry) => entry.song.id === position.songId) ||
+    entries[0];
+}
+
+// Finds the leader's song. A song can appear twice (e.g. a reprise in the
+// Encore), so prefer the occurrence the leader named, then the one this
+// device is already in, then the first. Returns null if the song is absent.
+function findRemoteEntry(entries, remoteState, currentCategoryId) {
+  const matches = entries.filter((entry) => entry.song.id === remoteState?.songId);
+  return matches.find((entry) => entry.category.id === remoteState.categoryId) ||
+    matches.find((entry) => entry.category.id === currentCategoryId) ||
+    matches[0] ||
+    null;
+}
+
+function clampTranspose(value) {
+  return Math.max(-MAX_TRANSPOSE, Math.min(MAX_TRANSPOSE, Math.trunc(value) || 0));
 }
 
 function isIOSBrowser() {
@@ -142,34 +192,54 @@ export default function StageView() {
   const matchingEntries = searchQuery
     ? entries.filter(({ song }) => `${song.title || ''} ${song.artist || ''}`.toLowerCase().includes(searchQuery))
     : entries;
-  const currentEntry = entries.find((entry) => entry.song.id === activeSongId) || entries[0] || null;
+  // Match on category too, so a song repeated in an Encore can be navigated.
+  const currentEntry = resolveEntry(entries, { songId: activeSongId, categoryId: activeCategoryId });
+  const currentIndex = currentEntry ? entries.indexOf(currentEntry) : -1;
+
+  // Refs give websocket and fetch callbacks the latest values without
+  // re-subscribing them on every render.
+  const packRef = useRef(null);
+  const settingsRef = useRef(settings);
+  const positionRef = useRef({ songId: '', categoryId: '' });
+  const latestRemoteRef = useRef(null);
+  const lastRemoteTransposeRef = useRef(undefined);
+  const lastRefreshRef = useRef({ setlistId: '', at: 0 });
+  packRef.current = pack;
+  settingsRef.current = settings;
+  positionRef.current = { songId: activeSongId, categoryId: activeCategoryId };
 
   function applyRemoteState(remoteState, sourceEntries = entries) {
-    const followsLeader = settings.role === 'leader' ||
-      (settings.role === 'follower' && !settings.freeBrowse);
-    if (followsLeader && remoteState.songId) {
-      const remoteEntry = sourceEntries.find((entry) => entry.song.id === remoteState.songId);
+    const current = settingsRef.current;
+    // The relay echoes the leader's own commands back. Applying them would
+    // bounce the leader to an older song after two quick taps on Next.
+    if (current.role === 'leader') return;
+    const following = !current.freeBrowse;
+    if (following && remoteState.songId) {
+      const remoteEntry = findRemoteEntry(sourceEntries, remoteState, positionRef.current.categoryId);
       if (remoteEntry) {
         setActiveSongId(remoteEntry.song.id);
         setActiveCategoryId(remoteEntry.category.id);
       }
     }
-    setSettings((current) => {
-      const transpose = followsLeader && Number.isFinite(remoteState.transpose)
-        ? remoteState.transpose
-        : current.transpose;
+    // Adopt the leader's transpose only when the leader changes it, so a
+    // singer's own adjustment is not undone by every scroll message.
+    const transposeChanged = Number.isFinite(remoteState.transpose) &&
+      remoteState.transpose !== lastRemoteTransposeRef.current;
+    if (Number.isFinite(remoteState.transpose)) lastRemoteTransposeRef.current = remoteState.transpose;
+    setSettings((previous) => {
+      const transpose = following && transposeChanged ? clampTranspose(remoteState.transpose) : previous.transpose;
       const autoScroll = typeof remoteState.autoScroll === 'boolean'
         ? remoteState.autoScroll
-        : current.autoScroll;
-      const scrollSpeed = Number.isFinite(remoteState.scrollSpeed) && remoteState.scrollSpeed >= 0.5
+        : previous.autoScroll;
+      const scrollSpeed = Number.isFinite(remoteState.scrollSpeed) && remoteState.scrollSpeed >= 0.5 && remoteState.scrollSpeed <= 3
         ? remoteState.scrollSpeed
-        : current.scrollSpeed;
-      if (transpose === current.transpose && autoScroll === current.autoScroll && scrollSpeed === current.scrollSpeed) {
-        return current;
+        : previous.scrollSpeed;
+      if (transpose === previous.transpose && autoScroll === previous.autoScroll && scrollSpeed === previous.scrollSpeed) {
+        return previous;
       }
-      return { ...current, transpose, autoScroll, scrollSpeed };
+      return { ...previous, transpose, autoScroll, scrollSpeed };
     });
-    if (remoteState.songId && Number.isInteger(remoteState.scrollLine) && Number.isFinite(remoteState.scrollOffset)) {
+    if (following && remoteState.songId && Number.isInteger(remoteState.scrollLine) && Number.isFinite(remoteState.scrollOffset)) {
       setRemoteScroll({
         songId: remoteState.songId,
         line: remoteState.scrollLine,
@@ -179,42 +249,71 @@ export default function StageView() {
   }
 
   const sync = useStageSync((remoteState) => {
+    latestRemoteRef.current = remoteState;
     setLeaderState((current) => {
       if (
         current?.setlistId === remoteState.setlistId &&
         current?.songId === remoteState.songId &&
+        current?.categoryId === remoteState.categoryId &&
         current?.transpose === remoteState.transpose &&
         current?.autoScroll === remoteState.autoScroll &&
         current?.scrollSpeed === remoteState.scrollSpeed
       ) return current;
       return remoteState;
     });
-    if (remoteState.setlistId && pack?.setlist?.id !== remoteState.setlistId) {
-      applyRemoteState(remoteState, []);
-      void refreshPack(false)
-        .then((nextPack) => applyRemoteState(remoteState, getSetlistEntries(nextPack)))
-        .catch(() => {});
+    if (remoteState.setlistId && packRef.current?.setlist?.id !== remoteState.setlistId) {
+      // Fetch the leader's new gig once, not on every message (scrolling
+      // sends several per second) while it downloads or if the relay lags.
+      const last = lastRefreshRef.current;
+      if (last.setlistId === remoteState.setlistId && Date.now() - last.at < 15000) return;
+      lastRefreshRef.current = { setlistId: remoteState.setlistId, at: Date.now() };
+      void refreshPack(false).catch(() => {});
       return;
     }
     applyRemoteState(remoteState);
+  }, (send) => {
+    // The leader ignores relay echoes, so after the relay restarts (back on
+    // song 1) or this phone reconnects, tell the band where the leader is.
+    const current = settingsRef.current;
+    const setlistId = packRef.current?.setlist?.id;
+    const { songId, categoryId } = positionRef.current;
+    if (current.role !== 'leader' || !setlistId || !songId) return;
+    send({ type: 'CHANGE_SONG', setlistId, songId, categoryId });
+    send({ type: 'TRANSPOSE', transpose: current.transpose });
+    send({ type: 'AUTO_SCROLL', autoScroll: current.autoScroll, scrollSpeed: current.scrollSpeed });
   });
 
   const applyPack = useCallback(async (nextPack) => {
     const storedAs = await saveGigPack(nextPack);
-    setPack(nextPack);
+    const nextSetlistId = nextPack.setlist?.id || '';
+    const sameSetlist = packRef.current?.setlist?.id === nextSetlistId;
     const nextEntries = getSetlistEntries(nextPack);
+    const remote = latestRemoteRef.current;
+    const followRemote = settingsRef.current.role === 'follower' && !settingsRef.current.freeBrowse &&
+      remote?.setlistId === nextSetlistId && Boolean(remote.songId);
+    // Keep the device where it is: follow the leader if they are on this gig,
+    // stay on the current song for a refresh of the same gig, and otherwise
+    // resume where this device last was.
+    const position = followRemote
+      ? { songId: remote.songId, categoryId: remote.categoryId || '' }
+      : sameSetlist ? positionRef.current : loadLastPosition(nextSetlistId);
+    const entry = resolveEntry(nextEntries, position);
+    packRef.current = nextPack;
+    setPack(nextPack);
     setEntries(nextEntries);
-    const initialEntry = nextEntries[0] || null;
-    setActiveSongId(initialEntry?.song.id || '');
-    setActiveCategoryId(initialEntry?.category.id || '');
-    setLeaderState({
-      type: 'STATE_UPDATE',
-      setlistId: nextPack.setlist?.id || '',
-      songId: initialEntry?.song.id || '',
-      transpose: 0,
-      updatedAt: Math.floor(Date.now() / 1000),
-    });
-    setSettings((current) => ({ ...current, transpose: 0 }));
+    setActiveSongId(entry?.song.id || '');
+    setActiveCategoryId(entry?.category.id || '');
+    if (!sameSetlist) {
+      setLeaderState((current) => (current?.setlistId === nextSetlistId ? current : {
+        type: 'STATE_UPDATE',
+        setlistId: nextSetlistId,
+        songId: entry?.song.id || '',
+        transpose: 0,
+        updatedAt: Math.floor(Date.now() / 1000),
+      }));
+      const transpose = followRemote && Number.isFinite(remote.transpose) ? clampTranspose(remote.transpose) : 0;
+      setSettings((current) => ({ ...current, transpose }));
+    }
     return storedAs;
   }, []);
 
@@ -225,14 +324,23 @@ export default function StageView() {
       const response = await fetch(gigPackURL, { cache: 'no-store', headers: getAdminAuthHeaders(gigPackURL) });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || `Gig sync failed (${response.status}).`);
+        const error = new Error(response.status === 401
+          ? 'Your sign-in has expired. Ask your band leader for the team code and join again.'
+          : result.error || `Gig sync failed (${response.status}).`);
+        error.status = response.status;
+        throw error;
       }
       const nextPack = await response.json();
+      if (!nextPack?.setlist?.id || !Array.isArray(nextPack.songs) || !Array.isArray(nextPack.setlist.categories)) {
+        throw new Error('The relay sent an invalid gig pack; keeping the saved one.');
+      }
       const storedAs = await applyPack(nextPack);
       if (showFeedback) setStatusMessage(`Gig synced and saved to ${storedAs}.`);
       return nextPack;
     } catch (error) {
-      if (showFeedback) setStatusMessage(error.message);
+      // Background refreshes stay quiet, except an expired sign-in, which the
+      // member must act on.
+      if (showFeedback || error.status === 401) setStatusMessage(error.message);
       throw error;
     } finally {
       if (showFeedback) setSyncing(false);
@@ -244,11 +352,13 @@ export default function StageView() {
     loadGigPack()
       .then((cachedPack) => {
         if (active && cachedPack) {
-          setPack(cachedPack);
           const cachedEntries = getSetlistEntries(cachedPack);
+          const entry = resolveEntry(cachedEntries, loadLastPosition(cachedPack.setlist?.id));
+          packRef.current = cachedPack;
+          setPack(cachedPack);
           setEntries(cachedEntries);
-          setActiveSongId(cachedEntries[0]?.song.id || '');
-          setActiveCategoryId(cachedEntries[0]?.category.id || '');
+          setActiveSongId(entry?.song.id || '');
+          setActiveCategoryId(entry?.category.id || '');
         }
         if (active) {
           setLoadingPack(false);
@@ -282,11 +392,39 @@ export default function StageView() {
       !scrollContainerRef.current ||
       (settings.role === 'follower' && settings.freeBrowse)
     ) return undefined;
-    const timer = window.setInterval(() => {
-      scrollContainerRef.current?.scrollBy({ top: settings.scrollSpeed, behavior: 'instant' });
-    }, 35);
-    return () => window.clearInterval(timer);
+    // One step per display frame gives smooth motion at any refresh rate.
+    // Speed keeps its original meaning (pixels per 35 ms); fractional pixels
+    // carry over so slow speeds never stall.
+    let frame;
+    let lastTime = performance.now();
+    let carry = 0;
+    const step = (now) => {
+      const reader = scrollContainerRef.current;
+      const elapsed = Math.min(now - lastTime, 100);
+      lastTime = now;
+      if (reader) {
+        carry += (settings.scrollSpeed * elapsed) / 35;
+        const whole = Math.trunc(carry);
+        if (whole) {
+          reader.scrollTop += whole;
+          carry -= whole;
+        }
+      }
+      frame = window.requestAnimationFrame(step);
+    };
+    frame = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frame);
   }, [settings.autoScroll, settings.freeBrowse, settings.role, settings.scrollSpeed]);
+
+  useEffect(() => {
+    saveLastPosition(pack?.setlist?.id, { songId: activeSongId, categoryId: activeCategoryId });
+  }, [pack?.setlist?.id, activeSongId, activeCategoryId]);
+
+  useEffect(() => {
+    if (!statusMessage) return undefined;
+    const timer = window.setTimeout(() => setStatusMessage(''), STATUS_TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [statusMessage]);
 
   useEffect(() => {
     const reader = scrollContainerRef.current;
@@ -299,7 +437,8 @@ export default function StageView() {
     if (
       !remoteScroll ||
       remoteScroll.songId !== activeSongId ||
-      (settings.role === 'follower' && settings.freeBrowse)
+      settings.role !== 'follower' ||
+      settings.freeBrowse
     ) return;
     const reader = scrollContainerRef.current;
     const lines = reader?.querySelectorAll('.offline-stage-lyrics > *');
@@ -437,21 +576,21 @@ export default function StageView() {
     setActiveCategoryId(entry.category.id);
     setCategoryDrawerOpen(false);
     if (!fromRemote && settings.role === 'leader') {
-      sync.sendChangeSong(pack?.setlist?.id || '', entry.song.id);
+      sync.sendChangeSong(pack?.setlist?.id || '', entry.song.id, entry.category.id);
     } else if (!fromRemote && settings.role === 'follower') {
       setSettings((current) => ({ ...current, freeBrowse: true }));
     }
   }
 
   function navigateBy(offset) {
-    if (!currentEntry) return;
-    const currentIndex = entries.findIndex((entry) => entry.song.id === currentEntry.song.id);
+    if (currentIndex < 0) return;
     const nextEntry = entries[currentIndex + offset];
     if (nextEntry) navigateToEntry(nextEntry);
   }
 
   function changeTranspose(delta) {
-    const nextTranspose = settings.transpose + delta;
+    const nextTranspose = clampTranspose(settings.transpose + delta);
+    if (nextTranspose === settings.transpose) return;
     updateSetting('transpose', nextTranspose);
     if (settings.role === 'leader') sync.sendTranspose(nextTranspose);
   }
@@ -475,7 +614,7 @@ export default function StageView() {
   function chooseRole(role) {
     updateSetting('role', role);
     if (role === 'leader' && currentEntry) {
-      sync.sendChangeSong(pack?.setlist?.id || '', currentEntry.song.id);
+      sync.sendChangeSong(pack?.setlist?.id || '', currentEntry.song.id, currentEntry.category.id);
       sync.sendTranspose(settings.transpose);
       sync.sendAutoScroll(settings.autoScroll, settings.scrollSpeed);
       updateSetting('freeBrowse', false);
@@ -483,24 +622,24 @@ export default function StageView() {
       sync.clearPending();
       if (!leaderState?.songId) return;
       updateSetting('freeBrowse', false);
-      const leaderEntry = entries.find((entry) => entry.song.id === leaderState.songId);
+      const leaderEntry = findRemoteEntry(entries, leaderState, activeCategoryId);
       if (leaderEntry) {
         setActiveSongId(leaderEntry.song.id);
         setActiveCategoryId(leaderEntry.category.id);
       }
-      updateSetting('transpose', leaderState.transpose);
+      updateSetting('transpose', clampTranspose(leaderState.transpose));
     }
   }
 
   function returnToLeaderSync() {
     updateSetting('freeBrowse', false);
     if (!leaderState?.songId) return;
-    const leaderEntry = entries.find((entry) => entry.song.id === leaderState.songId);
+    const leaderEntry = findRemoteEntry(entries, leaderState, activeCategoryId);
     if (leaderEntry) {
       setActiveSongId(leaderEntry.song.id);
       setActiveCategoryId(leaderEntry.category.id);
     }
-    updateSetting('transpose', leaderState.transpose);
+    updateSetting('transpose', clampTranspose(leaderState.transpose));
   }
 
   async function importGigPack(file) {
@@ -546,8 +685,10 @@ export default function StageView() {
 
   const currentSong = currentEntry?.song;
   const currentKey = currentSong?.defaultKey
-    ? transposeChord(currentSong.defaultKey, settings.transpose)
+    ? transposeKey(currentSong.defaultKey, settings.transpose)
     : '—';
+  // Spell chords for the key being played (Bb, not A#, in F).
+  const preferFlats = currentSong?.defaultKey ? keyPrefersFlats(currentKey) : undefined;
 
   return (
     <main className={`offline-stage${settings.theme === 'dark' ? ' offline-stage--dark' : ''}`}>
@@ -563,7 +704,7 @@ export default function StageView() {
           <span className={`offline-stage-status ${sync.connected ? 'is-live' : 'is-solo'}`} title={sync.connected ? 'Live synced' : 'Offline solo'} />
           <div>
             <strong>{pack?.setlist?.gigName || 'Stage View'}</strong>
-            <small>{currentEntry ? `${currentEntry.category.name} · ${entries.findIndex((entry) => entry.song.id === currentEntry.song.id) + 1}/${entries.length}` : 'No gig loaded'}</small>
+            <small>{currentEntry ? `${currentEntry.category.name} · ${currentIndex + 1}/${entries.length}` : 'No gig loaded'}</small>
           </div>
         </div>
         <div className="offline-stage-top-actions">
@@ -615,8 +756,10 @@ export default function StageView() {
             </header>
             <div className="offline-stage-reader" ref={scrollContainerRef}>
               <ChordLyrics
-                content={transposeContent(currentSong.content || '', settings.transpose)}
+                content={currentSong.content || ''}
                 fontScale={settings.fontScale}
+                preferFlats={preferFlats}
+                transpose={settings.transpose}
                 viewMode={settings.viewMode}
               />
             </div>
@@ -626,8 +769,8 @@ export default function StageView() {
 
       <footer className="offline-stage-controls">
         <div className="offline-stage-navigation">
-          <button disabled={!currentEntry || entries.findIndex((entry) => entry.song.id === currentEntry.song.id) <= 0} onClick={() => navigateBy(-1)} type="button">← Previous Song</button>
-          <button disabled={!currentEntry || entries.findIndex((entry) => entry.song.id === currentEntry.song.id) >= entries.length - 1} onClick={() => navigateBy(1)} type="button">Next Song →</button>
+          <button disabled={currentIndex <= 0} onClick={() => navigateBy(-1)} type="button">← Previous Song</button>
+          <button disabled={currentIndex < 0 || currentIndex >= entries.length - 1} onClick={() => navigateBy(1)} type="button">Next Song →</button>
         </div>
         <div className="offline-stage-performer-controls">
           <button
@@ -704,10 +847,9 @@ export default function StageView() {
             <section className="offline-stage-drawer-category" key={category.id}>
               <h3>{category.name}</h3>
               {matchingEntries.filter((entry) => entry.category.id === category.id).map((entry) => {
-                const songId = entry.song.id;
                 return (
                   <button
-                    className={activeSongId === songId ? 'offline-stage-drawer-song is-active' : 'offline-stage-drawer-song'}
+                    className={currentEntry?.key === entry.key ? 'offline-stage-drawer-song is-active' : 'offline-stage-drawer-song'}
                     key={entry.key}
                     onClick={() => navigateToEntry(entry)}
                     type="button"

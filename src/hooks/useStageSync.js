@@ -19,21 +19,32 @@ function getWebSocketURL() {
   return url.toString();
 }
 
-export default function useStageSync(onStateUpdate) {
+/**
+ * Live sync with the Stage Relay.
+ * @param {(state: object) => void} onStateUpdate called for every relay state
+ * @param {(send: (message: object) => void) => void} [onOpen] called each time
+ *   a connection opens, so a leader can re-announce its position after the
+ *   relay restarts or the phone reconnects
+ */
+export default function useStageSync(onStateUpdate, onOpen) {
   const [connected, setConnected] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
   const socketRef = useRef(null);
   const callbackRef = useRef(onStateUpdate);
+  const openCallbackRef = useRef(onOpen);
   const pendingRef = useRef({});
   const sendRef = useRef(() => false);
 
   callbackRef.current = onStateUpdate;
+  openCallbackRef.current = onOpen;
 
   useEffect(() => {
     let disposed = false;
     let reconnectTimer;
     let reconnectAttempt = 0;
-    const delays = [1000, 2000, 3000];
+    // Back off when no relay answers (cloud mode, or the hotspot phone is
+    // off) instead of retrying every few seconds forever and draining battery.
+    const delays = [1000, 2000, 5000, 10000, 20000, 30000];
 
     function connect() {
       if (disposed || !navigator.onLine) {
@@ -60,8 +71,13 @@ export default function useStageSync(onStateUpdate) {
           } catch {
             pendingRef.current[message.type] = message;
             socket.close();
-            break;
+            return;
           }
+        }
+        try {
+          openCallbackRef.current?.((message) => socket.send(JSON.stringify(message)));
+        } catch (error) {
+          console.warn('Could not announce the Stage View position to the relay:', error);
         }
       };
       socket.onmessage = (event) => {
@@ -103,6 +119,17 @@ export default function useStageSync(onStateUpdate) {
       socketRef.current = null;
     }
 
+    // A phone that was locked mid-song comes back without waiting out the
+    // backoff delay.
+    function handleVisibilityChange() {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      const currentSocket = socketRef.current;
+      if (currentSocket && currentSocket.readyState === WebSocket.OPEN) return;
+      window.clearTimeout(reconnectTimer);
+      reconnectAttempt = 0;
+      connect();
+    }
+
     sendRef.current = (message) => {
       const socket = socketRef.current;
       if (socket && socket.readyState === WebSocket.OPEN) {
@@ -119,6 +146,7 @@ export default function useStageSync(onStateUpdate) {
     };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     connect();
 
     return () => {
@@ -126,6 +154,7 @@ export default function useStageSync(onStateUpdate) {
       window.clearTimeout(reconnectTimer);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       sendRef.current = () => false;
       socketRef.current?.close();
       socketRef.current = null;
@@ -136,7 +165,12 @@ export default function useStageSync(onStateUpdate) {
     connected,
     online,
     clearPending: () => { pendingRef.current = {}; },
-    sendChangeSong: (setlistId, songId) => sendRef.current({ type: 'CHANGE_SONG', setlistId, songId }),
+    sendChangeSong: (setlistId, songId, categoryId = '') => sendRef.current({
+      type: 'CHANGE_SONG',
+      setlistId,
+      songId,
+      categoryId,
+    }),
     sendTranspose: (transpose) => sendRef.current({ type: 'TRANSPOSE', transpose }),
     sendAutoScroll: (autoScroll, scrollSpeed) => sendRef.current({
       type: 'AUTO_SCROLL',

@@ -1,18 +1,57 @@
 const CACHE_NAME = 'setlist-stage-shell-v1';
+const SHELL_PATH = '/stage';
+// On a venue hotspot with no relay the connection can hang instead of
+// failing; after this long the cached app opens so the gig is not delayed.
+const NAVIGATION_TIMEOUT_MS = 3000;
+
+function assetPathsIn(html) {
+  return [...new Set(html.match(/(?:src|href)="(\/assets\/[^"]+)"/g) || [])]
+    .map((attribute) => attribute.slice(attribute.indexOf('"') + 1, -1));
+}
+
+// Cache the assets an HTML page references, then the HTML itself, so the
+// cache never holds new HTML that points at files it does not have. Caching
+// is best effort: a file that fails now is cached later by the /assets
+// handler when the page loads it.
+async function cacheShell(response) {
+  const cache = await caches.open(CACHE_NAME);
+  const html = await response.clone().text();
+  const assetPaths = assetPathsIn(html);
+  const results = await Promise.allSettled(assetPaths.map(async (assetPath) => {
+    if (await cache.match(assetPath)) return;
+    const assetResponse = await fetch(assetPath, { cache: 'no-store' });
+    if (!assetResponse.ok) throw new Error(`Unable to cache ${assetPath} for offline use.`);
+    await cache.put(assetPath, assetResponse);
+  }));
+  await cache.put(SHELL_PATH, response);
+  if (results.some((result) => result.status === 'rejected')) return;
+  await pruneStaleBuilds(cache, new Set(assetPaths));
+}
+
+// Drop scripts and styles from older builds once the current build is fully
+// cached. Other files (fonts, images) may be referenced from CSS rather than
+// the HTML, so they are kept.
+async function pruneStaleBuilds(cache, current) {
+  const cachedRequests = await cache.keys();
+  await Promise.all(cachedRequests
+    .filter((request) => {
+      const { pathname } = new URL(request.url);
+      return pathname.startsWith('/assets/') && /\.(?:js|css)$/.test(pathname) && !current.has(pathname);
+    })
+    .map((request) => cache.delete(request)));
+}
+
+function fetchWithTimeout(request, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const response = await fetch('/stage', { cache: 'no-store' });
+    const response = await fetch(SHELL_PATH, { cache: 'no-store' });
     if (!response.ok) throw new Error('Unable to precache the Stage View app shell.');
-    const html = await response.clone().text();
-    await cache.put('/stage', response);
-    const assetPaths = [...new Set(html.match(/(?:src|href)="(\/assets\/[^"]+)"/g) || [])]
-      .map((attribute) => attribute.slice(attribute.indexOf('"') + 1, -1));
-    await Promise.all(assetPaths.map(async (assetPath) => {
-      const assetResponse = await fetch(assetPath, { cache: 'no-store' });
-      if (assetResponse.ok) await cache.put(assetPath, assetResponse);
-    }));
+    await cacheShell(response);
     await self.skipWaiting();
   })());
 });
@@ -32,17 +71,20 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/ws') return;
 
-  if (request.mode === 'navigate' && url.pathname === '/stage') {
+  const isStageNavigation = request.mode === 'navigate' &&
+    (url.pathname === SHELL_PATH || url.pathname === `${SHELL_PATH}/`);
+  if (isStageNavigation) {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS);
         if (response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put('/stage', response.clone());
+          event.waitUntil(cacheShell(response.clone()).catch(() => {}));
+          return response;
         }
-        return response;
+        // A captive portal or proxy error page is worse than the saved app.
+        return (await caches.match(SHELL_PATH)) || response;
       } catch {
-        return (await caches.match('/stage')) || Response.error();
+        return (await caches.match(SHELL_PATH)) || Response.error();
       }
     })());
     return;
@@ -54,8 +96,8 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       const response = await fetch(request);
       if (response.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(request, response.clone());
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
       }
       return response;
     })());
