@@ -233,9 +233,9 @@ A single family of warm paper and brown ink, with one leather tone for the spine
 
 ## Layout
 
-The console is a fixed leather sidebar (`--sidebar-width`, 252px) plus a paper content area with a 64px top bar. Content is table-first: the song library is a full table above 1240px and becomes stacked cards at 1240px and below so it never scrolls sideways. Panels sit in grids that collapse to one column between 1050px and 650px depending on the screen.
+The console is a fixed leather sidebar (`--sidebar-width`, 252px) plus a paper content area under a 64px top bar. The top bar is window chrome on the same paper as the page, split from it by a hairline: the breadcrumb on the left, Team code and Sign out as quiet icon-and-label buttons on the right (no bordered boxes; the sidebar footer already names the band and person). Content is table-first: the song library is a full table above 1240px and becomes stacked cards at 1240px and below so it never scrolls sideways. Panels sit in grids that collapse to one column between 1050px and 650px depending on the screen.
 
-**One column for every page.** Each workspace page sits in the same centered column: at most 1280px wide (`--page-max`), with a 16–40px gutter (`--page-gutter`), 32px above the page header (20px on phones). Pages use `.page` for the frame and `.page-header` for the title, a Lead subtitle in Faded Ink, and the page's actions on the right. Pages built from full-width bands (Setlist Builder, Edit Song) pad each band with `--page-inline`, and so does the top bar, so the breadcrumb, every page title and every panel share one left and right edge at any width. A page never sets its own max-width or percentage padding.
+**One column for every page, anchored to the sidebar.** Each workspace page sits in the same column: it starts one gutter (`--page-gutter`, 16–40px) from the sidebar and is at most 1440px wide (`--page-max`); on big screens the extra width falls to the right. It is not centered: a centered column next to a sidebar leaves a gap that makes the page float away from its navigation. Pages use `.page` for the frame and `.page-header` for the title, a Lead subtitle in Faded Ink, and the page's actions on the right, 32px below the top bar (20px on phones). Full-width bands (Edit Song) pad with `--page-start` and `--page-end` so their content keeps the same edges. The breadcrumb starts at the same left edge as every page title and panel. A page never sets its own max-width or percentage padding, and never adds full-width tinted bands of its own: one surface (paper) under the top bar, with cream panels on it.
 
 At 700px and below the sidebar and top bar give way to a bottom tab bar (see Navigation). The shell becomes a column, the page scrolling above the tab bar, so bars that stick to the bottom of a page (the Setlist Builder save bar) are `position: sticky` and land on top of the tab bar on their own.
 
@@ -291,6 +291,12 @@ Quiet, pressed-card buttons; the brown one is the only loud one.
 - **Phone (700px and below):** a Spine Leather tab bar at the bottom, in thumb reach: Builder, Setlists, Songs, Stage and More, each an icon over an 11px label. The current tab turns cream and bold with a pill of cream wash behind its icon. Song tasks (Add Song, Chord Builder, editing) keep Songs lit, because the library is where they start. **More** opens a sheet from the bottom over the Scrim: the band and person at the top, then Add Song, Chord Builder and Team Members (Leader only), then Team code and Sign out. The sheet traps focus, closes on Escape or a tap outside, and returns focus to More. There is no top bar on phones; each page's own header names it.
 - **Icons:** Lucide outline icons, 1.75 stroke, 18px in the sidebar and 22px in the tab bar, always beside or above a text label and hidden from screen readers. One icon per page, shared by the sidebar and the tab bar. No Unicode glyphs or emoji as icons (the ♪ logo mark is the brand, not an icon).
 
+### Save dock
+An editor whose work is saved in one step (Setlist Builder) ends in a checkout-style dock: a cream bar with the floating shadow, the width of the page column, sticky 16px above the bottom (12px above the tab bar on phones). The running totals sit on the left (Lead count, Small detail line), the one Saddle Brown Save on the right, with a quiet Cancel beside it while editing. There is no second Save elsewhere on the page.
+
+### Icon buttons
+Row-level actions are 32px square icon buttons (Lucide, 16px): Faded Ink on a clear ground, a cream tile with a Pressed Edge border on hover, 35% opacity when disabled, Rust Ink on hover for deletes. Each has an aria-label naming the action and its object ("Move Opening up"). An add action in a picking list is a 36px square with a plus; it fills Saddle Brown on hover and turns into a check on Saddle Tint once the item is in the chosen group.
+
 ### Segmented switch
 Three or fewer mutually exclusive choices that change the form below them, such as Log in, Create band and Join band on the login card. A Tab Beige track with a 3px inset; the chosen segment is a Cream Leaf tile with a Pencil Rule border and bold Walnut Ink, the others Faded Ink. It stays quiet on purpose: the form's submit button is that region's one Saddle Brown control. Built from native radio buttons, so arrow keys move between segments. A one-line hint under it explains the chosen option and keeps two lines of height so switching never moves the form.
 
@@ -311,7 +317,8 @@ The signature surface. Lyrics in Stage Ink on Stage Paper (light) or near-white 
 - **Do** keep every text size at 11px or larger.
 - **Do** give every interactive element the shared 2px focus outline.
 - **Do** let tables become cards (1240px) and the sidebar become a bottom tab bar (700px) instead of scrolling sideways.
-- **Do** put every page in the shared column (`.page`, `.page-header`, `--page-inline`); never give one page its own width or alignment.
+- **Do** put every page in the shared column (`.page`, `.page-header`, `--page-start` and `--page-end`), anchored to the sidebar; never give one page its own width, alignment or full-width band.
+- **Do** turn tables into cards on phones (Song Library at 1240px, Team Members at 750px) rather than letting them scroll sideways.
 - **Do** keep amber for chords and selected controls inside Stage View.
 
 - **Do** offer Undo after a delete instead of asking "Are you sure?". Keep confirmations for actions that cannot be undone.

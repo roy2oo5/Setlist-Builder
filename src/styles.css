@@ -246,7 +246,6 @@
     justify-content: center;
     width: 32px;
   }
-  .avatar--small { height: 30px; width: 30px; }
   .main-content { flex: 1; min-width: 0; }
   .topbar {
     align-items: center;
@@ -255,12 +254,11 @@
     gap: 16px;
     height: var(--topbar-height);
     justify-content: space-between;
-    padding: 0 var(--page-inline);
+    padding: 0 var(--page-gutter);
   }
   .breadcrumb { font-size: var(--text-body); }
   .breadcrumb b { color: var(--brown-2); font-weight: 400; margin: 0 10px; }
-  .profile-button { align-items: center; display: flex; gap: 9px; }
-  .topbar-actions { align-items: center; display: flex; gap: 12px; }
+  .topbar-actions { align-items: center; display: flex; gap: 4px; }
   .team-code-button, .sign-out-button {
     border-radius: var(--radius-control);
     font: 600 var(--text-small) var(--font-ui);
@@ -272,12 +270,11 @@
   @media (max-width: 700px) {
     h1 { font-size: var(--text-display); }
   }
-  /* The page frame: every workspace page sits in one centered column
-     (--page-max wide, --page-gutter at the sides), so titles and panels start
-     at the same edge on every page and line up with the top bar. Pages built
-     from full-width bands (Setlist Builder, Edit Song) pad each band with
-     --page-inline instead. */
-  .page { padding: var(--page-top) var(--page-inline) var(--page-bottom); }
+  /* The page frame: every workspace page sits in one column anchored to the
+     sidebar (--page-start from it, at most --page-max wide), so titles and
+     panels start at the same edge on every page. Full-width bands (Edit
+     Song) pad with --page-start and --page-end instead. */
+  .page { padding: var(--page-top) var(--page-end) var(--page-bottom) var(--page-start); }
   .page-header {
     align-items: flex-end;
     display: flex;
@@ -597,7 +594,7 @@
     display: flex;
     gap: 20px;
     justify-content: space-between;
-    padding: 16px var(--page-inline);
+    padding: 16px var(--page-end) 16px var(--page-start);
   }
   .edit-song-identity { align-items: center; display: flex; flex: 1 1 0; gap: 11px; min-width: 0; }
   .edit-song-identity > div { min-width: 0; }
@@ -648,7 +645,7 @@
     display: grid;
     gap: 20px;
     grid-template-columns: minmax(0, 7fr) minmax(320px, 5fr);
-    padding: 24px var(--page-inline);
+    padding: 24px var(--page-end) 24px var(--page-start);
   }
   .edit-main { min-width: 0; }
   .edit-palette, .chordpro-editor { border-radius: var(--radius-panel); padding: 17px; }
@@ -753,7 +750,7 @@
   }
   .preview-tools { display: flex; gap: 5px; justify-content: flex-end; margin-top: 10px; }
   .preview-tools button { font-size: var(--text-label); }
-  .edit-footer { align-items: center; display: flex; gap: 15px; justify-content: space-between; padding: 15px var(--page-inline); }
+  .edit-footer { align-items: center; display: flex; gap: 15px; justify-content: space-between; padding: 15px var(--page-end) 15px var(--page-start); }
   .edit-footer > span { color: var(--brown-2); font-size: var(--text-label); }
   .edit-footer > span:nth-child(2) { color: var(--brown); }
   .edit-footer > div { display: flex; gap: 8px; }
@@ -764,7 +761,7 @@
     .edit-header-actions { justify-content: flex-start; }
   }
   @media (max-width: 650px) {
-    .edit-grid { grid-template-columns: 1fr; padding: 16px var(--page-inline); }
+    .edit-grid { grid-template-columns: 1fr; padding: 16px var(--page-end) 16px var(--page-start); }
     .edit-song-identity h1 { font-size: var(--text-lead); overflow-wrap: anywhere; white-space: normal; }
     .edit-song-identity p { white-space: normal; }
     .edit-palette > div:first-child { align-items: flex-start; flex-direction: column; }
@@ -809,104 +806,6 @@
     .stage-toolbar__left h1 { font-size: var(--text-title); white-space: normal; }
     .stage-controls { gap: 5px; }
   }
-  .setlist-header { display: grid; gap: 20px; grid-template-columns: minmax(280px, 1fr) auto; }
-  .setlist-header p { color: var(--brown-2); font-size: var(--text-small); margin: 8px 0 0; }
-  .setlist-header p b { color: var(--brown); }
-  .setlist-header p span { background: var(--beige); padding: 3px 6px; }
-  .setlist-header-actions { align-items: center; display: flex; gap: 8px; }
-  .setlist-header-actions button { border-radius: var(--radius-control); padding: 11px 13px; }
-  .setlist-header-actions .amber-button { font-weight: 700; }
-  .setlist-metrics { display: grid; gap: 8px; grid-column: 1 / -1; grid-template-columns: repeat(6, 1fr); }
-  .setlist-metrics > div { border-radius: var(--radius-control); display: flex; flex-direction: column; gap: 5px; padding: 11px; }
-  .setlist-metrics small { font-size: var(--text-label); letter-spacing: .08em; }
-  .setlist-metrics strong { font-size: var(--text-title); }
-  .setlist-metrics span { color: var(--brown); font: var(--text-label) var(--font-ui); }
-  .setlist-columns {
-    display: grid;
-    gap: 20px;
-    grid-template-columns: minmax(280px, 38%) minmax(0, 62%);
-  }
-  .setlist-card-heading { align-items: center; display: flex; justify-content: space-between; }
-  .setlist-card-heading h2 { font-size: var(--text-title); margin: 0; }
-  .setlist-card-heading span {
-    background: var(--beige);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    color: var(--brown-2);
-    font: 700 var(--text-label) var(--font-ui);
-    letter-spacing: .06em;
-    padding: 4px 10px;
-  }
-  .library-search { border-radius: var(--radius-control); font-size: var(--text-body); margin-top: 15px; outline: 0; padding: 11px; width: 100%; }
-  .library-list {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    margin-top: 9px;
-    max-height: 580px;
-    overflow-y: auto;
-  }
-  .library-song {
-    align-items: center;
-    border-radius: var(--radius-control);
-    display: flex;
-    gap: 10px;
-    justify-content: space-between;
-    padding: 11px;
-  }
-  .library-song strong, .library-song small { display: block; }
-  .library-song strong { font-size: var(--text-body); }
-  .library-song small { font-size: var(--text-label); margin-top: 4px; }
-  .library-song small b { color: var(--brown); }
-  .library-song button { border-radius: var(--radius-tag); font-size: var(--text-label); padding: 7px 9px; white-space: nowrap; }
-  .library-song button:hover { background: var(--accent); color: var(--on-accent); }
-  .set-song {
-    align-items: center;
-    border-radius: var(--radius-control);
-    display: flex;
-    gap: 10px;
-    margin-bottom: 5px;
-    padding: 14px 11px;
-  }
-  .drag { color: var(--brown-2); font-size: var(--text-title); }
-  .song-index { color: var(--brown-2); font: var(--text-label) var(--font-ui); }
-  .set-song-info { flex: 1; min-width: 0; }
-  .set-song-info > strong, .set-song-info > span, .set-song-info > em, .set-song-info > small {
-    display: inline-block;
-    margin-right: 7px;
-  }
-  .set-song-info > strong { font-size: var(--text-body); }
-  .set-song-info > span { background: var(--beige); border-radius: var(--radius-tag); font-size: var(--text-label); padding: 3px 5px; }
-  .set-song-info > em {
-    background: var(--beige);
-    border-radius: var(--radius-pill);
-    color: var(--brown);
-    font: var(--text-label) var(--font-ui);
-    padding: 4px 6px;
-  }
-  .set-song-info > small { color: var(--brown-2); display: block; font-size: var(--text-label); margin-top: 5px; }
-  .set-song-info > small b { color: var(--brown); }
-  .set-song-info > small i { color: var(--brown); }
-  .set-song-actions { align-items: center; display: flex; gap: 5px; }
-  .set-song-actions span, .set-song-actions button {
-    border-radius: var(--radius-tag);
-    font: var(--text-label) var(--font-ui);
-    padding: 6px;
-    white-space: nowrap;
-  }
-  .set-song-actions button:hover { color: var(--brown); }
-  .setlist-footer {
-    align-items: center;
-    bottom: 0;
-    display: flex;
-    gap: 18px;
-    justify-content: space-between;
-  }
-  .setlist-footer > div:first-child { align-items: center; display: flex; flex-wrap: wrap; gap: 7px; }
-  .setlist-footer strong { font-size: var(--text-body); }
-  .setlist-footer small { color: var(--brown); font: var(--text-label) var(--font-ui); }
-  .setlist-footer > div:last-child { display: flex; gap: 7px; }
-  .setlist-footer button { border-radius: var(--radius-control); padding: 10px 12px; white-space: nowrap; }
   /* One visible keyboard focus ring across the console (WCAG 2.4.7). It wins
      over the older outline resets, some of which had no focus style at all. */
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(.offline-stage *) {
@@ -1043,90 +942,109 @@
   .sidebar__footer > div { flex: 1; min-width: 0; }
   .sidebar__footer strong { font-size: var(--text-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sidebar__footer span:not(.avatar) { font-size: var(--text-label); }
-  .profile-button {
-    border-radius: var(--radius-pill);
-    font-size: var(--text-small);
-    font-weight: 600;
-    gap: 8px;
-    min-height: 40px;
-    padding: 4px 11px 4px 5px;
-    transition: background .15s ease, border-color .15s ease;
-  }
-  .profile-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .profile-button .avatar--small { height: 28px; width: 28px; }
-  /* Setlist category workspace */
-  .setlist-page { display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-height)); min-height: calc(100dvh - var(--topbar-height)); }
-  .setlist-header {
-    align-items: end;
-    border-bottom: 1px solid var(--border);
-    display: grid;
-    gap: 16px;
-    grid-template-columns: minmax(280px, 1fr) auto;
-    padding: 24px var(--page-inline);
-  }
-  .setlist-title-block { display: flex; flex-direction: column; gap: 7px; }
-  .setlist-title-block label { font-size: var(--text-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-  .setlist-title-block input {
-    border-radius: var(--radius-control);
-    font-size: var(--text-heading);
-    font-weight: 700;
-    height: 48px;
-    max-width: 700px;
-    outline: none;
-    padding: 0 14px;
-    width: 100%;
-  }
-  .setlist-header-actions { display: flex; gap: 8px; }
-  .setlist-header-actions button, .category-actions button, .setlist-footer button, .set-song-actions button {
-    border-radius: var(--radius-control);
-    font-size: var(--text-small);
-    min-height: 38px;
-    padding: 8px 12px;
-  }
-  .setlist-metrics { display: flex; gap: 10px; grid-column: 1 / -1; }
-  .setlist-metrics > div {
-    align-items: baseline;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
+  /* Setlist Builder. A regular page in the column: the setlist's name as an
+     editable title with a one-line summary, the library and categories side
+     by side, and a checkout-style save dock that floats at the bottom. */
+  .setlist-page {
     display: flex;
-    gap: 8px;
-    min-width: 130px;
-    padding: 9px 12px;
+    flex-direction: column;
+    min-height: calc(100vh - var(--topbar-height));
+    min-height: calc(100dvh - var(--topbar-height));
+    padding-bottom: 16px;
   }
-  .setlist-metrics small { font-size: var(--text-label); letter-spacing: .08em; text-transform: uppercase; }
-  .setlist-metrics strong { font-size: var(--text-lead); }
+  .setlist-header { display: grid; gap: 4px; margin-bottom: 24px; }
+  .setlist-name-label { color: var(--brown-2); font-size: var(--text-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  /* Reads as the page title, behaves as a field: a border appears on hover
+     and focus, and the text lines up with the column edge. */
+  .setlist-name-input {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    color: var(--brown);
+    font: 700 var(--text-headline)/1.15 var(--font-ui);
+    letter-spacing: -.03em;
+    margin-left: -10px;
+    max-width: 760px;
+    padding: 4px 10px;
+    width: calc(100% + 10px);
+  }
+  .setlist-name-input::placeholder { color: var(--brown-2); font-weight: 600; opacity: .7; }
+  .setlist-name-input:hover { border-color: var(--border); }
+  .setlist-name-input:focus { background: var(--cream); border-color: var(--accent); }
+  .setlist-summary { color: var(--brown-2); font-size: var(--text-ui); margin: 2px 0 0; }
   .setlist-columns {
+    align-items: start;
     display: grid;
     gap: 20px;
-    grid-template-columns: minmax(260px, 32%) minmax(0, 68%);
-    padding: 22px var(--page-inline);
+    grid-template-columns: minmax(280px, 34%) minmax(0, 1fr);
+    margin-bottom: 24px;
   }
   .setlist-library, .setlist-categories { min-width: 0; }
   .setlist-library { background: var(--cream); border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 16px; }
-  .setlist-card-heading, .category-toolbar, .setlist-category header, .set-song, .setlist-footer {
-    align-items: center;
-    display: flex;
-    justify-content: space-between;
-  }
+  .setlist-card-heading, .category-toolbar, .setlist-category header, .set-song { align-items: center; display: flex; justify-content: space-between; }
   .setlist-card-heading h2, .category-toolbar h2 { font-size: var(--text-title); margin: 0; }
-  .setlist-card-heading span, .setlist-category header span { color: var(--brown-2); font-size: var(--text-label); }
-  .library-search { border-radius: var(--radius-control); height: 42px; margin: 14px 0 10px; padding: 0 12px; width: 100%; }
-  .setlist-category-select { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-  .setlist-category-select label { font-size: var(--text-label); font-weight: 700; text-transform: uppercase; }
-  .setlist-category-select select { border-radius: var(--radius-control); height: 38px; padding: 0 10px; width: 100%; }
-  .library-list { max-height: 540px; overflow-y: auto; }
-  .library-song { border: 1px solid var(--border); border-radius: var(--radius-control); margin-bottom: 7px; padding: 10px; }
-  .library-song strong { color: var(--brown); font-size: var(--text-body); }
-  .library-song small { font-size: var(--text-label); }
-  .library-song button { border-radius: var(--radius-pill); padding: 6px 9px; }
+  .setlist-card-heading span {
+    background: var(--beige);
+    border-radius: var(--radius-pill);
+    color: var(--brown-2);
+    font-size: var(--text-label);
+    font-weight: 700;
+    padding: 4px 10px;
+  }
+  .library-search { border-radius: var(--radius-control); font-size: var(--text-ui); height: 42px; margin: 14px 0 12px; padding: 0 12px; width: 100%; }
+  .setlist-category-select { display: grid; gap: 6px; margin-bottom: 12px; }
+  .setlist-category-select label { color: var(--brown-2); font-size: var(--text-label); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .setlist-category-select select { border-radius: var(--radius-control); font-size: var(--text-ui); height: 40px; padding: 0 10px; width: 100%; }
+  /* The library reads as one list (rows split by hairlines), not a stack of
+     boxes; each row ends in a square add button. */
+  .library-list {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    max-height: 540px;
+    overflow-y: auto;
+  }
+  .library-song {
+    align-items: center;
+    background: var(--cream);
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 10px 10px 10px 14px;
+    transition: background-color .15s ease;
+  }
+  .library-song + .library-song { border-top: 1px solid var(--border); }
+  .library-song:hover { background: var(--hover-paper); }
+  .library-song > div { min-width: 0; }
+  .library-song strong, .library-song small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .library-song strong { color: var(--brown); font-size: var(--text-body); font-weight: 700; }
+  .library-song small { color: var(--brown-2); font-size: var(--text-small); margin-top: 3px; }
+  .library-list .library-empty { padding: 24px; }
+  .add-song-button {
+    align-items: center;
+    background: var(--cream);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-control);
+    color: var(--brown);
+    display: inline-flex;
+    flex: 0 0 auto;
+    height: 36px;
+    justify-content: center;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    width: 36px;
+  }
+  .add-song-button:active { background: var(--accent-hover); color: var(--on-accent); }
+  /* Already in the chosen category: a quiet check instead of a plus. */
+  .add-song-button:disabled { background: var(--accent-tint); border-color: var(--accent-tint); color: var(--accent-hover); cursor: default; }
   .category-toolbar {
     background: var(--cream);
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
-    margin-bottom: 10px;
-    padding: 14px;
+    gap: 16px;
+    margin-bottom: 12px;
+    padding: 14px 14px 14px 18px;
   }
-  .category-toolbar p { color: var(--brown-2); font-size: var(--text-label); margin: 4px 0 0; }
+  .category-toolbar p { color: var(--brown-2); font-size: var(--text-small); margin: 4px 0 0; }
+  .category-toolbar .amber-button { flex: 0 0 auto; }
   .category-empty {
     background: var(--cream);
     border: 1px dashed var(--control-border);
@@ -1139,36 +1057,96 @@
     background: var(--cream);
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     overflow: hidden;
   }
   .setlist-category--active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .setlist-category header { background: var(--beige); cursor: pointer; padding: 12px 14px; }
-  .setlist-category header > div:first-child { display: flex; flex-direction: column; gap: 3px; }
+  .setlist-category header { background: var(--beige); cursor: pointer; gap: 12px; padding: 10px 10px 10px 16px; }
+  .setlist-category header > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .setlist-category header strong { color: var(--brown); font-size: var(--text-ui); }
-  .category-actions, .set-song-actions { display: flex; gap: 5px; }
-  .category-actions button, .set-song-actions button { min-height: 30px; padding: 5px 8px; }
+  .setlist-category header span { color: var(--brown-2); font-size: var(--text-small); }
+  .category-actions, .set-song-actions { display: flex; flex: 0 0 auto; gap: 4px; }
+  /* Small square icon buttons for reorder and remove. */
+  .icon-button {
+    align-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    color: var(--brown-2);
+    display: inline-flex;
+    height: 32px;
+    justify-content: center;
+    width: 32px;
+  }
+  .icon-button:disabled { cursor: not-allowed; opacity: .35; }
+  /* Hover fills only where hovering exists: on touch they would stick after a tap. */
+  @media (hover: hover) {
+    .add-song-button:hover:not(:disabled) { background: var(--accent); border-color: var(--accent-edge); color: var(--on-accent); }
+    .icon-button:hover:not(:disabled) { background: var(--cream); border-color: var(--control-border); color: var(--brown); }
+    .icon-button--danger:hover:not(:disabled) { color: var(--danger); }
+  }
+  /* Touch: the console makes every button 44px tall; keep these square. */
+  @media (pointer: coarse) {
+    .icon-button, .add-song-button { width: 44px; }
+  }
   .category-songs { padding: 8px; }
-  .category-songs > p { color: var(--brown-2); font-size: var(--text-small); margin: 8px; text-align: center; }
-  .set-song { border: 1px solid var(--border); border-radius: var(--radius-control); margin-bottom: 6px; padding: 9px 10px; }
-  .set-song:last-child { margin-bottom: 0; }
-  .set-song-info { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; padding: 0 10px; }
-  .set-song-info strong { font-size: var(--text-body); }
-  .set-song-info span { font-size: var(--text-label); }
-  .setlist-footer {
-    border-top: 1px solid var(--border);
-    bottom: 0;
+  .category-songs > p { color: var(--brown-2); font-size: var(--text-small); margin: 10px; text-align: center; }
+  .set-song { border-radius: var(--radius-control); gap: 10px; padding: 6px 6px 6px 10px; }
+  .set-song + .set-song { border-top: 1px solid var(--border); border-top-left-radius: 0; border-top-right-radius: 0; }
+  .set-song:hover { background: var(--hover-paper); }
+  .song-index { color: var(--brown-2); font: 600 var(--text-small) var(--font-mono); }
+  .set-song-info { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+  .set-song-info strong { color: var(--brown); font-size: var(--text-body); }
+  .set-song-info span { color: var(--brown-2); font-size: var(--text-small); }
+  /* The save dock floats above the page, so it takes the floating shadow. */
+  .setlist-dock {
+    align-items: center;
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    bottom: 16px;
+    box-shadow: var(--shadow-float);
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
     margin-top: auto;
-    padding: 11px var(--page-inline);
+    padding: 10px 10px 10px 20px;
     position: sticky;
     z-index: 10;
   }
-  .setlist-footer strong { color: var(--brown); font-size: var(--text-small); }
-  @media (max-width: 900px) {
-    .setlist-header { grid-template-columns: 1fr; }
-    .setlist-header-actions { width: 100%; }
-    .setlist-metrics { flex-wrap: wrap; }
+  .setlist-dock__summary { display: grid; gap: 2px; min-width: 0; }
+  .setlist-dock__summary strong { color: var(--brown); font-size: var(--text-lead); }
+  .setlist-dock__summary span { color: var(--brown-2); font-size: var(--text-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .setlist-dock__actions { align-items: center; display: flex; flex: 0 0 auto; gap: 8px; }
+  .setlist-dock__save { font-weight: 700; min-height: 44px; min-width: 150px; padding: 0 22px; }
+  .setlist-dock__cancel {
+    background: transparent;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-control);
+    color: var(--brown);
+    font-size: var(--text-body);
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .setlist-dock__cancel:hover { background: var(--hover-paper); }
+  @media (max-width: 1100px) {
     .setlist-columns { grid-template-columns: 1fr; }
+    /* Stacked, the library scrolls inside its own box so the categories
+       stay a short scroll away instead of below every song. */
+    .library-list { max-height: min(420px, 55vh); }
+  }
+  @media (max-width: 700px) {
+    .setlist-page {
+      min-height: calc(100vh - var(--tabbar-height) - env(safe-area-inset-bottom, 0px));
+      min-height: calc(100dvh - var(--tabbar-height) - env(safe-area-inset-bottom, 0px));
+      padding-bottom: 12px;
+    }
+    .setlist-name-input { font-size: var(--text-display); }
+    .category-toolbar { align-items: stretch; flex-direction: column; }
+    .setlist-dock { bottom: 12px; gap: 12px; padding: 8px 8px 8px 16px; }
+    .setlist-dock__save { min-height: 48px; min-width: 0; padding: 0 18px; }
+    .setlist-dock__cancel { min-height: 48px; padding: 0 12px; }
   }
   .saved-setlist-detail > .saved-setlist-detail__heading {
     align-items: center;
@@ -1197,23 +1175,6 @@
     .saved-setlist-detail__actions button { min-height: 44px; }
     .saved-setlist-detail__actions .view-setlist-edit { grid-column: 1 / -1; }
   }
-  @media (max-width: 1100px) {
-    .setlist-columns { grid-template-columns: 1fr; }
-    .library-list { max-height: none; }
-  }
-  @media (max-width: 700px) {
-    .setlist-header { grid-template-columns: 1fr; padding: 20px var(--page-inline); }
-    .setlist-header-actions { flex-wrap: wrap; }
-    .setlist-header-actions button { flex: 1; }
-    /* One row of three, number under its label, instead of wrapping 2 + 1. */
-    .setlist-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .setlist-metrics > div { flex-direction: column; gap: 4px; min-width: 0; padding: 9px 10px; }
-    .setlist-columns { padding: 16px var(--page-inline); }
-    .set-song { align-items: flex-start; flex-wrap: wrap; }
-    .set-song-actions { margin-left: 45px; width: calc(100% - 45px); }
-    .setlist-page { min-height: calc(100vh - var(--tabbar-height) - env(safe-area-inset-bottom, 0px)); min-height: calc(100dvh - var(--tabbar-height) - env(safe-area-inset-bottom, 0px)); }
-    .setlist-footer { gap: 12px; padding: 10px var(--page-inline); }
-  }
   .app-shell { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   .main-content {
     height: 100vh;
@@ -1226,7 +1187,23 @@
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar) transparent;
   }
-  .topbar { position: sticky; top: 0; z-index: 15; }
+  /* The top bar is window chrome on the same paper as the page, split from it
+     by a hairline, so it never reads as a separate stripe. */
+  .topbar { background: var(--paper); color: var(--brown); position: sticky; top: 0; z-index: 15; }
+  .topbar-action {
+    align-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    color: var(--brown-2);
+    display: inline-flex;
+    font: 600 var(--text-body) var(--font-ui);
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 10px;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .topbar-action:hover { background: var(--hover-paper); border-color: var(--border); color: var(--brown); }
   .stage-app-shell { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
   .stage-app-shell > .view-stage {
     height: 100vh;
@@ -1605,6 +1582,39 @@
     .members-password-panel { grid-template-columns: 1fr; padding: 17px; }
     .members-list-panel { padding: 17px; }
   }
+  /* Phones: each member is a card on the page (the panel drops its box so
+     cards never sit inside a card): name and role on top, phone and joined
+     date as labelled lines, the action full width at the bottom. */
+  @media (max-width: 750px) {
+    .members-list-panel { background: transparent; border: 0; padding: 0; }
+    .members-table-wrap { overflow: visible; }
+    .members-table { min-width: 0; }
+    .members-table thead { display: none; }
+    .members-table, .members-table tbody, .members-table tr, .members-table td { display: block; }
+    .members-table tbody { display: grid; gap: 10px; margin-top: 12px; }
+    .members-table tr {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      display: grid;
+      gap: 6px 12px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 14px 16px;
+    }
+    .members-table td { border: 0; padding: 0; white-space: normal; }
+    .members-table td[data-label="Name"] { align-self: center; font-size: var(--text-ui); grid-column: 1; grid-row: 1; overflow-wrap: anywhere; }
+    .members-table td[data-label="Access"] { grid-column: 2; grid-row: 1; justify-self: end; }
+    .members-table td[data-label="Phone"], .members-table td[data-label="Joined"] { color: var(--brown); display: flex; gap: 8px; grid-column: 1 / -1; }
+    .members-table td[data-label="Phone"]::before, .members-table td[data-label="Joined"]::before {
+      color: var(--brown-2);
+      content: attr(data-label);
+      flex: 0 0 56px;
+      font-size: var(--text-small);
+      line-height: 1.6;
+    }
+    .members-table__action { grid-column: 1 / -1; margin-top: 6px; }
+    .members-table__action .member-role-button { min-height: 40px; width: 100%; }
+  }
   .chord-canvas-actions { align-items: center; display: flex; gap: 8px; }
   .chord-canvas-actions button { border-radius: var(--radius-tag); padding: 6px 9px; }
   .add-chord-box { font-size: var(--text-small); }
@@ -1831,18 +1841,14 @@
   .main-content,
   .login-page,
   .song-page,
-  .setlist-page,
   .view-stage,
   .library-table-wrap,
-  .library-list,
-  .setlist-columns,
   .chord-split,
   .edit-grid {
     background: var(--paper);
     color: var(--brown);
   }
   .sidebar { background: var(--leather); color: var(--cream); border-right: 1px solid var(--leather-edge); }
-  .topbar,
   .login-card,
   .song-workspace,
   .fetch-panel,
@@ -1853,7 +1859,6 @@
   .library-table,
   .library-table tbody,
   .library-table td,
-  .library-song,
   .chord-toolbar,
   .chord-panel,
   .token-canvas,
@@ -1869,16 +1874,11 @@
   .tablet-heading,
   .tablet-content,
   .edit-footer,
-  .setlist-header,
-  .setlist-metrics > div,
-  .set-song,
-  .setlist-footer,
   .stage-toolbar {
     background: var(--cream);
     color: var(--brown);
     border-color: var(--border);
   }
-  .topbar,
   .library-table th,
   .chord-toolbar,
   .edit-command-bar,
@@ -1887,10 +1887,7 @@
   .tablet-status,
   .chord-actions,
   .edit-footer,
-  .setlist-header,
-  .setlist-footer,
-  .stage-toolbar,
-  .setlist-metrics > div {
+  .stage-toolbar {
     background: var(--beige);
     color: var(--brown);
     border-color: var(--border-strong);
@@ -1926,12 +1923,9 @@
   .font-control button,
   .stage-control,
   .preview-tools button,
-  .setlist-header-actions button,
-  .set-song-actions button,
   .song-actions button,
   .time-pills button,
-  .section-buttons button,
-  .library-song button {
+  .section-buttons button {
     background: var(--control);
     color: var(--brown);
     border: 1px solid var(--control-border);
@@ -1964,17 +1958,14 @@
   .set-song-info strong,
   .tablet-heading,
   .tablet-content,
-  .breadcrumb strong,
-  .profile-button {
+  .breadcrumb strong {
     color: var(--brown);
   }
   .login-subtitle,
   .breadcrumb,
-  .profile-button,
   .sidebar__footer span,
   .section-title span,
   .lyrics-meta,
-  .setlist-header p,
   .stage-toolbar small,
   .tablet-status,
   .tablet-content label,
@@ -2033,20 +2024,7 @@
   /* .sidebar__footer .avatar outranks the sidebar secondary-text rule, which
      would otherwise paint the initial in faded ink on tan (2.8:1). */
   .avatar, .sidebar__footer .avatar { background: var(--accent-soft); color: var(--brown); }
-  .profile-button { background: var(--cream); border: 1px solid var(--border); color: var(--brown); }
-  .profile-button:hover { background: var(--hover-paper); border-color: var(--control-border); }
-  .setlist-page { background: var(--paper); color: var(--brown); }
-  .setlist-header { background: var(--cream); }
-  .setlist-title-block input { background: var(--cream); border: 1px solid var(--border); color: var(--brown); }
-  .setlist-header-actions button:first-child { background: var(--control); color: var(--brown); }
-  .setlist-metrics > div { background: var(--beige); }
-  .setlist-metrics small { color: var(--brown-2); }
-  .setlist-metrics strong { color: var(--brown); }
   .library-search { background: var(--cream); border: 1px solid var(--border); color: var(--brown); }
-  .library-song { background: var(--beige); }
-  .library-song button { background: var(--control); }
-  .category-actions button, .set-song-actions button { background: var(--cream); color: var(--brown); }
-  .setlist-footer { background: var(--cream); }
   .fetch-message { color: var(--brown-2); }
   .view-setlist-export { background: var(--control); border: 1px solid var(--control-border); color: var(--brown); }
   .view-setlist-edit { background: var(--accent); border: 1px solid var(--accent-edge); color: var(--on-accent); }

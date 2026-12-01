@@ -1,10 +1,15 @@
 // Setlist Builder: create or edit a setlist and its categories.
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { ArrowDown, ArrowUp, Check, Plus, Trash2, X } from 'lucide-react';
 import { undoableActions } from '../utils/undoableActions';
 import { useLocation } from 'react-router-dom';
 import { adminRequest } from '../api/adminClient';
+import { countLabel } from '../utils/messages';
 import { showNotice } from '../utils/noticeStore';
 import useAppNavigate from '../hooks/useAppNavigate';
+
+// Row-sized icons for the library and category controls.
+const ROW_ICON = { 'aria-hidden': true, size: 16, strokeWidth: 2 };
 
 export function SetlistBuilderPage() {
   const hiddenIds = useSyncExternalStore(undoableActions.subscribe, undoableActions.getSnapshot);
@@ -152,22 +157,14 @@ export function SetlistBuilderPage() {
   const saveLabel = saving ? 'Saving...' : pushed ? 'Saved' : editSetlistID ? 'Save Changes' : 'Save Setlist';
 
   return (
-    <div className="setlist-page">
+    <div className="page setlist-page">
       <h1 className="visually-hidden">{editSetlistID ? 'Edit setlist' : 'Setlist Builder'}</h1>
       <header className="setlist-header">
-        <div className="setlist-title-block">
-          <label>{editSetlistID ? 'Edit setlist name' : 'Setlist name'}</label>
-          <input onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Friday Gig" value={title} />
-        </div>
-        <div className="setlist-header-actions">
-          {editSetlistID && <button onClick={() => appNavigate(`/admin/setlists/view?selected=${encodeURIComponent(editSetlistID)}`)} type="button">Cancel Edit</button>}
-          <button className="amber-button" disabled={saving} onClick={pushStage} type="button">{saveLabel}</button>
-        </div>
-        <div className="setlist-metrics">
-          <div><small>Categories</small><strong>{categories.length}</strong></div>
-          <div><small>Total songs</small><strong>{totalSongs}</strong></div>
-          <div><small>Library songs</small><strong>{librarySongs.length}</strong></div>
-        </div>
+        <label className="setlist-name-label" htmlFor="setlist-name">{editSetlistID ? 'Edit setlist name' : 'Setlist name'}</label>
+        <input className="setlist-name-input" id="setlist-name" onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Friday Gig" value={title} />
+        <p className="setlist-summary">
+          {countLabel(categories.length, 'category', 'categories')} · {countLabel(totalSongs, 'song', 'songs')} · {countLabel(librarySongs.length, 'song', 'songs')} in the library
+        </p>
       </header>
 
       <div className="setlist-columns">
@@ -176,39 +173,54 @@ export function SetlistBuilderPage() {
             <h2>Song Library</h2>
             <span>{librarySongs.length} songs</span>
           </div>
-          <input className="library-search" onChange={(event) => setSearch(event.target.value)} placeholder="Search songs" value={search} />
+          <input aria-label="Search songs" className="library-search" onChange={(event) => setSearch(event.target.value)} placeholder="Search songs" value={search} />
           <div className="setlist-category-select">
-            <label>Add selected song to</label>
-            <select value={activeCategoryID} onChange={(event) => setActiveCategoryID(event.target.value)}>
+            <label htmlFor="add-to-category">Add songs to</label>
+            <select id="add-to-category" value={activeCategoryID} onChange={(event) => setActiveCategoryID(event.target.value)}>
               <option value="">Select category</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
           </div>
           <div className="library-list">
-            {available.length === 0 ? <p className="library-empty">No songs available.</p> : available.map((song) => (
-              <div className="library-song" key={song.id}>
-                <div><strong>{song.title}</strong><small>{song.artist || 'Unknown artist'}{song.key ? ` • ${song.key}` : ''}{song.bpm ? ` • ${song.bpm} BPM` : ''}</small></div>
-                <button onClick={() => addSongToCategory(song)} type="button">+ Add</button>
-              </div>
-            ))}
+            {available.length === 0 ? <p className="library-empty">No songs available.</p> : available.map((song) => {
+              const added = Boolean(activeCategory?.songIds.includes(song.id));
+              return (
+                <div className={`library-song ${added ? 'library-song--added' : ''}`} key={song.id}>
+                  <div>
+                    <strong>{song.title}</strong>
+                    <small>{song.artist || 'Unknown artist'}{song.key ? ` • ${song.key}` : ''}{song.bpm ? ` • ${song.bpm} BPM` : ''}</small>
+                  </div>
+                  <button
+                    aria-label={added ? `${song.title} is in ${activeCategory.name}` : `Add ${song.title}${activeCategory ? ` to ${activeCategory.name}` : ''}`}
+                    className="add-song-button"
+                    disabled={added}
+                    onClick={() => addSongToCategory(song)}
+                    title={added ? `In ${activeCategory.name}` : activeCategory ? `Add to ${activeCategory.name}` : 'Add to a category'}
+                    type="button"
+                  >
+                    {added ? <Check {...ROW_ICON} strokeWidth={2.25} /> : <Plus {...ROW_ICON} strokeWidth={2.25} />}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </section>
 
         <section className="setlist-categories">
           <div className="category-toolbar">
             <div><h2>Setlist Categories</h2><p>Organize the gig playlist into sections.</p></div>
-            <button className="amber-button" onClick={addCategory} type="button">+ Add Category</button>
+            <button className="amber-button" onClick={addCategory} type="button"><Plus {...ROW_ICON} strokeWidth={2} />Add Category</button>
           </div>
           {categories.length === 0 ? (
             <div className="category-empty">Create a category, then add songs from the library.</div>
           ) : categories.map((category, categoryIndex) => (
             <article className={`setlist-category ${activeCategoryID === category.id ? 'setlist-category--active' : ''}`} key={category.id}>
               <header onClick={() => setActiveCategoryID(category.id)}>
-                <div><strong>{category.name}</strong><span>{category.songIds.length} songs</span></div>
+                <div><strong>{category.name}</strong><span>{countLabel(category.songIds.length, 'song', 'songs')}</span></div>
                 <div className="category-actions">
-                  <button title="Move category up" onClick={(event) => { event.stopPropagation(); moveCategory(category.id, -1); }} disabled={categoryIndex === 0} type="button">↑</button>
-                  <button title="Move category down" onClick={(event) => { event.stopPropagation(); moveCategory(category.id, 1); }} disabled={categoryIndex === categories.length - 1} type="button">↓</button>
-                  <button title="Delete category" onClick={(event) => { event.stopPropagation(); removeCategory(category.id); }} type="button">×</button>
+                  <button aria-label={`Move ${category.name} up`} className="icon-button" disabled={categoryIndex === 0} onClick={(event) => { event.stopPropagation(); moveCategory(category.id, -1); }} title="Move up" type="button"><ArrowUp {...ROW_ICON} /></button>
+                  <button aria-label={`Move ${category.name} down`} className="icon-button" disabled={categoryIndex === categories.length - 1} onClick={(event) => { event.stopPropagation(); moveCategory(category.id, 1); }} title="Move down" type="button"><ArrowDown {...ROW_ICON} /></button>
+                  <button aria-label={`Delete category ${category.name}`} className="icon-button icon-button--danger" onClick={(event) => { event.stopPropagation(); removeCategory(category.id); }} title="Delete category" type="button"><Trash2 {...ROW_ICON} /></button>
                 </div>
               </header>
               <div className="category-songs">
@@ -222,9 +234,9 @@ export function SetlistBuilderPage() {
                       <b className="song-index">{String(songIndex + 1).padStart(2, '0')}</b>
                       <div className="set-song-info"><strong>{song.title}</strong><span>{song.artist || 'Unknown artist'}{song.key ? ` • ${song.key}` : ''}{song.bpm ? ` • ${song.bpm} BPM` : ''}</span></div>
                       <div className="set-song-actions">
-                        <button onClick={() => moveSong(category.id, songIndex, -1)} disabled={songIndex === 0} type="button">↑</button>
-                        <button onClick={() => moveSong(category.id, songIndex, 1)} disabled={songIndex === category.songIds.length - 1} type="button">↓</button>
-                        <button onClick={() => removeSong(category.id, songID)} type="button">Remove</button>
+                        <button aria-label={`Move ${song.title} up`} className="icon-button" disabled={songIndex === 0} onClick={() => moveSong(category.id, songIndex, -1)} title="Move up" type="button"><ArrowUp {...ROW_ICON} /></button>
+                        <button aria-label={`Move ${song.title} down`} className="icon-button" disabled={songIndex === category.songIds.length - 1} onClick={() => moveSong(category.id, songIndex, 1)} title="Move down" type="button"><ArrowDown {...ROW_ICON} /></button>
+                        <button aria-label={`Remove ${song.title} from ${category.name}`} className="icon-button" onClick={() => removeSong(category.id, songID)} title="Remove from setlist" type="button"><X {...ROW_ICON} /></button>
                       </div>
                     </div>
                   );
@@ -234,7 +246,19 @@ export function SetlistBuilderPage() {
           ))}
         </section>
       </div>
-      <footer className="setlist-footer"><strong>{totalSongs} songs in setlist</strong><button className="amber-button" disabled={saving} onClick={pushStage} type="button">{saveLabel}</button></footer>
+
+      {/* Checkout-style save bar: floats over the page while you scroll, with
+          the running totals on the left and the one Save action on the right. */}
+      <footer aria-label="Save setlist" className="setlist-dock" role="region">
+        <div className="setlist-dock__summary">
+          <strong>{countLabel(totalSongs, 'song', 'songs')}</strong>
+          <span>{countLabel(categories.length, 'category', 'categories')}{title.trim() ? ` · ${title.trim()}` : ''}</span>
+        </div>
+        <div className="setlist-dock__actions">
+          {editSetlistID && <button className="setlist-dock__cancel" onClick={() => appNavigate(`/admin/setlists/view?selected=${encodeURIComponent(editSetlistID)}`)} type="button">Cancel Edit</button>}
+          <button className="amber-button setlist-dock__save" disabled={saving} onClick={pushStage} type="button">{saveLabel}</button>
+        </div>
+      </footer>
     </div>
   );
 }

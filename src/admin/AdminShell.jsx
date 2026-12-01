@@ -1,7 +1,7 @@
 // Navigation shared by the admin screens: the desktop sidebar, Team code and
 // Sign out. Phones use MobileNav instead of the sidebar and top bar.
 import React, { useRef, useState } from 'react';
-import { Guitar, ListMusic, ListPlus, MicVocal, Music, Plus, Users } from 'lucide-react';
+import { Guitar, KeyRound, ListMusic, ListPlus, LogOut, MicVocal, Music, Plus, Users } from 'lucide-react';
 import { adminRequest, clearAdminToken, getAdminUser } from '../api/adminClient';
 import { queueNoticeForNextPage } from '../utils/noticeStore';
 import { leaveGuard } from '../utils/leaveGuard';
@@ -64,7 +64,7 @@ export function TeamCodeButton() {
     buttonRef.current?.focus();
   }
   return <>
-    <button className="team-code-button" onClick={() => setOpen(true)} ref={buttonRef} type="button">Team code</button>
+    <button className="topbar-action" onClick={() => setOpen(true)} ref={buttonRef} type="button"><KeyRound {...ICON_PROPS} size={16} />Team code</button>
     <TeamCodeDialog onClose={close} open={open} />
   </>;
 }
@@ -84,5 +84,5 @@ export async function signOut() {
 }
 
 export function SignOutButton() {
-  return <button className="sign-out-button" onClick={signOut} type="button">Sign out</button>;
+  return <button className="topbar-action" onClick={signOut} type="button"><LogOut {...ICON_PROPS} size={16} />Sign out</button>;
 }

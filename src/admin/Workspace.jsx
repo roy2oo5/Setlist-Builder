@@ -74,7 +74,6 @@ export function Workspace() {
           <div className="breadcrumb"><span>{user?.band?.name || 'Band'}</span><b aria-hidden="true">/</b><strong>{label}</strong></div>
           <div className="topbar-actions">
             <TeamCodeButton />
-            <span className="profile-button"><span aria-hidden="true" className="avatar avatar--small">{(user?.name || 'L').slice(0, 1).toUpperCase()}</span>{user?.name || 'Leader'}</span>
             <SignOutButton />
           </div>
         </header>

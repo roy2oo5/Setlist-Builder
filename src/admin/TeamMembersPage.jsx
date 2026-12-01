@@ -114,11 +114,11 @@ export function TeamMembersPage() {
               <tbody>
                 {members.map((member) => (
                   <tr key={member.id}>
-                    <td><strong>{member.name}</strong></td>
-                    <td>{member.phone}</td>
-                    <td>{member.createdAt ? new Date(member.createdAt).toLocaleDateString() : 'Unknown'}</td>
-                    <td><span className={`member-role-badge ${member.role === 'admin' ? 'member-role-badge--admin' : ''}`}>{member.role === 'admin' ? 'Admin' : 'Member'}</span></td>
-                    <td>
+                    <td data-label="Name"><strong>{member.name}</strong></td>
+                    <td data-label="Phone">{member.phone}</td>
+                    <td data-label="Joined">{member.createdAt ? new Date(member.createdAt).toLocaleDateString() : 'Unknown'}</td>
+                    <td data-label="Access"><span className={`member-role-badge ${member.role === 'admin' ? 'member-role-badge--admin' : ''}`}>{member.role === 'admin' ? 'Admin' : 'Member'}</span></td>
+                    <td className="members-table__action">
                       <button
                         className={`member-role-button ${member.role === 'admin' ? 'member-role-button--revoke' : ''}`}
                         disabled={busyMemberId === member.id || (!passwordConfigured && member.role !== 'admin')}

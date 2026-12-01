@@ -87,17 +87,18 @@
   --print-wash: #eee;
   --print-chord: #7b4b22;
 
-  /* Console layout (DESIGN.md Layout): one content column for every page.
-     --page-inline is the side padding that keeps any full-width element's
-     content inside that column, so page headers, panels, full-bleed bands and
-     the top bar all share one left and right edge. Its % resolves against the
-     element that uses it, so use it on children of .main-content's pages. */
+  /* Console layout (DESIGN.md Layout): one content column for every page,
+     anchored to the sidebar. It starts --page-gutter from the sidebar and is
+     at most --page-max wide; extra width on big screens falls to the right.
+     Pad a page with --page-start and --page-end: the % in --page-end
+     resolves against the element that uses it (a child of .main-content). */
   --sidebar-width: 252px;
   --topbar-height: 64px;
   --tabbar-height: 60px;
-  --page-max: 1280px;
+  --page-max: 1440px;
   --page-gutter: clamp(16px, 3vw, 40px);
-  --page-inline: max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
+  --page-start: var(--page-gutter);
+  --page-end: max(var(--page-gutter), calc(100% - var(--page-max) - var(--page-gutter)));
   --page-top: 32px;
   --page-bottom: 56px;
 
