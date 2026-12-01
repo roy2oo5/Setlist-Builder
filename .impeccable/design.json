@@ -1,0 +1,506 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T15:04:46+00:00",
+  "title": "Design System: Setlist Builder",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Binder Paper",
+        "canonical": "oklch(95.4% 0.013 82.4)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#44423e",
+          "#63615c",
+          "#85827c",
+          "#a8a49e",
+          "#cdc9c1",
+          "#f3eee5"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream Leaf",
+        "canonical": "oklch(98.6% 0.013 82.4)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#43423e",
+          "#63615d",
+          "#85827d",
+          "#a8a59e",
+          "#cdc9c1",
+          "#f3eee5"
+        ]
+      },
+      "beige": {
+        "role": "neutral",
+        "displayName": "Tab Beige",
+        "canonical": "oklch(92.5% 0.021 79.1)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#272520",
+          "#45413c",
+          "#656059",
+          "#878178",
+          "#aba499",
+          "#d0c8bb",
+          "#f6eddf"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Pressed Card",
+        "canonical": "oklch(92.3% 0.027 80.2)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#28251f",
+          "#46413a",
+          "#666057",
+          "#888176",
+          "#aca496",
+          "#d2c8b8",
+          "#f8eddb"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Pencil Rule",
+        "canonical": "oklch(84.8% 0.030 77.5)",
+        "tonalRamp": [
+          "#0e0b06",
+          "#29241d",
+          "#474138",
+          "#686055",
+          "#8a8173",
+          "#aea393",
+          "#d4c7b4",
+          "#f9eddb"
+        ]
+      },
+      "brown": {
+        "role": "neutral",
+        "displayName": "Walnut Ink",
+        "canonical": "oklch(34.9% 0.037 52.9)",
+        "tonalRamp": [
+          "#150702",
+          "#322015",
+          "#523d30",
+          "#715c50",
+          "#917e73",
+          "#b2a197",
+          "#d5c6bd",
+          "#f8ece4"
+        ]
+      },
+      "brown-2": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "oklch(50.8% 0.033 65.3)",
+        "tonalRamp": [
+          "#120903",
+          "#2e2318",
+          "#4d3f32",
+          "#6e5e4e",
+          "#8f7f70",
+          "#b1a294",
+          "#d4c6ba",
+          "#f8ece1"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Saddle Brown",
+        "canonical": "oklch(55.9% 0.087 55.6)",
+        "tonalRamp": [
+          "#1b0400",
+          "#3c1b01",
+          "#5f3718",
+          "#845431",
+          "#a97551",
+          "#ca9978",
+          "#ebbfa1",
+          "#ffe6cb"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Pencil Shaving",
+        "canonical": "oklch(77.1% 0.078 72.0)",
+        "tonalRamp": [
+          "#140800",
+          "#32210c",
+          "#533e23",
+          "#765c3b",
+          "#9b7c55",
+          "#c29e71",
+          "#e7c294",
+          "#ffe8bf"
+        ]
+      },
+      "focus-ring": {
+        "role": "neutral",
+        "displayName": "Focus Graphite",
+        "canonical": "oklch(49.9% 0.076 55.5)",
+        "tonalRamp": [
+          "#1a0400",
+          "#3a1c04",
+          "#5d381c",
+          "#825536",
+          "#a2785a",
+          "#c39c81",
+          "#e5c1a9",
+          "#ffe7d2"
+        ]
+      },
+      "leather": {
+        "role": "neutral",
+        "displayName": "Spine Leather",
+        "canonical": "oklch(41.1% 0.036 58.4)",
+        "tonalRamp": [
+          "#140802",
+          "#312115",
+          "#513e2f",
+          "#705d4e",
+          "#917e71",
+          "#b2a195",
+          "#d5c6bb",
+          "#f9ece2"
+        ]
+      },
+      "leather-hover": {
+        "role": "neutral",
+        "displayName": "Worn Leather",
+        "canonical": "oklch(49.2% 0.041 62.5)",
+        "tonalRamp": [
+          "#130801",
+          "#302214",
+          "#503e2e",
+          "#725c49",
+          "#937e6c",
+          "#b4a191",
+          "#d7c6b7",
+          "#fbebdf"
+        ]
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "On Saddle",
+        "canonical": "oklch(98.7% 0.011 76.6)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#43423f",
+          "#63615d",
+          "#85827e",
+          "#a8a49f",
+          "#cdc8c3",
+          "#f2eee7"
+        ]
+      },
+      "stage-ink": {
+        "role": "stage",
+        "displayName": "Stage Ink",
+        "canonical": "oklch(25.9% 0.016 79.5)",
+        "tonalRamp": [
+          "#0e0a05",
+          "#29241c",
+          "#464139",
+          "#656159",
+          "#86827b",
+          "#a8a49f",
+          "#ccc9c4",
+          "#f1eeea"
+        ]
+      },
+      "stage-amber": {
+        "role": "stage",
+        "displayName": "Lamp Amber",
+        "canonical": "oklch(52.1% 0.119 62.9)",
+        "tonalRamp": [
+          "#200000",
+          "#421600",
+          "#673200",
+          "#8e5000",
+          "#b07235",
+          "#d19763",
+          "#f1bd8f",
+          "#ffe5bc"
+        ]
+      },
+      "stage-muted": {
+        "role": "stage",
+        "displayName": "Stage Muted",
+        "canonical": "oklch(50.1% 0.022 75.1)",
+        "tonalRamp": [
+          "#0f0a05",
+          "#2a241c",
+          "#484137",
+          "#696054",
+          "#898176",
+          "#aca499",
+          "#cfc8bf",
+          "#f4ede5"
+        ]
+      },
+      "stage-background": {
+        "role": "stage",
+        "displayName": "Stage Paper",
+        "canonical": "oklch(96.8% 0.010 87.5)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#262523",
+          "#43423f",
+          "#62615e",
+          "#84827e",
+          "#a7a5a0",
+          "#cbc9c3",
+          "#f1eee7"
+        ]
+      },
+      "stage-surface": {
+        "role": "stage",
+        "displayName": "Stage Surface",
+        "canonical": "oklch(99.5% 0.005 78.3)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#626160",
+          "#838280",
+          "#a6a5a3",
+          "#cac9c6",
+          "#f0eeeb"
+        ]
+      },
+      "stage-ink-dark": {
+        "role": "stage",
+        "displayName": "Stage Ink Dark",
+        "canonical": "oklch(96.4% 0.007 88.6)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252524",
+          "#434240",
+          "#62615f",
+          "#83827f",
+          "#a6a5a1",
+          "#cbc9c5",
+          "#f0eee9"
+        ]
+      },
+      "stage-amber-dark": {
+        "role": "stage",
+        "displayName": "Spotlight Amber",
+        "canonical": "oklch(76.9% 0.165 70.1)",
+        "tonalRamp": [
+          "#1d0300",
+          "#3f1900",
+          "#653400",
+          "#8c5100",
+          "#b77000",
+          "#e29000",
+          "#ffb547",
+          "#ffde82"
+        ]
+      },
+      "stage-background-dark": {
+        "role": "stage",
+        "displayName": "Blackout",
+        "canonical": "oklch(0.0% 0.000 0.0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles such as the library heading."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and section headings, song names in banners."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Table cells, form text and descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Column heads, field labels, nav labels and badges. 11px is the floor."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Keys, BPM, time signatures and ChordPro source."
+      },
+      "chord": {
+        "displayName": "Chord",
+        "purpose": "Chord symbols above lyrics, in amber, 0.85em of the lyric size."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-list",
+        "value": "0 8px 20px rgba(48, 34, 20, .18)",
+        "purpose": "Only for lists that float over content, such as Stage search results."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid #845737; outline-offset: 2px",
+        "purpose": "Every interactive element on paper. Cream outline on the sidebar."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-nav",
+        "value": "(max-width: 700px)",
+        "purpose": "Sidebar becomes a horizontal top nav."
+      },
+      {
+        "name": "library-cards",
+        "value": "(max-width: 1240px)",
+        "purpose": "Song table becomes stacked cards."
+      },
+      {
+        "name": "stage-landscape",
+        "value": "(orientation: landscape) and (max-height: 540px)",
+        "purpose": "Stage View two-column reader."
+      },
+      {
+        "name": "coarse-pointer",
+        "value": "(pointer: coarse)",
+        "purpose": "44px minimum touch targets."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one loud action per region: Save, Create setlist, Unlock.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Save song</button>",
+      "css": ".ds-btn-primary { background: var(--accent, #9b6640); color: #fffaf3; border: 1px solid #9a633f; border-radius: 7px; padding: 12px 14px; font: 600 13px system-ui, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: #8a5a37; } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus-ring, #845737); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Filters, row actions and toolbar actions on paper.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Edit</button>",
+      "css": ".ds-btn-secondary { background: var(--control, #efe4d2); color: var(--brown, #4a3528); border: 1px solid #cbb998; border-radius: 7px; min-height: 32px; padding: 0 12px; font: 600 12px system-ui, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: #e6d8c2; } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus-ring, #845737); outline-offset: 2px; } .ds-btn-secondary[aria-pressed=\"true\"] { background: var(--accent, #9b6640); color: #fffaf3; border-color: #9a633f; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Search, song metadata and lyric inputs.",
+      "html": "<label class=\"ds-field\"><span>Search songs</span><input class=\"ds-input\" placeholder=\"Title or artist\"></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font: 700 11px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--brown-2, #736252); } .ds-input { background: var(--cream, #fffaf1); color: var(--brown, #4a3528); caret-color: var(--brown, #4a3528); border: 1px solid var(--border, #d8cbb8); border-radius: 7px; padding: 12px 14px; font: 400 14px system-ui, sans-serif; text-transform: none; letter-spacing: 0; } .ds-input::placeholder { color: var(--brown-2, #736252); } .ds-input:focus-visible { outline: 2px solid var(--focus-ring, #845737); outline-offset: 2px; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "The leather spine of the binder; becomes a top nav at 700px and below.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" aria-current=\"page\" href=\"#\">Song Library</a><a class=\"ds-nav-item\" href=\"#\">Setlists</a><a class=\"ds-nav-item\" href=\"#\">Members</a></nav>",
+      "css": ".ds-nav { display: grid; gap: 2px; background: #5a4637; padding: 10px; width: 200px; border-right: 1px solid #806650; } .ds-nav-item { display: flex; align-items: center; min-height: 44px; padding: 0 10px; color: #dcccb7; font: 500 13px system-ui, sans-serif; text-decoration: none; border-radius: 7px; } .ds-nav-item:hover, .ds-nav-item[aria-current=\"page\"] { background: #725c49; color: #fffaf1; } .ds-nav-item[aria-current=\"page\"] { font-weight: 700; } .ds-nav-item:focus-visible { outline: 2px solid #fffaf1; outline-offset: 2px; }"
+    },
+    {
+      "name": "Key Tag",
+      "kind": "chip",
+      "refersTo": "key-badge",
+      "description": "The song key in tables and banners.",
+      "html": "<span class=\"ds-key-tag\">Bb</span>",
+      "css": ".ds-key-tag { display: inline-block; background: var(--accent, #9b6640); color: #fffaf3; border-radius: 4px; padding: 5px 9px; font: 700 15px ui-monospace, Consolas, monospace; }"
+    },
+    {
+      "name": "Count Pill",
+      "kind": "chip",
+      "refersTo": "count-pill",
+      "description": "Quiet counts such as \"8 songs\" on paper headers.",
+      "html": "<span class=\"ds-count-pill\">8 songs</span>",
+      "css": ".ds-count-pill { display: inline-block; background: var(--beige, #eee5d7); color: var(--brown-2, #736252); border: 1px solid var(--border, #d8cbb8); border-radius: 999px; padding: 3px 10px; font: 700 11px system-ui, sans-serif; }"
+    },
+    {
+      "name": "Paper Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Cream panel with a beige header strip; flat, hairline border.",
+      "html": "<section class=\"ds-card\"><header class=\"ds-card-head\">Set 1</header><div class=\"ds-card-body\">Harbour Lights<br>Paper Boats</div></section>",
+      "css": ".ds-card { background: var(--cream, #fffaf1); color: var(--brown, #4a3528); border: 1px solid var(--border, #d8cbb8); border-radius: 11px; overflow: hidden; width: 260px; font: 400 13px/1.5 system-ui, sans-serif; } .ds-card-head { background: var(--beige, #eee5d7); border-bottom: 1px solid #d2c2aa; padding: 10px 16px; font: 700 11px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; } .ds-card-body { padding: 16px; }"
+    },
+    {
+      "name": "Stage Chord Line",
+      "kind": "custom",
+      "refersTo": "stage-reader",
+      "description": "Stage View lyric line with amber chords above the syllable they start on (light mode).",
+      "html": "<p class=\"ds-stage-line\"><span class=\"ds-stage-pair\"><b>G</b>Under </span><span class=\"ds-stage-pair\"><b>D/F#</b>the harbour </span><span class=\"ds-stage-pair\"><b>Em</b>lights</span></p>",
+      "css": ".ds-stage-line { background: #f7f4ed; color: #28231b; padding: 16px; margin: 0; font: 400 20px/1.4 system-ui, sans-serif; } .ds-stage-pair { display: inline-flex; flex-direction: column; } .ds-stage-pair b { color: #985700; font-size: .85em; font-weight: 700; padding-right: .45em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Backstage Binder",
+    "overview": "Setlist Builder is the ring binder a band leader keeps in the gig bag: warm paper pages, a leather spine, pencil-brown ink, and tabs you can find by feel. The console (library, setlists, chord editor, members) is a working tool used at a desk or a rehearsal table, so it is dense, calm and scannable. It never performs. Brand lives in the material (paper, leather, brown ink), not in decoration.\n\nStage View is the page you hold up under stage lights. It keeps the same paper in light mode and switches to true black in dark mode, where amber chords are the only color. The console and Stage View share one family resemblance (warm neutrals, system type) but Stage View owns its own tokens so the binder never bleeds into the performance surface.\n\nThe system is flat. Depth comes from tonal layers of paper (paper under cream under beige), hairline borders and the leather sidebar, never from shadows or glows. The earlier dark \"studio rig\" look (black panels, bright orange, telemetry readouts) is retired from the console and should not return.",
+    "keyCharacteristics": [
+      "Warm paper neutrals with one brown accent; no second hue in the console.",
+      "Flat surfaces separated by 1px warm borders and tonal steps.",
+      "System UI type everywhere; monospace only for data (keys, BPM, chord strings).",
+      "Dense, table-first layouts that collapse to cards and a top nav on phones.",
+      "Stage View: same paper in light, pure black in dark, amber reserved for chords."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "The console has exactly one accent hue, Saddle Brown. If a screen needs a second color to explain itself, the hierarchy is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Belongs On Stage Rule",
+        "body": "Bright amber (#f59e0b family) appears only inside Stage View, and there only for chords and selected controls. Never in the console: no orange dots, bars, buttons or glows.",
+        "section": "colors"
+      },
+      {
+        "name": "The 11px Floor Rule",
+        "body": "No text renders below 11px anywhere, including badges and captions.",
+        "section": "typography"
+      },
+      {
+        "name": "The Data-Only Mono Rule",
+        "body": "Monospace is for values a musician reads character by character (keys, chords, tempos). Labels, headings, buttons and login copy use the UI font.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "If an element is part of the page, it is flat. Shadows are only for things that genuinely hover above the page (popovers, search results) and disappear when they close.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use Saddle Brown as the single accent for primary actions and selected states.",
+      "Do separate surfaces with tonal steps (paper, cream, beige) and 1px warm borders.",
+      "Do keep every text size at 11px or larger.",
+      "Do give every interactive element the shared 2px focus outline.",
+      "Do let tables become cards (1240px) and the sidebar become a top nav (700px) instead of scrolling sideways.",
+      "Do keep amber for chords and selected controls inside Stage View."
+    ],
+    "donts": [
+      "Don't use bright orange (#f59e0b) anywhere in the console: no status dots, row bars, footer buttons or glows.",
+      "Don't bring back dark panels, black pills or dark badges inside the paper console.",
+      "Don't add resting shadows, glows or gradients to cards, buttons or rows.",
+      "Don't use colored side stripes on rows or cards to mark state.",
+      "Don't use monospace as decoration for labels, headings or login copy.",
+      "Don't add fake system readouts or telemetry copy as atmosphere."
+    ]
+  }
+}
