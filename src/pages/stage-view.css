@@ -8,7 +8,8 @@
   --stage-border: #ded6c9;
   --stage-control-border: #cfc5b5;
   --stage-control-active: #e8dfd1;
-  --stage-action-ink: #211609;
+  /* Text on amber actions: near-white reaches 6:1 on the light theme's amber. */
+  --stage-action-ink: #fffdfa;
   --stage-drawer: #fffdfa;
   --stage-toast: #fffdfa;
   --stage-ios-background: #fff3d4;
@@ -57,8 +58,26 @@
 .offline-stage input {
   font: inherit;
 }
+/* Headings take the stage's own text color in both themes, not the admin
+   console's global heading color. Zero-specificity so class rules (such as
+   amber section labels) still win. */
+.offline-stage :where(h1, h2, h3) {
+  color: inherit;
+}
 .offline-stage button {
   -webkit-tap-highlight-color: transparent;
+}
+/* Focus, selection and caret use the stage palette in both themes. */
+.offline-stage :focus-visible {
+  outline: 2px solid var(--stage-amber);
+  outline-offset: 2px;
+}
+.offline-stage ::selection {
+  background: var(--stage-amber);
+  color: var(--stage-background);
+}
+.offline-stage input {
+  caret-color: var(--stage-amber);
 }
 .offline-stage-topbar {
   align-items: center;
@@ -329,7 +348,8 @@
 }
 .offline-stage-chords-toggle.is-selected {
   background: var(--stage-control-active);
-  color: var(--stage-amber);
+  border-color: var(--stage-amber);
+  color: var(--stage-ink);
 }
 .offline-stage-adjust-control {
   align-items: center;

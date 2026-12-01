@@ -122,7 +122,7 @@ const ChordLyrics = memo(function ChordLyrics({ content, transpose, preferFlats,
   return (
     <div className="offline-stage-lyrics" style={{ fontSize: `${fontScale}em` }}>
       {lines.map((line, lineIndex) => {
-        if (line.kind === 'section') return <h3 className="offline-stage-section" key={lineIndex}>{line.text}</h3>;
+        if (line.kind === 'section') return <h2 className="offline-stage-section" key={lineIndex}>{line.text}</h2>;
         if (line.kind === 'blank') return <div aria-hidden="true" className="offline-stage-line offline-stage-line--blank" key={lineIndex} />;
         return (
           <div className="offline-stage-line" key={lineIndex}>
@@ -856,14 +856,14 @@ export default function StageView() {
           >Chords</button>
           <div className="offline-stage-adjust-control" aria-label="Font size">
             <span>Font</span>
-            <button aria-label="Decrease font size" onClick={() => updateSetting('fontScale', Math.max(.8, settings.fontScale - .1))} type="button">A−</button>
-            <button aria-label="Increase font size" onClick={() => updateSetting('fontScale', Math.min(1.7, settings.fontScale + .1))} type="button">A+</button>
+            <button aria-label="A− smaller text" onClick={() => updateSetting('fontScale', Math.max(.8, settings.fontScale - .1))} type="button">A−</button>
+            <button aria-label="A+ larger text" onClick={() => updateSetting('fontScale', Math.min(1.7, settings.fontScale + .1))} type="button">A+</button>
           </div>
           <div className="offline-stage-adjust-control" aria-label="Local transpose">
             <span>Transpose</span>
-            <button aria-label="Transpose down one semitone" onClick={() => changeTranspose(-1)} type="button">−1</button>
+            <button aria-label="Transpose −1 semitone" onClick={() => changeTranspose(-1)} type="button">−1</button>
             <b title="Applies to this song in this gig only">{currentTranspose > 0 ? `+${currentTranspose}` : currentTranspose}</b>
-            <button aria-label="Transpose up one semitone" onClick={() => changeTranspose(1)} type="button">+1</button>
+            <button aria-label="Transpose +1 semitone" onClick={() => changeTranspose(1)} type="button">+1</button>
           </div>
           <label className="offline-stage-scroll-control">
             <span><input checked={settings.autoScroll} disabled={settings.role !== 'leader'} onChange={(event) => changeAutoScroll(event.target.checked)} type="checkbox" /> Auto-scroll</span>

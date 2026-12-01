@@ -1071,6 +1071,7 @@ function ChordBuilderPage({ editSongId = '' }) {
       </div>
     ) : (
     <div className="chord-page">
+      <h1 className="visually-hidden">Chord Builder</h1>
       <section className="chord-toolbar">
         <div className="song-context"><span className="live-dot" /><strong>{draft.title || 'Untitled song'}</strong>{scaleEntry ? <span>SCALE <b>{scaleEntry.scale} — {scaleEntry.type}</b></span> : draft.defaultKey ? <span>KEY <b>{draft.defaultKey}</b></span> : null}{draft.bpm && <span>TEMPO <b>{draft.bpm} BPM</b></span>}{draft.timeSignature && <span>METER <b>{draft.timeSignature}</b></span>}</div>
         <div className="mode-pill">⌖ &nbsp; Click a lyric word or chord box to attach <b>{activeChord || 'a selected chord'}</b></div>
@@ -1286,11 +1287,11 @@ function EditSongPage() {
         }} type="button">+1</button></div><span className="capo-pill">♩ Capo: <b>Open</b></span><div className="mode-switch"><button className={mode === 'lyrics' ? 'selected' : ''} onClick={() => setMode('lyrics')} type="button">Edit Lyrics</button><button className={mode === 'point' ? 'selected' : ''} onClick={() => setMode('point')} type="button">⌖ Chords</button><button className={mode === 'chordpro' ? 'selected' : ''} onClick={() => setMode('chordpro')} type="button">⌘ ChordPro</button></div><button className="delete-song" onClick={deleteSong} type="button">Delete Song</button><button className="save-song-button" onClick={save} type="button">☁ {saved ? 'Saved' : 'Save'}</button></div>
       </header>
       <div className="edit-grid">
-        <main className="edit-main">
+        <section className="edit-main">
           <section className="edit-palette"><div><span>♬ &nbsp; BM DIATONIC PALETTE</span><small>i - VII + Secondary Dominants</small><em>Click chord to stamp syllable</em></div><div className="edit-chord-buttons">{chords.map((chord) => <button className={activeChord === chord ? 'selected' : ''} key={chord} onClick={() => setActiveChord(chord)} type="button">{chord}</button>)}<button type="button">+ Custom</button></div></section>
           <div className="marker-row"><span>INSERT MARKER:</span>{['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Guitar Solo', 'Outro'].map((marker) => <button key={marker} type="button">{`{${marker}}`}</button>)}</div>
           {mode === 'lyrics' ? <section className="chordpro-editor"><div>SONG LYRICS <span>Plain Text</span></div><textarea onChange={(event) => { const edited = event.target.value; setChordPro((current) => mergeLyricsEdit(current, edited)); }} value={stripChords(chordPro)} spellCheck="false" /></section> : mode === 'chordpro' ? <section className="chordpro-editor"><div>CHORDPRO 6.0 STRICT SYNTAX</div><textarea onChange={(event) => setChordPro(event.target.value)} value={chordPro} spellCheck="false" /></section> : <section className="edit-canvas"><div className="edit-canvas-heading"><h2>✎ &nbsp; Interactive Chord Canvas <small>EDITOR MODE</small></h2><button type="button">Clear Chords</button></div>{sections.map((section) => <div className="song-section" key={section.title}><div className="song-section-heading"><b>[SECTION: {section.title}]</b><span>{section.note}</span><aside>⚙　▣　×</aside></div>{section.lines.map((line) => <div className="edit-line" key={line[2]}><div><button onClick={() => setActiveChord(line[0])} type="button">{line[0]}</button><button onClick={() => setActiveChord(line[1])} type="button">{line[1]}</button></div><p>{line[2]}</p></div>)}</div>)}<button className="add-section" type="button">⊕ &nbsp; Add Song Section (Bridge, Guitar Outro, Tag)</button></section>}
-        </main>
+        </section>
         <aside className="edit-preview"><div className="tablet-frame"><div className="tablet-status"><span>● STAGE PREVIEW</span></div><div className="tablet-screen" style={{ fontSize: `${fontSize}em` }}><div className="tablet-heading"><div><h2>{song?.title || 'Untitled song'}</h2><span>{song?.artist || ''}</span></div><div><b>{song?.defaultKey || ''}</b>{song?.bpm ? <small>{song.bpm} BPM</small> : null}</div></div><div className="tablet-content">{chordPro ? <pre>{chordPro}</pre> : <p>No chord chart content.</p>}</div></div></div><div className="preview-tools"><button onClick={() => setFontSize((value) => Math.min(1.2, value + .1))} type="button">A+</button><button onClick={() => setFontSize((value) => Math.max(.85, value - .1))} type="button">A−</button></div></aside>
       </div>
       <footer className="edit-footer"><span>☁ Autosaved 12s ago</span><span>Chord engine ready • {activeChord} selected</span><div><button type="button">Preview on Stage iPads</button><button className="save-song-button" onClick={save} type="button">✓ {saved ? 'Synced' : 'Save Song & Chords to Library'}</button></div></footer>
@@ -1693,7 +1694,7 @@ function ViewSetlistPage() {
           ))}
         </aside>
 
-        <main className="saved-setlist-detail">
+        <section className="saved-setlist-detail">
           {!selected ? (
             <div className="category-empty">Select a setlist to view it.</div>
           ) : (
@@ -1742,7 +1743,7 @@ function ViewSetlistPage() {
               ))}
             </>
           )}
-        </main>
+        </section>
       </div>
     </div>
   );
@@ -1892,6 +1893,7 @@ function SetlistBuilderPage() {
 
   return (
     <div className="setlist-page">
+      <h1 className="visually-hidden">{editSetlistID ? 'Edit setlist' : 'Setlist Builder'}</h1>
       <header className="setlist-header">
         <div className="setlist-title-block">
           <label>{editSetlistID ? 'Edit setlist name' : 'Setlist name'}</label>

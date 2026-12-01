@@ -632,9 +632,12 @@ h1 { color: #162033; font-size: clamp(30px, 4vw, 42px); letter-spacing: -.04em; 
   --control: #efe4d2;
   --border: #d8cbb8;
   --brown: #4a3528;
-  --brown-2: #806d5b;
-  --accent: #a96f46;
+  /* Darkened from #736252 and #9b6640 so secondary text and white text on the
+     accent both reach WCAG AA (4.5:1) on every paper surface. */
+  --brown-2: #736252;
+  --accent: #9b6640;
   --accent-soft: #d4ad7d;
+  --focus-ring: #845737;
 }
 
 html, body, #root,
@@ -687,7 +690,9 @@ html, body, #root,
   border-color: #d2c2aa !important;
 }
 
-input, textarea, select,
+/* Element-wide rules skip Stage View, which has its own light and dark
+   tokens; with !important they would otherwise override it. */
+:is(input, textarea, select):not(.offline-stage *),
 .pin-input, .library-search, .library-search-row > input,
 .filter-controls select, .chordpro-editor textarea,
 .chord-controls form input, .lyrics-section textarea,
@@ -698,7 +703,7 @@ input, textarea, select,
   border: 1px solid var(--border) !important;
 }
 
-button, .icon-button,
+button:not(.offline-stage *), .icon-button,
 .library-actions button, .filter-controls button,
 .key-filter button, .genre-filter button, .pagination button,
 .row-actions button, .chord-pill, .chord-controls button,
@@ -744,7 +749,7 @@ button, .icon-button,
   color: var(--brown) !important;
 }
 
-h1, h2, h3, th, td, .brand strong,
+:is(h1, h2, h3, th, td):not(.offline-stage *), .brand strong,
 .login-card h1, .library-heading h1, .song-name strong,
 .set-song-info strong, .stage-line p, .stage-lyrics,
 .tablet-heading, .tablet-content, .stage-section,
@@ -759,11 +764,40 @@ h1, h2, h3, th, td, .brand strong,
 .sidebar__footer span, .section-title span, .lyrics-meta,
 .setlist-status, .setlist-header p, .stage-toolbar small,
 .stage-meta, .tablet-status, .tablet-content label,
-.device-status, .stage-footer, small, label,
+.device-status, .stage-footer, :is(small, label):not(.offline-stage *),
 .library-heading p, .library-empty, .library-footer,
 .library-song small, .set-song-info span, .set-song-info em,
 .set-song-info small, .tempo-value, .sync-value {
   color: var(--brown-2) !important;
+}
+
+/* One visible keyboard focus ring across the console (WCAG 2.4.7). It wins
+   over the older outline resets, some of which had no focus style at all. */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(.offline-stage *) {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 2px;
+}
+.sidebar :focus-visible {
+  outline-color: var(--cream) !important;
+}
+::selection {
+  background: var(--accent-soft);
+  color: var(--brown);
+}
+:is(input, textarea):not(.offline-stage *) {
+  caret-color: var(--accent);
+}
+/* Read by screen readers, not shown: gives every page a main heading. */
+.visually-hidden {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .library-table tbody tr:hover, .library-song:hover, .set-song:hover,
@@ -828,7 +862,7 @@ h1, h2, h3, th, td, .brand strong,
   font-size: 34px;
 }
 .chord-picker-heading p {
-  color: #806d5b;
+  color: #736252;
   margin: 8px 0 24px;
 }
 .chord-picker-search {
@@ -875,7 +909,7 @@ h1, h2, h3, th, td, .brand strong,
   font-size: 15px;
 }
 .chord-picker-song small {
-  color: #806d5b;
+  color: #736252;
   margin-top: 4px;
 }
 .chord-picker-song > span:last-child {
@@ -920,7 +954,7 @@ h1, h2, h3, th, td, .brand strong,
   box-shadow: none;
 }
 .song-actions .amber-button {
-  background: #a96f46 !important;
+  background: #9b6640 !important;
   border: 1px solid #9a633f !important;
   color: #fffaf3 !important;
   min-width: 150px;
@@ -928,7 +962,7 @@ h1, h2, h3, th, td, .brand strong,
 
 .scale-select-label {
   align-items: center;
-  color: #806d5b;
+  color: #736252;
   display: inline-flex;
   font-size: 11px;
   gap: 8px;
@@ -956,7 +990,7 @@ h1, h2, h3, th, td, .brand strong,
   margin: 0;
 }
 .view-setlist-heading p {
-  color: #806d5b;
+  color: #736252;
   margin: 6px 0 18px;
 }
 .view-setlist-layout {
@@ -1000,13 +1034,13 @@ h1, h2, h3, th, td, .brand strong,
 .saved-setlist:hover,
 .saved-setlist--active {
   background: #f3eadc;
-  border-color: #a96f46;
+  border-color: #9b6640;
 }
 .saved-setlist strong {
   font-size: 13px;
 }
 .saved-setlist span {
-  color: #806d5b;
+  color: #736252;
   font-size: 10px;
 }
 .saved-setlist-detail > header {
@@ -1033,7 +1067,7 @@ h1, h2, h3, th, td, .brand strong,
   padding: 10px 12px;
 }
 .view-setlist-empty {
-  color: #806d5b;
+  color: #736252;
   font-size: 12px;
   margin: 12px;
 }
@@ -1055,7 +1089,7 @@ h1, h2, h3, th, td, .brand strong,
   margin-bottom: 0;
 }
 .view-setlist-song b {
-  color: #806d5b;
+  color: #736252;
   font-size: 10px;
 }
 .view-setlist-song strong {
@@ -1063,7 +1097,7 @@ h1, h2, h3, th, td, .brand strong,
   font-size: 13px;
 }
 .view-setlist-song span {
-  color: #806d5b;
+  color: #736252;
   font-size: 11px;
 }
 @media (max-width: 900px) {
@@ -1204,7 +1238,7 @@ h1, h2, h3, th, td, .brand strong,
   border-color: #cbb998 !important;
 }
 .profile-button:focus-visible {
-  outline: 2px solid #a96f46;
+  outline: 2px solid #9b6640;
   outline-offset: 2px;
 }
 .profile-button .avatar--small {
@@ -1240,7 +1274,7 @@ h1, h2, h3, th, td, .brand strong,
   gap: 7px;
 }
 .setlist-title-block label {
-  color: #806d5b;
+  color: #736252;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .08em;
@@ -1293,7 +1327,7 @@ h1, h2, h3, th, td, .brand strong,
   padding: 9px 12px;
 }
 .setlist-metrics small {
-  color: #806d5b !important;
+  color: #736252 !important;
   font-size: 10px;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -1335,7 +1369,7 @@ h1, h2, h3, th, td, .brand strong,
 }
 .setlist-card-heading span,
 .setlist-category header span {
-  color: #806d5b;
+  color: #736252;
   font-size: 11px;
 }
 .library-search {
@@ -1355,7 +1389,7 @@ h1, h2, h3, th, td, .brand strong,
   margin-bottom: 10px;
 }
 .setlist-category-select label {
-  color: #806d5b;
+  color: #736252;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -1385,7 +1419,7 @@ h1, h2, h3, th, td, .brand strong,
   font-size: 13px;
 }
 .library-song small {
-  color: #806d5b;
+  color: #736252;
   font-size: 10px;
 }
 .library-song button {
@@ -1403,7 +1437,7 @@ h1, h2, h3, th, td, .brand strong,
   padding: 14px;
 }
 .category-toolbar p {
-  color: #806d5b;
+  color: #736252;
   font-size: 11px;
   margin: 4px 0 0;
 }
@@ -1411,7 +1445,7 @@ h1, h2, h3, th, td, .brand strong,
   background: #fffaf1;
   border: 1px dashed #cbb998;
   border-radius: 10px;
-  color: #806d5b;
+  color: #736252;
   padding: 36px;
   text-align: center;
 }
@@ -1423,8 +1457,8 @@ h1, h2, h3, th, td, .brand strong,
   overflow: hidden;
 }
 .setlist-category--active {
-  border-color: #a96f46;
-  box-shadow: 0 0 0 1px #a96f46;
+  border-color: #9b6640;
+  box-shadow: 0 0 0 1px #9b6640;
 }
 .setlist-category header {
   background: #eee5d7;
@@ -1456,7 +1490,7 @@ h1, h2, h3, th, td, .brand strong,
   padding: 8px;
 }
 .category-songs > p {
-  color: #806d5b;
+  color: #736252;
   font-size: 12px;
   margin: 8px;
   text-align: center;
@@ -1484,7 +1518,7 @@ h1, h2, h3, th, td, .brand strong,
   font-size: 13px;
 }
 .set-song-info span {
-  color: #806d5b;
+  color: #736252;
   font-size: 10px;
 }
 .setlist-footer {
@@ -2169,7 +2203,7 @@ h1, h2, h3, th, td, .brand strong,
 .members-table td { border-bottom: 1px solid var(--border); color: var(--brown); font: 13px system-ui, sans-serif; padding: 13px 12px; white-space: nowrap; }
 .member-role-badge { background: var(--beige); border-radius: 20px; color: var(--brown-2); display: inline-block; font-size: 11px; font-weight: 700; padding: 5px 9px; }
 .member-role-badge--admin { background: #f5e1c4; color: #81512e; }
-.member-role-button { background: #a96f46; border: 1px solid #9a633f; border-radius: 6px; color: white; font: 600 11px system-ui, sans-serif; padding: 7px 10px; }
+.member-role-button { background: #9b6640; border: 1px solid #9a633f; border-radius: 6px; color: white; font: 600 11px system-ui, sans-serif; padding: 7px 10px; }
 .member-role-button--revoke { background: transparent; color: #8d3c31; border-color: #d7a69d; }
 .member-role-button:disabled { cursor: not-allowed; opacity: .5; }
 
