@@ -62,7 +62,8 @@ export function Workspace({ onViewStage }) {
     if (firstRoute.current === routeKey) return;
     firstRoute.current = null;
     window.scrollTo(0, 0);
-    mainRef.current?.focus({ preventScroll: true });
+    // A notice that asked for focus (Undo after a keyboard delete) keeps it.
+    if (!document.activeElement?.closest('.notice')) mainRef.current?.focus({ preventScroll: true });
   }, [routeKey]);
 
   return (

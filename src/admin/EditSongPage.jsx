@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { adminRequest } from '../api/adminClient';
 import { getDiatonicChords, keyPrefersFlats, mergeLyricsEdit, stripChords, transposeContent, transposeKey } from '../utils/chordPro';
 import { showNotice } from '../utils/noticeStore';
+import { deleteWithUndo } from '../utils/deleteWithUndo';
 import { insertAtSelection } from '../utils/textInsert';
 import useUnsavedChangesGuard from '../hooks/useUnsavedChangesGuard';
 import useAppNavigate from '../hooks/useAppNavigate';
@@ -72,16 +73,18 @@ export function EditSongPage() {
       editor.setSelectionRange(cursor, cursor);
     });
   }
-  async function deleteSong() {
+  function deleteSong(event) {
     if (!songId || !song) return;
-    if (!window.confirm(`Delete "${song.title}"? It will also be removed from every setlist.`)) return;
-    try {
-      await adminRequest(`/api/admin/songs/${songId}`, { method: 'DELETE' });
-      // The song is gone, so its unsaved edits are moot: no prompt.
-      appNavigate('/admin/songs', { skipUnsavedCheck: true });
-    } catch (error) {
-      showNotice(`Could not delete the song. ${error.message}`);
-    }
+    const scheduled = deleteWithUndo({
+      id: songId,
+      message: `Deleted "${song.title}" from the library and every setlist.`,
+      failure: `Could not delete "${song.title}".`,
+      request: ({ keepalive } = {}) => adminRequest(`/api/admin/songs/${songId}`, { method: 'DELETE', keepalive }),
+      focusUndo: event?.detail === 0,
+    });
+    // Back to the library, where the song is already hidden and Undo is
+    // offered. Its unsaved edits go with it, so there is no leave prompt.
+    if (scheduled) appNavigate('/admin/songs', { skipUnsavedCheck: true });
   }
 
   return (

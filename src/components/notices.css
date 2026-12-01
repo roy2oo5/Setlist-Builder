@@ -31,6 +31,21 @@
   margin: 6px 0;
   overflow-wrap: anywhere;
 }
+/* The notice's one action (Undo) is its primary button. !important matches
+   the admin stylesheet's element-wide button colors, which it must beat. */
+.notice__action {
+  align-self: center;
+  background: var(--accent) !important;
+  border: 1px solid #9a633f !important;
+  border-radius: 7px;
+  color: #fffaf3 !important;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 32px;
+  padding: 0 14px;
+}
+.notice__action:hover { background: #8a5a37 !important; }
 .notice__dismiss {
   border-radius: 7px;
   flex: 0 0 auto;

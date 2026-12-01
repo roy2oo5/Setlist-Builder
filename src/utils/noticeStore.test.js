@@ -112,6 +112,19 @@ describe('createNoticeStore', () => {
     expect(messages).toHaveLength(MAX_NOTICES);
   });
 
+  it('keeps a sticky notice until it is dismissed and carries its action', () => {
+    const store = createNoticeStore();
+    const onAction = vi.fn();
+    const id = store.push('Deleted "Saltwater".', { tone: 'info', sticky: true, action: { label: 'Undo', onAction } });
+    vi.advanceTimersByTime(INFO_TIMEOUT_MS * 5);
+    const [notice] = store.getSnapshot();
+    expect(notice.action.label).toBe('Undo');
+    notice.action.onAction();
+    expect(onAction).toHaveBeenCalled();
+    store.dismiss(id);
+    expect(store.getSnapshot()).toHaveLength(0);
+  });
+
   it('ignores empty messages', () => {
     const store = createNoticeStore();
     expect(store.push('   ')).toBeNull();

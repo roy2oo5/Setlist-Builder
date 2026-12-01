@@ -10,7 +10,8 @@ export const INFO_TIMEOUT_MS = 5000;
 export const MAX_NOTICES = 3;
 
 /**
- * @typedef {{ id: number, message: string, tone: 'error' | 'info' }} Notice
+ * @typedef {{ label: string, onAction: () => void, onHold?: () => void, onRelease?: () => void }} NoticeAction
+ * @typedef {{ id: number, message: string, tone: 'error' | 'info', sticky: boolean, action?: NoticeAction }} Notice
  */
 
 export function createNoticeStore() {
@@ -37,15 +38,16 @@ export function createNoticeStore() {
 
   function scheduleDismiss(notice) {
     clearTimer(notice.id);
-    if (notice.tone === 'info') timers.set(notice.id, setTimeout(() => dismiss(notice.id), INFO_TIMEOUT_MS));
+    if (notice.tone === 'info' && !notice.sticky) timers.set(notice.id, setTimeout(() => dismiss(notice.id), INFO_TIMEOUT_MS));
   }
 
   /**
    * @param {string} message
-   * @param {{ tone?: 'error' | 'info' }} [options]
+   * @param {{ tone?: 'error' | 'info', sticky?: boolean, action?: NoticeAction }} [options]
+   *   sticky: stays until dismissed in code (used with an action such as Undo)
    * @returns {number | null} the notice id, or null when the message is empty
    */
-  function push(message, { tone = 'error' } = {}) {
+  function push(message, { tone = 'error', sticky = false, action } = {}) {
     const text = String(message ?? '').trim();
     if (!text) return null;
     const existing = notices.find((notice) => notice.message === text && notice.tone === tone);
@@ -53,7 +55,7 @@ export function createNoticeStore() {
       scheduleDismiss(existing);
       return existing.id;
     }
-    const notice = { id: nextId, message: text, tone };
+    const notice = { id: nextId, message: text, tone, sticky, ...(action ? { action } : {}) };
     nextId += 1;
     let kept = [...notices, notice];
     while (kept.length > MAX_NOTICES) {

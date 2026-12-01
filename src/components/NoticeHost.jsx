@@ -3,9 +3,19 @@ import { noticeStore, showNotice, takeQueuedNotice } from '../utils/noticeStore'
 import './notices.css';
 
 function NoticeCard({ notice }) {
+  const { action } = notice;
+  // While the pointer or keyboard focus is on a notice with an action (Undo),
+  // its countdown waits, so nobody loses the chance mid-read.
+  const holdProps = action?.onHold ? {
+    onMouseEnter: action.onHold,
+    onMouseLeave: action.onRelease,
+    onFocus: action.onHold,
+    onBlur: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) action.onRelease?.(); },
+  } : {};
   return (
-    <div className={`notice notice--${notice.tone}`}>
+    <div className={`notice notice--${notice.tone}`} data-notice-id={notice.id} {...holdProps}>
       <p>{notice.message}</p>
+      {action && <button className="notice__action" onClick={action.onAction} type="button">{action.label}</button>}
       <button aria-label="Dismiss" className="notice__dismiss" onClick={() => noticeStore.dismiss(notice.id)} type="button">×</button>
     </div>
   );
