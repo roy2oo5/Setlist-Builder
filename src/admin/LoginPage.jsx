@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { Check, Eye, EyeOff } from 'lucide-react';
 import { adminRequest, setAdminToken } from '../api/adminClient';
+import { APP_NAME } from '../brand';
+import { BrandSymbol, BrandWordmark } from '../components/BrandLogo';
 import { useApplyConsoleTheme } from '../hooks/useConsoleTheme';
 import '../styles.css';
 
@@ -71,8 +73,11 @@ export function LoginPage({ onUnlock }) {
   return (
     <main className="login-page">
       <section className="login-card">
-        <div aria-hidden="true" className="stage-logo">♪</div>
-        <h1>Setlist Builder</h1>
+        <h1 className="login-brand">
+          <BrandSymbol className="login-brand__symbol" />
+          <BrandWordmark className="login-brand__wordmark" />
+          <span className="visually-hidden">{APP_NAME}</span>
+        </h1>
         <p className="login-subtitle">Your band's private setlist workspace</p>
 
         {registeredTeamCode ? (

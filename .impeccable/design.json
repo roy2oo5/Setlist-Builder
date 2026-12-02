@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-01T17:20:22+00:00",
-  "title": "Design System: Setlist Builder",
+  "title": "Design System: Bandbook",
   "extensions": {
     "colorMeta": {
       "paper": {
@@ -809,7 +809,7 @@
   ],
   "narrative": {
     "northStar": "The Backstage Binder",
-    "overview": "Setlist Builder is the ring binder a band leader keeps in the gig bag: warm paper pages, a leather spine, pencil-brown ink, and tabs you can find by feel. The console (library, setlists, chord editor, members) is a working tool used at a desk or a rehearsal table, so it is dense, calm and scannable. It never performs. Brand lives in the material (paper, leather, brown ink), not in decoration.\n\nStage View is the page you hold up under stage lights. It keeps the same paper in light mode and switches to true black in dark mode, where amber chords are the only color. The console and Stage View share one family resemblance (warm neutrals, system type) but Stage View owns its own tokens so the binder never bleeds into the performance surface.\n\nThe system is flat. Depth comes from tonal layers of paper (paper under cream under beige), hairline borders and the leather sidebar, never from shadows or glows. The earlier dark \"studio rig\" look (black panels, bright orange, telemetry readouts) is retired from the console and should not return.",
+    "overview": "Bandbook is the ring binder a band leader keeps in the gig bag: warm paper pages, a leather spine, pencil-brown ink, and tabs you can find by feel. The console (library, setlists, chord editor, members) is a working tool used at a desk or a rehearsal table, so it is dense, calm and scannable. It never performs. Brand lives in the material (paper, leather, brown ink), not in decoration.\n\nStage View is the page you hold up under stage lights. It keeps the same paper in light mode and switches to true black in dark mode, where amber chords are the only color. The console and Stage View share one family resemblance (warm neutrals, system type) but Stage View owns its own tokens so the binder never bleeds into the performance surface.\n\nThe system is flat. Depth comes from tonal layers of paper (paper under cream under beige), hairline borders and the leather sidebar, never from shadows or glows. The earlier dark \"studio rig\" look (black panels, bright orange, telemetry readouts) is retired from the console and should not return.",
     "keyCharacteristics": [
       "Warm paper neutrals with one brown accent; no second hue in the console.",
       "Flat surfaces separated by 1px warm borders and tonal steps.",

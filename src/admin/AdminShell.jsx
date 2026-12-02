@@ -3,6 +3,8 @@
 import React, { useRef, useState } from 'react';
 import { Guitar, KeyRound, ListMusic, ListPlus, LogOut, MicVocal, Music, Plus, Users } from 'lucide-react';
 import { adminRequest, clearAdminToken, getAdminUser } from '../api/adminClient';
+import { APP_NAME } from '../brand';
+import { BrandSymbol, BrandWordmark } from '../components/BrandLogo';
 import { queueNoticeForNextPage } from '../utils/noticeStore';
 import { leaveGuard } from '../utils/leaveGuard';
 import { PAGES } from './navigation';
@@ -38,7 +40,11 @@ export function roleLabel(user) {
 export function Sidebar({ activePage, onNavigate }) {
   const user = getAdminUser();
   return <aside className="sidebar">
-    <div className="brand"><div aria-hidden="true" className="brand__mark">♪</div><div><strong>Setlist</strong><span>Builder</span></div></div>
+    <div className="brand">
+      <div aria-hidden="true" className="brand__mark"><BrandSymbol className="brand__symbol" /></div>
+      <BrandWordmark className="brand__wordmark" />
+      <span className="visually-hidden">{APP_NAME}</span>
+    </div>
     <nav className="sidebar__nav" aria-label="Main navigation">
       <span className="sidebar__label">Workspace</span>
       {visiblePages(user).map((page) => {

@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#5a4637" />
-    <title>Setlist Builder</title>
+    <meta name="description" content="Setlists, songs and chord charts for your band, with an offline Stage View for gigs." />
+    <title>Bandbook</title>
+    <!-- The ICO is for browsers without SVG favicons; sizes="32x32" stops
+         Chrome preferring it over the SVG. Icons come from the Bandbook logo kit. -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Installs the console. Stage View points these three tags at its own
+         manifest, icon and name while it is open (src/pages/StageView.jsx). -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bandbook" />
     <script>
       // Dark themes paint from the first frame, so nothing flashes light while
       // the app loads. Stage View and the admin stage player use the stage's

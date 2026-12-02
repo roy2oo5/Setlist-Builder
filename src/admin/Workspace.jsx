@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { getAdminUser } from '../api/adminClient';
+import { APP_NAME } from '../brand';
 import useAppNavigate from '../hooks/useAppNavigate';
 import { useApplyConsoleTheme } from '../hooks/useConsoleTheme';
 import { Sidebar, TeamCodeButton, SignOutButton } from './AdminShell';
@@ -54,7 +55,7 @@ export function Workspace() {
   }[activePage];
 
   useEffect(() => {
-    document.title = `${label} | Setlist Builder`;
+    document.title = `${label} | ${APP_NAME}`;
   }, [label]);
 
   useEffect(() => {

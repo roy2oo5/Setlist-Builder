@@ -1,7 +1,10 @@
 import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { registerServiceWorker } from './registerServiceWorker';
 import './base.css';
+
+registerServiceWorker();
 
 // A deploy replaces the chunk files an open tab expects. When one fails to
 // load, reload once to pick up the current build; if that already happened

@@ -1,4 +1,5 @@
 import React from 'react';
+import { APP_NAME } from '../brand';
 
 const isChunkError = (error) => /dynamically imported module|Importing a module script failed|error loading dynamically|preload CSS/i
   .test(String(error?.message || error));
@@ -19,7 +20,7 @@ export default class AppErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    console.error('Setlist Builder could not show this screen:', error, info?.componentStack);
+    console.error(`${APP_NAME} could not show this screen:`, error, info?.componentStack);
   }
 
   render() {
@@ -29,7 +30,7 @@ export default class AppErrorBoundary extends React.Component {
       <div className="app-error" role="alert">
         <h1>This screen did not load</h1>
         <p>{isChunkError(error)
-          ? 'Part of Setlist Builder could not be downloaded. Check your connection, then reload.'
+          ? `Part of ${APP_NAME} could not be downloaded. Check your connection, then reload.`
           : 'Something went wrong while showing this screen. Reload to try again.'}</p>
         <button onClick={() => window.location.reload()} type="button">Reload</button>
       </div>

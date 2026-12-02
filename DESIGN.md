@@ -1,5 +1,5 @@
 ---
-name: Setlist Builder
+name: Bandbook
 description: A band's song library, setlists and offline Stage View, on warm paper.
 colors:
   paper: "#f4efe6"
@@ -147,13 +147,13 @@ components:
     padding: "5px 9px"
 ---
 
-# Design System: Setlist Builder
+# Design System: Bandbook
 
 ## Overview
 
 **Creative North Star: "The Backstage Binder"**
 
-Setlist Builder is the ring binder a band leader keeps in the gig bag: warm paper pages, a leather spine, pencil-brown ink, and tabs you can find by feel. The console (library, setlists, chord editor, members) is a working tool used at a desk or a rehearsal table, so it is dense, calm and scannable. It never performs. Brand lives in the material (paper, leather, brown ink), not in decoration.
+Bandbook is the ring binder a band leader keeps in the gig bag: warm paper pages, a leather spine, pencil-brown ink, and tabs you can find by feel. The console (library, setlists, chord editor, members) is a working tool used at a desk or a rehearsal table, so it is dense, calm and scannable. It never performs. Brand lives in the material (paper, leather, brown ink), not in decoration.
 
 Stage View is the page you hold up under stage lights. It keeps the same paper in light mode and switches to true black in dark mode, where amber chords are the only color. The console and Stage View share one family resemblance (warm neutrals, system type) but Stage View owns its own tokens so the binder never bleeds into the performance surface.
 
@@ -165,6 +165,16 @@ The system is flat. Depth comes from tonal layers of paper (paper under cream un
 - System UI type everywhere; monospace only for data (keys, BPM, chord strings).
 - Dense, table-first layouts in one shared page column, collapsing to cards and a bottom tab bar on phones.
 - Stage View: same paper in light, pure black in dark, amber reserved for chords.
+
+## Brand
+
+The app is **Bandbook**, the book a band plays from. "Setlist Builder" was its first name and is now only the page where setlists are made; titles read "Setlist Builder | Bandbook".
+
+- **Logo:** the note-b symbol (a stem with a flag over a round bowl) and the "bandbook" wordmark, Outfit SemiBold converted to outlines. The source artwork is the logo kit (`bandbook-logo/`, kept out of git). The app inlines both parts from `src/components/BrandLogo.jsx` in `currentColor`, so they take their colour from tokens and follow the dark theme with no rules of their own. Both are decorative; the name is always also in text for screen readers (`APP_NAME` in `src/brand.js`).
+- **Sidebar lockup:** the symbol in Walnut Ink on a 36px Pencil Shaving tile, then the wordmark in cream (`on-leather`).
+- **Login lockup:** stacked, the symbol in Saddle Brown over the wordmark in Walnut Ink. In dark these become the kit's dark pairing (tan over cream) through the same tokens.
+- **App icons:** `public/` holds what browsers and phones ask for: `favicon.svg` and `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180), and `icons/` for the two installable apps. The console uses the kit's espresso icon (tan symbol on Spine Leather); Stage View uses the light variant (espresso on tan), so a leader with both installed can tell them apart. Each app has rounded "any" icons (192, 512) for desktops and a full-bleed square "maskable" 512 that Android crops to its own shape; the symbol sits inside the maskable safe circle. Apple icons are full-bleed squares with no transparency (iOS rounds them and fills transparency with black).
+- **Don't:** recolour the symbol and wordmark outside these pairings, stretch them, add effects, or bring back the old ♪ mark.
 
 ## Colors
 
@@ -252,8 +262,8 @@ Spacing is a tight, near-4px rhythm: 4px inside chips, 8px between related contr
 
 Stage View is a single reading column. In phone landscape (orientation landscape and height 540px or less) it switches to a two-column grid: the song text on the left, follow status and controls on the right, with Next ahead of Previous.
 
-The admin stage player (`/admin/stage/:id`) is full screen, outside the console shell; its setlist picker (`/admin/stage`) is an ordinary workspace page. Its toolbar follows the console: the same paper and hairline as the top bar, a quiet "All setlists" back link, the setlist name, then one row of 36px controls in a single style: search (icon inside), Previous and Next, a Chords & lyrics | Vocalist segmented switch, a text size stepper with spoken labels, and Auto scroll and Dark as pressed-state toggles (Saddle Tint when on). Labels are sentence case with icons, never uppercase or letter-spaced. Below 1280px the controls take their own row; on phones Back, the name and an Options button share one line, Previous and Next sit under it, and the rest folds behind Options so the lyrics keep the screen. The song heading is the title with one meta line under it (artist, category, "2 of 26"), no label above it.
-
+The admin stage player (`/admin/stage/:id`) is full screen, outside the console shell; its setlist picker (`/admin/stage`) is an ordinary workspace page. Its toolbar follows the console: the same paper and hairline as the top bar, a quiet "All setlists" back link, the setlist name, then one row of 36px controls in a single style: search (icon inside), Previous and Next, a Chords & lyrics | Vocalist segmented switch, a text size stepper with spoken labels, and Auto scroll and Dark as pressed-state toggles (Saddle Tint when on). Labels are sentence case with icons, never uppercase or letter-spaced. Below 1280px the controls take their own row; on phones Back, the name and an Options button share one line, Previous and Next sit under it, and the rest folds behind Options so the lyrics keep the screen. The song heading is the title with one meta line under it (artist, category, "2 of 26"), no label above it.
+
 **Dark** in the player is a device setting shared with members' Stage View (`stage_device_settings.theme`): turning it on in either view darkens both on that device, it survives reloads, and index.html paints the page black before the app loads so a dark room never sees a flash.
 
 ## Elevation & Depth
@@ -300,7 +310,7 @@ Quiet, pressed-card buttons; the brown one is the only loud one.
 ### Navigation
 - **Desktop:** Spine Leather sidebar with cream text. Hover and active items fill with Worn Leather; the active item also carries `aria-current`. At its foot, above the band and person, the Appearance switch: three icon segments (System, Light, Dark) on a cream wash, native radios underneath.
 - **Phone (700px and below):** a Spine Leather tab bar at the bottom, in thumb reach: Builder, Setlists, Songs, Stage and More, each an icon over an 11px label. The current tab turns cream and bold with a pill of cream wash behind its icon. Song tasks (Add Song, Chord Builder, editing) keep Songs lit, because the library is where they start. **More** opens a sheet from the bottom over the Scrim: the band and person at the top, then Add Song, Chord Builder and Team Members (Leader only), then Team code and Sign out. The sheet traps focus, closes on Escape or a tap outside, and returns focus to More. There is no top bar on phones; each page's own header names it.
-- **Icons:** Lucide outline icons, 1.75 stroke, 18px in the sidebar and 22px in the tab bar, always beside or above a text label and hidden from screen readers. One icon per page, shared by the sidebar and the tab bar. No Unicode glyphs or emoji as icons (the ♪ logo mark is the brand, not an icon).
+- **Icons:** Lucide outline icons, 1.75 stroke, 18px in the sidebar and 22px in the tab bar, always beside or above a text label and hidden from screen readers. One icon per page, shared by the sidebar and the tab bar. No Unicode glyphs or emoji as icons (the Bandbook symbol is the brand, not an icon; see Brand).
 
 ### Save dock
 An editor whose work is saved in one step (Setlist Builder) ends in a checkout-style dock, the width of the page column. Where the page fits the window (desktop) it is the last row of the layout, flat with a Pencil Rule border. Where the page scrolls (stacked layouts) it floats, sticky 16px above the bottom (12px above the tab bar on phones), with the floating shadow. The running totals sit on the left (Lead count, Small detail line), the one Saddle Brown Save on the right, with a quiet Cancel beside it while editing. There is no second Save elsewhere on the page.

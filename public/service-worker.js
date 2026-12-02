@@ -60,6 +60,33 @@ function fetchWithTimeout(request, timeoutMs) {
   return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
+/**
+ * Opens a console page (any URL but /stage), as when Bandbook is launched from
+ * the home screen. The console needs the server for every list it shows, so
+ * this decides what an installed Bandbook does with no connection.
+ *
+ * Online it is the network, always: no timeout as Stage View has, because a
+ * slow connection would otherwise get a saved page from an older build. Only
+ * when the network fails outright does it open the saved app instead of the
+ * browser's error page. Every page is the same index.html, and the copy saved
+ * for Stage View is in the cache under SHELL_PATH; the app then says it could
+ * not reach Bandbook. Console code chunks are cached only once a page has
+ * loaded them (the /assets/ handler below), and a Stage View refresh drops
+ * them (pruneStaleBuilds), so a screen not cached since says it could not be
+ * downloaded instead (AppErrorBoundary).
+ * @param {Request} request a navigation to a console URL
+ * @returns {Promise<Response>}
+ */
+async function handleConsoleNavigation(request) {
+  try {
+    // An error page from a server that answered is passed on: the app is
+    // online, and the saved copy would hide the real problem.
+    return await fetch(request);
+  } catch {
+    return (await caches.match(SHELL_PATH)) || Response.error();
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const response = await fetch(SHELL_PATH, { cache: 'no-store' });
@@ -100,6 +127,11 @@ self.addEventListener('fetch', (event) => {
         return (await caches.match(SHELL_PATH)) || Response.error();
       }
     })());
+    return;
+  }
+
+  if (request.mode === 'navigate') {
+    event.respondWith(handleConsoleNavigation(request));
     return;
   }
 

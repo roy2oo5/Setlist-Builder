@@ -1,8 +1,18 @@
 {
-  "name": "Setlist Builder Stage View",
+  "id": "/stage",
+  "name": "Bandbook Stage View",
   "short_name": "Stage View",
+  "description": "Your band's setlist and chords on stage, even when the venue has no internet.",
   "start_url": "/stage",
+  "scope": "/",
   "display": "standalone",
+  "lang": "en",
+  "categories": ["music"],
   "background_color": "#f7f4ed",
-  "theme_color": "#f7f4ed"
+  "theme_color": "#f7f4ed",
+  "icons": [
+    { "src": "/icons/stage-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/stage-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/stage-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

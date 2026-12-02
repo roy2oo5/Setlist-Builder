@@ -23,17 +23,14 @@
     padding: 32px 28px 28px;
     width: 100%;
   }
-  .stage-logo {
-    align-items: center;
-    border-radius: var(--radius-panel);
-    display: flex;
-    font-size: var(--text-display);
-    height: 56px;
-    justify-content: center;
-    margin: 0 auto 14px;
-    width: 56px;
-  }
-  .login-card h1 { font-family: inherit; font-size: var(--text-display); letter-spacing: -.02em; text-align: center; }
+  /* The stacked logo (DESIGN.md, Brand): caramel symbol over the wordmark,
+     which takes the heading colour. Sizes keep the kit's proportions
+     (symbol 59:88, wordmark 435:73.7). */
+  /* The SVG has no line box below it, so the subtitle needs the room a
+     text heading's line height used to give. */
+  .login-brand { align-items: center; display: flex; flex-direction: column; gap: 16px; margin-bottom: 10px; }
+  .login-brand__symbol { color: var(--accent); height: 56px; width: 37.5px; }
+  .login-brand__wordmark { height: 32px; width: 189px; }
   .login-subtitle { font-size: var(--text-ui); margin: 6px 0 24px; text-align: center; }
   .auth-switch {
     background: var(--beige);
@@ -218,14 +215,15 @@
     align-items: center;
     border-radius: var(--radius-panel);
     display: flex;
-    font-size: var(--text-heading);
+    flex: none;
     height: 38px;
     justify-content: center;
     width: 38px;
   }
-  .brand strong, .brand span { display: block; line-height: 1.1; }
-  .brand strong { font-size: var(--text-lead); }
-  .brand span { font-size: var(--text-body); margin-top: 3px; }
+  /* The logo kit's sidebar lockup: the symbol on a tan tile, then the
+     wordmark. Sizes keep the kit's proportions (59:88 and 435:73.7). */
+  .brand__symbol { height: 22px; width: 14.75px; }
+  .brand__wordmark { flex: none; height: 20px; width: 118px; }
   .sidebar__label { font-size: var(--text-label); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
   .sidebar__nav { display: flex; flex-direction: column; }
   .nav-item { align-items: center; display: flex; gap: 12px; text-align: left; transition: .2s; }
@@ -894,8 +892,6 @@
   .main-content { margin-left: var(--sidebar-width); }
   .brand { align-items: center; border-bottom: 1px solid var(--leather-line); margin: 0 4px 22px; }
   .brand__mark { border-radius: var(--radius-panel); height: 36px; width: 36px; }
-  .brand strong { font-size: var(--text-lead); }
-  .brand span { font-size: var(--text-small); }
   .sidebar__label { font-size: var(--text-label); letter-spacing: .16em; }
   .nav-item {
     font-size: var(--text-body);
@@ -1908,13 +1904,12 @@
     color: var(--on-accent);
     border-color: var(--accent-edge);
   }
-  .nav-item, .sidebar__label, .brand span, .sidebar__footer strong, .sidebar__footer span {
+  .nav-item, .sidebar__label, .sidebar__footer strong, .sidebar__footer span {
     color: var(--leather-ink);
   }
   .sidebar__footer { border-top: 1px solid var(--leather-edge); }
-  .stage-logo, .brand__mark, .avatar { background: var(--accent-soft); color: var(--brown); }
+  .brand__mark, .avatar { background: var(--accent-soft); color: var(--brown); }
   :is(h1, h2, h3, th, td):where(:not(.offline-stage *)),
-  .brand strong,
   .login-card h1,
   .song-name strong,
   .set-song-info strong,
@@ -1971,8 +1966,7 @@
   .sidebar { background: var(--leather); border-right: 1px solid var(--leather-edge); padding: 24px 12px 16px; }
   .brand { padding: 0 8px 20px; }
   .brand__mark { background: var(--accent-soft); }
-  .brand strong { color: var(--on-leather); }
-  .brand span { color: var(--leather-ink); }
+  .brand__wordmark { color: var(--on-leather); }
   .sidebar__label { color: var(--leather-ink-2); padding: 0 10px 8px; }
   .sidebar__nav { gap: 2px; }
   .nav-item { background: transparent; border: 0; border-radius: 0; color: var(--leather-ink); padding: 0 10px; }

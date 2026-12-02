@@ -1,0 +1,18 @@
+{
+  "id": "/admin",
+  "name": "Bandbook",
+  "short_name": "Bandbook",
+  "description": "Setlists, songs and chord charts for your band, with an offline Stage View for gigs.",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "en",
+  "categories": ["music", "productivity"],
+  "background_color": "#f4efe6",
+  "theme_color": "#5a4637",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

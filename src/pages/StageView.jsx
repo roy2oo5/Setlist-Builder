@@ -14,11 +14,22 @@ import {
 } from '../db/stageStore';
 import useStageSync, { getGigPackURL } from '../hooks/useStageSync';
 import { adminRequest, clearAdminToken, getAdminAuthHeaders, getAdminUser } from '../api/adminClient';
+import { APP_NAME } from '../brand';
+import { overrideHeadTags } from '../utils/headOverrides';
 import { queueNoticeForNextPage } from '../utils/noticeStore';
 import './stage-view.css';
 
 // The browser bar color in index.html, restored when Stage View closes.
 const APP_THEME_COLOR = '#5a4637';
+
+// index.html's install tags are the console's. While Stage View is open they
+// point at its own manifest, icon (the light one) and home screen name, so
+// "Add to Home Screen" here installs an app that opens straight to the stage.
+const STAGE_INSTALL_TAGS = [
+  { selector: 'link[rel="manifest"]', attribute: 'href', value: '/stage-manifest.json' },
+  { selector: 'link[rel="apple-touch-icon"]', attribute: 'href', value: '/icons/stage-apple-touch-icon.png' },
+  { selector: 'meta[name="apple-mobile-web-app-title"]', attribute: 'content', value: 'Stage View' },
+];
 
 const defaultSettings = {
   role: 'follower',
@@ -584,25 +595,9 @@ export default function StageView() {
     };
   }, []);
 
-  useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/service-worker.js').catch((error) => {
-        console.warn('Offline Stage View shell could not be cached:', error);
-      });
-    }
-    const appleStandalone = document.createElement('meta');
-    appleStandalone.name = 'apple-mobile-web-app-capable';
-    appleStandalone.content = 'yes';
-    document.head.appendChild(appleStandalone);
-    const manifestLink = document.createElement('link');
-    manifestLink.rel = 'manifest';
-    manifestLink.href = '/stage-manifest.json';
-    document.head.appendChild(manifestLink);
-    return () => {
-      manifestLink.remove();
-      appleStandalone.remove();
-    };
-  }, []);
+  // The service worker that keeps Stage View working offline is registered
+  // for the whole app in main.jsx.
+  useEffect(() => overrideHeadTags(document, STAGE_INSTALL_TAGS), []);
 
   useEffect(() => {
     function activateVideoWakeFallback() {
@@ -720,7 +715,7 @@ export default function StageView() {
     try {
       const importedPack = JSON.parse(await file.text());
       if (!importedPack?.setlist?.id || !Array.isArray(importedPack.setlist.categories) || !Array.isArray(importedPack.songs)) {
-        throw new Error('This file is not a valid Setlist Builder gig pack.');
+        throw new Error(`This file is not a valid ${APP_NAME} gig pack.`);
       }
       try {
         const gigPackURL = getGigPackURL();

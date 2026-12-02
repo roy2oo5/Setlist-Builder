@@ -6,5 +6,9 @@ backend/cmd/stage-relay/web/dist/*
 dist/
 node_modules/
 
+# Bandbook logo kit (source artwork). The icons the app serves are copied
+# into public/ and committed from there.
+bandbook-logo/
+
 # Per-machine Vite settings (.env.local, .env.development.local)
 *.local

@@ -1,3 +1,4 @@
+import { APP_NAME } from '../brand';
 import { leaveGuard } from '../utils/leaveGuard';
 import { toSentence } from '../utils/messages';
 
@@ -56,7 +57,7 @@ export async function adminRequest(path, options = {}) {
   try {
     response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   } catch {
-    throw new Error('Could not reach Setlist Builder. Check your internet connection and try again.');
+    throw new Error(`Could not reach ${APP_NAME}. Check your internet connection and try again.`);
   }
   if (response.status === 401 && token) {
     clearAdminToken();

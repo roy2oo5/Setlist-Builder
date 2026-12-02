@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AArrowDown, AArrowUp, ChevronLeft, ChevronRight, Moon, Pause, Play, Search, SlidersHorizontal } from 'lucide-react';
 import { adminRequest } from '../api/adminClient';
+import { APP_NAME } from '../brand';
 import { loadDeviceSettings, saveDeviceSettings } from '../db/stageStore';
 import { applyConsoleTheme, currentConsoleTheme } from '../utils/consoleTheme';
 import { transposeChord, transposeContent } from '../utils/chordPro';
@@ -103,7 +104,7 @@ export function ViewSongPage() {
   useEffect(() => { mainRef.current?.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {
-    document.title =`${selectedSetlist?.gigName ? `${selectedSetlist.gigName} | ` : ''}Stage View | Setlist Builder`;
+    document.title = `${selectedSetlist?.gigName ? `${selectedSetlist.gigName} | ` : ''}Stage View | ${APP_NAME}`;
   }, [selectedSetlist?.gigName]);
   const songsById = new Map(songs.map((song) => [song.id, song]));
   const entries = (selectedSetlist?.categories || []).flatMap((category, categoryIndex) =>

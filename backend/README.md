@@ -1,4 +1,4 @@
-# Setlist Builder backend
+# Bandbook backend
 
 Go API service with MongoDB connectivity.
 

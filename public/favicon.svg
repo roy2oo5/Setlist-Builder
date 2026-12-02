@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Bandbook</title>
+<rect width="64" height="64" rx="14.4" fill="#574738"/>
+<g transform="translate(8.53 8) scale(0.48)"><g fill="#CFAE80"><rect x="21" y="6" width="14" height="88" rx="7"/><path fill-rule="evenodd" d="M54 42a26 26 0 1 1 0 52a26 26 0 1 1 0 -52ZM54 56a12 12 0 1 0 0 24a12 12 0 1 0 0 -24Z"/><path d="M28 6H35C42 7 44 13 52 18C61 23.5 71 28 69.5 39C67.5 34 62 30.5 54.5 28.5C47 26.5 41 25 35 24.5H28Z"/></g></g>
+</svg>
