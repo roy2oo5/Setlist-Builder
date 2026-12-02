@@ -7,7 +7,8 @@
   display: grid;
   pointer-events: none;
   position: fixed;
-  right: 24px;
+  /* Clear of the notch on a phone held sideways (viewport-fit=cover). */
+  right: calc(24px + env(safe-area-inset-right, 0px));
   /* Just below the top bar (DESIGN.md Notices). */
   top: calc(var(--topbar-height) + 12px);
   width: min(380px, calc(100vw - 32px));
@@ -66,6 +67,6 @@
 /* Phones have no top bar (the tab bar is at the bottom), so notices sit near
    the top edge, clear of the notch, and of the Setlist Builder save bar. */
 @media (max-width: 700px) {
-  .notice-host { left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); width: auto; }
+  .notice-host { left: calc(12px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(12px + env(safe-area-inset-top, 0px)); width: auto; }
 }
 }

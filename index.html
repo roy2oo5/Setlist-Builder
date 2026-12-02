@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover turns on env(safe-area-inset-*). Without it phones
+         report every inset as 0, so the tab bar and Stage View controls sat
+         under the home indicator / gesture bar instead of padding above it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#5a4637" />
     <meta name="description" content="Setlists, songs and chord charts for your band, with an offline Stage View for gigs." />
     <title>Bandbook</title>

@@ -208,7 +208,10 @@
   .team-code-dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
   .team-code-regenerate-button { font: 600 var(--text-small) var(--font-ui); min-height: 34px; padding: 0 8px; }
   .team-code-regenerate-button:disabled { cursor: wait; opacity: .6; }
-  .app-shell { display: flex; min-height: 100vh; }
+  /* With viewport-fit=cover (index.html) the page runs under a phone's notch.
+     Held sideways, the shell keeps its content clear of it; the bars that
+     touch the bottom edge pad themselves with safe-area-inset-bottom. */
+  .app-shell { display: flex; min-height: 100vh; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
   .sidebar { display: flex; flex-direction: column; width: var(--sidebar-width); }
   .brand { align-items: center; display: flex; gap: 11px; }
   .brand__mark {
@@ -888,7 +891,9 @@
   /* Refined flat vertical navigation */
   /* Scrolls only when the window is too short for it (a phone held sideways),
      so the lower items, Appearance and the band never get cut off. */
-  .sidebar { bottom: 0; height: 100vh; left: 0; overflow-y: auto; position: fixed; scrollbar-color: var(--leather-edge) transparent; scrollbar-width: thin; top: 0; z-index: 20; }
+  /* Fixed, so the shell's notch padding does not reach it: the leather runs
+     under the notch and the sidebar grows by the inset to keep its width. */
+  .sidebar { bottom: 0; height: 100vh; left: 0; overflow-y: auto; position: fixed; scrollbar-color: var(--leather-edge) transparent; scrollbar-width: thin; top: 0; width: calc(var(--sidebar-width) + env(safe-area-inset-left, 0px)); z-index: 20; }
   .main-content { margin-left: var(--sidebar-width); }
   .brand { align-items: center; border-bottom: 1px solid var(--leather-line); margin: 0 4px 22px; }
   .brand__mark { border-radius: var(--radius-panel); height: 36px; width: 36px; }
@@ -1963,7 +1968,7 @@
     color: var(--brown);
   }
   .song-actions .amber-button { background: var(--accent); border: 1px solid var(--accent-edge); color: var(--on-accent); }
-  .sidebar { background: var(--leather); border-right: 1px solid var(--leather-edge); padding: 24px 12px 16px; }
+  .sidebar { background: var(--leather); border-right: 1px solid var(--leather-edge); padding: 24px 12px calc(16px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)); }
   .brand { padding: 0 8px 20px; }
   .brand__mark { background: var(--accent-soft); }
   .brand__wordmark { color: var(--on-leather); }
