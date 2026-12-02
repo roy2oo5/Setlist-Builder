@@ -5,9 +5,10 @@
 # (MONGODB_*, TEAM_CODE_ENCRYPTION_KEY, TRUSTED_PROXY_SECRET) are set with
 # `fly secrets`, never here. See README.md, "Deploy".
 app = "bandbook-api"
-# Mumbai. Keep it in or near the region of the MongoDB Atlas cluster: every
-# request talks to the database.
-primary_region = "bom"
+# Singapore: the nearest region on Fly's Free plan to the MongoDB Atlas
+# cluster (AWS Mumbai, ap-south-1). Every request talks to the database, so
+# the API should sit near it; Mumbai ("bom") itself needs Pay As You Go.
+primary_region = "sin"
 
 [build]
   dockerfile = "Dockerfile"
@@ -18,9 +19,10 @@ primary_region = "bom"
 [http_service]
   internal_port = 8080
   force_https = true
-  # Sleep when nobody is using it and wake on the next request (about a
-  # second or two). Asleep, a Machine costs only its disk, well inside the
-  # Free plan's $5 a month.
+  # Sleep when nobody is using it and wake on the next request: that first
+  # request takes about 4 seconds (measured 2026-12-02, mostly connecting
+  # to the database), later ones about 0.3 s. Asleep, a Machine costs only
+  # its disk, well inside the Free plan's $5 a month.
   auto_stop_machines = "stop"
   auto_start_machines = true
   min_machines_running = 0

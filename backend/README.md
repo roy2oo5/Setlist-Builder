@@ -153,18 +153,25 @@ production assets in the relay's embedded web directory.
 
 ## Deploy (Cloudflare and Fly.io)
 
-The hosted Bandbook is one address with two parts:
+The hosted Bandbook is one address, **https://bandbook.co**, with two parts:
 
 - **Web app on Cloudflare Workers** (`wrangler.jsonc`, `cloudflare/worker.js`).
   The built app is served as static files; the Worker passes every `/api`
   request on to the API. The browser only ever talks to one site, so there
-  is no port to configure and no cross-site (CORS) setup.
-- **API on Fly.io** (`backend/fly.toml`, `backend/Dockerfile`). One small
-  Machine that sleeps when nobody is using it and wakes on the next request,
-  inside Fly's Free plan allowance. MongoDB stays on Atlas.
+  is no port to configure and no cross-site (CORS) setup. bandbook.co is the
+  Worker's custom domain; the workers.dev address is turned off so the app
+  has a single origin (sign-in, offline copy and installed app are per
+  origin).
+- **API on Fly.io** (`backend/fly.toml`, `backend/Dockerfile`) at
+  `https://bandbook-api.fly.dev`, which visitors never use directly. One
+  small Machine in Singapore, the nearest Free plan region to the MongoDB
+  Atlas cluster in Mumbai (Fly's Mumbai region needs Pay As You Go). It
+  sleeps when nobody is using it: the first request after that takes about
+  4 seconds, later ones about 0.3 s.
 
 The Stage Relay is not deployed: it stays on the phone hosting the venue's
-hotspot.
+hotspot. On bandbook.co, Stage View works from saved gig packs without live
+sync.
 
 The Worker names each visitor to the API with a shared secret
 (`PROXY_SECRET` on Cloudflare, `TRUSTED_PROXY_SECRET` on Fly), so the
@@ -175,7 +182,9 @@ sign-in rate limit counts people rather than the Worker.
 1. Install [flyctl](https://fly.io/docs/flyctl/install/), run
    `fly auth login`, and add a card in the Fly dashboard (the Free plan's
    monthly allowance needs one).
-2. Run `npx wrangler login`.
+2. Run `npx wrangler login`. In the Cloudflare dashboard, for bandbook.co,
+   turn on SSL/TLS, Edge Certificates, **Always Use HTTPS**, so `http://`
+   links open the secure site (offline mode and installing need HTTPS).
 3. In MongoDB Atlas, Network Access, let Fly connect: `0.0.0.0/0` (the
    database password and TLS protect it), or a static outgoing IP from Fly.
 4. From `backend/`, create the app: `fly apps create bandbook-api`. If the
