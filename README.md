@@ -390,4 +390,4 @@ Bandbook saves itself for offline use. Reload once more, or in the browser's dev
 - Lyrics lookups use [LRCLIB](https://lrclib.net) and [lyrics.ovh](https://lyrics.ovh).
 - Icons are from [Lucide](https://lucide.dev). The logo's wordmark is set in [Outfit](https://fonts.google.com/specimen/Outfit).
 
-This is a private repository. No licence is granted to copy or reuse its code.
+No open-source licence is granted: all rights are reserved, so please ask before copying or reusing this code.
