@@ -1,232 +1,393 @@
-# Bandbook backend
+<div align="center">
 
-Go API service with MongoDB connectivity.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/bandbook-logo-on-dark.svg">
+  <img alt="Bandbook" src="docs/images/bandbook-logo.svg" width="300">
+</picture>
 
-## Run locally
+### The book your band plays from
 
-1. Install Go 1.22 or newer.
-2. Keep MongoDB values in `backend/.env`.
-3. From this directory, run:
+Songs, chord charts and setlists in one place, and a stage view that keeps working when the venue Wi-Fi doesn't.
 
-```bash
-go mod tidy
-go run ./cmd/server
+[**bandbook.co**](https://bandbook.co) &nbsp;·&nbsp; [Quick start](#quick-start) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Deploy](docs/deploy.md) &nbsp;·&nbsp; [Play a gig offline](docs/stage-relay.md)
+
+![React 18](https://img.shields.io/badge/React-18-574738?style=flat-square&logo=react&logoColor=white)
+![Vite 5](https://img.shields.io/badge/Vite-5-574738?style=flat-square&logo=vite&logoColor=white)
+![Go 1.22+](https://img.shields.io/badge/Go-1.22+-574738?style=flat-square&logo=go&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-574738?style=flat-square&logo=mongodb&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-956843?style=flat-square&logo=cloudflare&logoColor=white)
+![Fly.io](https://img.shields.io/badge/API-Fly.io-956843?style=flat-square&logo=flydotio&logoColor=white)
+![Installable app](https://img.shields.io/badge/PWA-installable-956843?style=flat-square&logo=pwa&logoColor=white)
+
+</div>
+
+<br>
+
+![The Setlist Builder on a laptop, beside the stage player on a phone in Dark mode](docs/images/hero.webp)
+
+## Contents
+
+- [What Bandbook does](#what-bandbook-does)
+- [A quick tour](#a-quick-tour)
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Everyday commands](#everyday-commands)
+- [Project layout](#project-layout)
+- [Testing](#testing)
+- [Deploying](#deploying)
+- [Troubleshooting](#troubleshooting)
+- [More documentation](#more-documentation)
+
+## What Bandbook does
+
+Bandbook is a private workspace for one band. The leader keeps the song library and builds the setlists; on the night, everyone has the same setlist, with chords, on their own phone.
+
+<table>
+<tr>
+<th width="50%">Before the gig: the console</th>
+<th width="50%">At the gig: Stage View</th>
+</tr>
+<tr>
+<td valign="top">
+
+- **Song library** with key, tempo and meter, search, a tempo filter, and lyrics lookup.
+- **Chord Builder**: tap a word, pick a chord. Charts are stored as ChordPro, so they transpose cleanly.
+- **Setlist Builder**: sections such as *Opening* and *Slow Set*, reorder songs, save once.
+- **View Setlist**: print to PDF, or export a gig pack for playing offline.
+- **Team**: members join with a team code; trusted members can be given Admin access.
+- **Appearance**: Light, Dark, or follow the device.
+
+</td>
+<td valign="top">
+
+- **Large lyrics with chords** above the right words.
+- **Transpose** per song (the leader's key change reaches everyone), text size and auto-scroll.
+- **A view for each player**: chords and lyrics, chords only, or lyrics for vocalists.
+- **Stage-ready**: true black Dark mode, and the screen stays awake.
+- **Installs like an app** and keeps working offline.
+- **Live sync without internet**: a phone hotspot runs the [stage relay](docs/stage-relay.md); the leader moves to the next song and every phone follows.
+
+</td>
+</tr>
+</table>
+
+## A quick tour
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/library-light.webp" alt="Song Library: every song with its key, tempo and meter"></td>
+<td width="50%"><img src="docs/images/chords-light.webp" alt="Chord Builder: chords placed above the words of Amazing Grace"></td>
+</tr>
+<tr>
+<td align="center"><b>Song Library</b><br><sub>Key, tempo and meter at a glance; edit chords or lyrics in one click.</sub></td>
+<td align="center"><b>Chord Builder</b><br><sub>Pick a chord from the song's scale, then tap the word it belongs on.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/view-light.webp" alt="View Setlist: the gig's sections and songs, with Export PDF and Export Gig Pack"></td>
+<td width="50%"><img src="docs/images/members-light.webp" alt="Team Members: joined members, their phone numbers and Admin access"></td>
+</tr>
+<tr>
+<td align="center"><b>View Setlist</b><br><sub>The running order, ready to print or take offline.</sub></td>
+<td align="center"><b>Team Members</b><br><sub>Who has joined, and who can edit.</sub></td>
+</tr>
+</table>
+
+**On a phone**: the stage player in Light and Dark, and the console with its bottom tab bar.
+
+![The stage player in Light and Dark mode, View Setlist and Song Library on phones](docs/images/phones.webp)
+
+**Dark mode** follows the device, or can be set under *Appearance* in the sidebar.
+
+![View Setlist in Dark mode](docs/images/view-dark.webp)
+
+<sub>The band, people and phone numbers in these screenshots are made up, and every song is traditional or in the public domain.</sub>
+
+## How it works
+
+Bandbook is three small programs. In production the browser only ever talks to one address, [bandbook.co](https://bandbook.co):
+
+```mermaid
+flowchart LR
+    subgraph devices["Phones and laptops"]
+        app["Bandbook app<br/>React, installable, works offline"]
+    end
+    subgraph cloud["Hosted"]
+        worker["Cloudflare Worker<br/>bandbook.co"]
+        api["Go API<br/>Fly.io, Singapore"]
+        db[("MongoDB Atlas<br/>Mumbai")]
+    end
+    subgraph venue["At the venue, no internet needed"]
+        relay["Stage relay<br/>on the hotspot phone"]
+        band["Band members' phones"]
+    end
+    app -- "pages and /api" --> worker
+    worker -- "/api, with the visitor's address" --> api
+    api --> db
+    app -. "gig pack, exported before the gig" .-> relay
+    relay <-- "live sync" --> band
 ```
 
-The API starts on `http://localhost:8080`. Check the MongoDB connection with:
+| Piece | What it does | Where it lives |
+| --- | --- | --- |
+| **Web app** | The console and Stage View. A React app that installs as an app and saves Stage View for offline use. | `src/`, served by Cloudflare at bandbook.co |
+| **API** | Accounts, songs, setlists and members, stored in MongoDB. Every record belongs to one band, enforced on the server. | `backend/cmd/server`, on Fly.io |
+| **Stage relay** | A tiny server for the gig itself. It serves the app over the phone's hotspot and keeps every device on the same song. | `backend/cmd/stage-relay`, on an Android phone |
+
+**Who can do what**
+
+| Role | Signs in with | Can use |
+| --- | --- | --- |
+| **Leader** | phone number and password | Everything, including Team Members and Admin access |
+| **Admin** | their own phone number and the band's shared Admin password | The whole console except Team Members (roles and the shared password stay with the Leader) |
+| **Member** | name, phone number and the band's team code (no password) | Stage View |
+
+Details on accounts, security and every API route are in [docs/api.md](docs/api.md).
+
+## Quick start
+
+Run the whole app on your own computer in about ten minutes.
+
+### Prerequisites
+
+| Tool | Version | Used for |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org) | 20 or newer | The web app and its tests |
+| [Go](https://go.dev/dl/) | 1.22 or newer | The API and the stage relay |
+| [Docker](https://www.docker.com/products/docker-desktop/) | any recent | A local MongoDB (or use a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster instead) |
+| [Git](https://git-scm.com) | any recent | Getting the code. On Windows, run the commands below in **Git Bash** |
+
+### 1. Get the code
 
 ```bash
-curl http://localhost:8080/health
+git clone https://github.com/roy2oo5/Setlist-Builder.git
+cd Setlist-Builder
+npm install
 ```
 
-### Open the Admin Console from another device on your Wi-Fi
-
-Run the API and Vite frontend on the Mac, with the frontend bound to the LAN:
+### 2. Start MongoDB
 
 ```bash
-# Repository root
-npm run dev -- --host 0.0.0.0
+docker run -d --name bandbook-mongo -p 27017:27017 mongo:7
+```
 
-# In a second terminal
+The API creates its collections and indexes on first start, so there is nothing else to set up.
+
+### 3. Configure the API
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Then put a key in `TEAM_CODE_ENCRYPTION_KEY`. The API uses it to encrypt team codes so a leader can see their code later. Generate one with either command:
+
+```bash
+openssl rand -hex 32
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+> [!IMPORTANT]
+> Keep a copy of this key somewhere safe. Without it, existing team codes can no longer be shown (a leader can still create a new one).
+
+The other values in `backend/.env.example` already point at the local MongoDB. Every setting is described in [docs/configuration.md](docs/configuration.md).
+
+### 4. Run the API
+
+```bash
 cd backend
 go run ./cmd/server
 ```
 
-Open `http://<mac-ip>:5173/admin/login` on the other device. The Admin Console
-uses the same host on port 8080 for its API requests; MongoDB must remain
-reachable by the Mac. For a separately hosted API, set `VITE_ADMIN_API_BASE_URL`
-to its browser-accessible URL before starting Vite or building the frontend.
-The API permits browser requests from the same host and the standard localhost
-Vite origins. If the backend uses a different port, set this variable to the
-backend URL, using the Mac's network address when connecting from another device.
-
-## API routes
-
-All write endpoints accept and return JSON. IDs are generated by the backend.
-
-| Page / feature | Method | Route |
-| --- | --- | --- |
-| Register a Leader and band | `POST` | `/api/auth/register` |
-| Leader or Admin login | `POST` | `/api/auth/login` |
-| Member join | `POST` | `/api/auth/join` |
-| Current account and band | `GET` | `/api/auth/me` |
-| Sign out and revoke session | `POST` | `/api/auth/logout` |
-| Fetch the band's active gig pack | `GET` | `/api/stage/gig-pack` |
-| Show the band's join code | `GET` | `/api/admin/team-code` |
-| Rotate the band's join code | `POST` | `/api/admin/team-code` |
-| List joined members | `GET` | `/api/admin/members` |
-| Set the band's shared Admin password | `PUT` | `/api/admin/admin-password` |
-| Grant or revoke a member's Admin access | `PUT` | `/api/admin/members/{id}/role` |
-
-## Database initialization and authentication
-
-On startup the backend explicitly creates these collections if they do not
-exist:
-
-- `songs`
-- `chord_charts`
-- `setlists`
-- `setlist_entries`
-- `stage_snapshots`
-- `users`
-- `auth_sessions`
-- `bands`
-- `system_migrations`
-
-Leaders register with their name, band name, phone number, and password. The
-backend returns a generated team code to share with members. Members join with
-their name, phone number, and that code; no member password is requested.
-Joined member names, phone numbers, roles, and join dates are stored in the
-band-scoped users collection. Leaders can set one shared Admin password for
-their band and grant or revoke Admin access for joined members. Admins sign in
-through the existing Leader login form, using their own member phone number
-and the band's shared Admin password. The
-shared password is stored as a bcrypt hash. Since the password is shared,
-Admins who know another Admin's phone number can sign in as that Admin. Leader
-passwords are also stored as
-bcrypt hashes, join codes are stored as hashes, and bearer sessions expire
-after 30 days or can be revoked at sign-out. Join
-codes are also stored encrypted so Leaders can view them later; set
-`TEAM_CODE_ENCRYPTION_KEY` in `backend/.env` to a private 32-byte key represented
-as 64 hexadecimal characters. Generate one with `openssl rand -hex 32` and keep
-a secure backup: losing the key prevents displaying stored codes, though a
-Leader can still rotate the code.
-Leaders and band Admins can use the full Admin Console. Role management and the
-shared Admin password are Leader-only. Members join directly into Stage View,
-which fetches and caches that band's active setlist. Admins can also open Stage
-View from the Console using the same account. Cached gig packs are stored per
-band on each device.
-
-Songs, setlists, and related stage data are scoped to a band's ID in the
-backend, not merely filtered by the browser. The first band created claims
-legacy songs and setlists that predate band accounts, preserving the existing
-library while isolating subsequently created bands. Leaders can view or rotate their join code from the workspace header; rotating
-it invalidates the previous code. Existing bands created before encrypted code
-storage must rotate once before the code can be displayed, because their old
-code was stored only as a one-way hash. MongoDB indexes enforce unique leader phone numbers, member
-phone numbers within each band, join codes, and session tokens.
-
-## Standalone Local Stage Relay
-
-The Stage Relay is a separate server for offline gigs. It does not connect to
-MongoDB or require internet access. From the repository root, build the
-React app, embed it in the relay, and cross-compile for Android/Termux with:
+You should see `API listening on http://localhost:8080`. In another terminal, check that it can reach the database:
 
 ```bash
-make build-android
+curl http://localhost:8080/health
+# {"database":"connected","status":"ok"}
 ```
 
-The binary is written to `backend/bin/stage-relay-arm64`. Before the gig,
-export the setlist from the Admin Console as a gig-pack JSON file and copy both
-that file and the binary to the Android phone that will host the hotspot.
-Install Termux, open it, and copy the files from Downloads into Termux's
-private home directory (Android shared storage may not allow executing a
-binary directly):
+### 5. Run the web app
+
+From the repository root, in a new terminal:
 
 ```bash
-termux-setup-storage
-mkdir -p ~/stage-relay
-cp ~/storage/downloads/stage-relay-arm64 ~/stage-relay/
-cp ~/storage/downloads/your-gig-pack.json ~/stage-relay/gig-pack.json
-cd ~/stage-relay
-chmod +x stage-relay-arm64
-./stage-relay-arm64
+npm run dev
 ```
 
-Start the Android hotspot, then run the relay in Termux. It listens on
-`0.0.0.0:8080` and stores `gig-pack.json` beside the binary. Connect every
-phone and laptop to that hotspot and open
-`http://<android-hotspot-ip>:8080/stage`; find the hotspot IP in the connected
-device's Wi-Fi network details (it is often `192.168.43.1`, but can vary).
-Keep Termux running and exempt it from Android battery optimization during the
-gig. No laptop or internet connection is needed at performance time; the
-Android phone hosts the relay, and every bandmate's device is a Stage client.
-Devices cache the setlist and songs locally. The relay exposes
-`GET /api/stage/gig-pack`, `POST /api/stage/gig-pack`, and `/ws` live sync.
+Open **http://localhost:5173/admin/login**.
 
-iOS Safari can open the local Stage URL, but iOS may restrict PWA installation,
-offline app-shell reloads, and wake-lock features over plain HTTP.
+### 6. Create your band
 
-For local development, run `npm run build:stage-relay` before building or
-running `go run ./cmd/stage-relay` from `backend/`; this places the Vite
-production assets in the relay's embedded web directory.
+Choose **Create band**, enter your name, the band's name, a phone number and a password. Bandbook shows the band's **team code**: share it with your bandmates, who join from **Join band** with their name and phone number.
 
-## Deploy (Cloudflare and Fly.io)
+<details>
+<summary><b>Port 8080 is already taken on my computer</b></summary>
 
-The hosted Bandbook is one address, **https://bandbook.co**, with two parts:
+<br>
 
-- **Web app on Cloudflare Workers** (`wrangler.jsonc`, `cloudflare/worker.js`).
-  The built app is served as static files; the Worker passes every `/api`
-  request on to the API. The browser only ever talks to one site, so there
-  is no port to configure and no cross-site (CORS) setup. bandbook.co is the
-  Worker's custom domain; the workers.dev address is turned off so the app
-  has a single origin (sign-in, offline copy and installed app are per
-  origin).
-- **API on Fly.io** (`backend/fly.toml`, `backend/Dockerfile`) at
-  `https://bandbook-api.fly.dev`, which visitors never use directly. One
-  small Machine in Singapore, the nearest Free plan region to the MongoDB
-  Atlas cluster in Mumbai (Fly's Mumbai region needs Pay As You Go). It
-  sleeps when nobody is using it: the first request after that takes about
-  4 seconds, later ones about 0.3 s.
+Some machines already run a server on 8080 (Apache on Windows, for example). Run the API on another port instead:
 
-The Stage Relay is not deployed: it stays on the phone hosting the venue's
-hotspot. On bandbook.co, Stage View works from saved gig packs without live
-sync.
-
-The Worker names each visitor to the API with a shared secret
-(`PROXY_SECRET` on Cloudflare, `TRUSTED_PROXY_SECRET` on Fly), so the
-sign-in rate limit counts people rather than the Worker.
-
-### One-time setup
-
-1. Install [flyctl](https://fly.io/docs/flyctl/install/), run
-   `fly auth login`, and add a card in the Fly dashboard (the Free plan's
-   monthly allowance needs one).
-2. Run `npx wrangler login`. In the Cloudflare dashboard, for bandbook.co,
-   turn on SSL/TLS, Edge Certificates, **Always Use HTTPS**, so `http://`
-   links open the secure site (offline mode and installing need HTTPS).
-3. In MongoDB Atlas, Network Access, let Fly connect: `0.0.0.0/0` (the
-   database password and TLS protect it), or a static outgoing IP from Fly.
-4. From `backend/`, create the app: `fly apps create bandbook-api`. If the
-   name is taken, use another and change `app` in `backend/fly.toml` and
-   `API_ORIGIN` in `wrangler.jsonc` to match.
-5. From `backend/`, send the API its settings straight from `.env`, without
-   printing them (Fly sets `SERVER_PORT` itself in `fly.toml`):
+1. In `backend/.env`, set `SERVER_PORT=8090`.
+2. In the repository root, create `.env.development.local` (git ignores it) containing:
 
    ```bash
-   grep -E '^(MONGODB_URI|MONGODB_USERNAME|MONGODB_PASSWORD|MONGODB_DATABASE|TEAM_CODE_ENCRYPTION_KEY)=' .env | fly secrets import --stage
+   VITE_ADMIN_API_BASE_URL=http://localhost:8090
    ```
 
-6. From the repository root, in one bash session (Git Bash on Windows):
-   deploy the web app, make the shared proxy secret, give it to both sides,
-   and deploy the API (one Machine, because the rate limit lives in memory).
-   The secret lives only in a shell variable, never a file or a command line:
+3. Restart `go run ./cmd/server` and `npm run dev`.
 
-   ```bash
-   npm run deploy:web
-   SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
-   echo "$SECRET" | npx wrangler secret put PROXY_SECRET
-   (cd backend && echo "TRUSTED_PROXY_SECRET=$SECRET" | fly secrets import --stage && fly deploy --ha=false)
-   unset SECRET
-   curl https://bandbook-api.fly.dev/health
-   ```
+</details>
 
-   Until both sides have the secret, the site loads but sign-in answers
-   "Bandbook is not set up to reach its server yet" (no secret on the
-   Worker), or the API logs a warning and counts every visitor as one (no
-   secret on Fly).
+<details>
+<summary><b>Try it on your phone over Wi-Fi</b></summary>
 
-### Later deploys
+<br>
 
-- API: `fly deploy` from `backend/`.
-- Web app: `npm run deploy:web` from the repository root. It builds with
-  `--mode cloudflare` (`.env.cloudflare`: the app calls `/api` on its own
-  address), unlike `npm run build`, which keeps the local defaults.
+Start the web app so other devices on your network can reach it:
 
-### Try the Cloudflare setup locally
+```bash
+npm run dev -- --host 0.0.0.0
+```
 
-Run the API, then create a git-ignored `.dev.vars` in the repository root
-with `API_ORIGIN=http://localhost:8090` and a `PROXY_SECRET` (the API checks
-it only if its own `TRUSTED_PROXY_SECRET` matches), and run
-`npm run preview:cloudflare`. It builds the Cloudflare version and serves it
-at `http://localhost:8787` through the same Worker.
+Then open `http://<your-computer's-IP>:5173/admin/login` on the phone. The app calls the API on the same computer, on port 8080 (or on the address in `VITE_ADMIN_API_BASE_URL`, which then needs your computer's IP instead of `localhost`). Your firewall may ask to allow Node and the API.
+
+</details>
+
+## Everyday commands
+
+From the repository root:
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the web app at http://localhost:5173, reloading as you edit |
+| `npm test` | Run the frontend and Cloudflare Worker tests (Vitest) |
+| `npm run build` | Production build into `dist/` |
+| `npm run build:stage-relay` | Build the app into the stage relay. Run it before building the relay |
+| `npm run build:cloudflare` | Build for bandbook.co, where the app calls `/api` on its own address |
+| `npm run preview:cloudflare` | Build the Cloudflare version and serve it locally at http://localhost:8787 |
+| `npm run deploy:web` | Build and deploy the web app to Cloudflare |
+| `make build-android` | Build the stage relay for an Android phone (`backend/bin/stage-relay-arm64`) |
+
+From `backend/`:
+
+| Command | What it does |
+| --- | --- |
+| `go run ./cmd/server` | Run the API |
+| `go run ./cmd/stage-relay` | Run the stage relay on this computer |
+| `go test ./...` | Run the API and relay tests |
+| `fly deploy` | Deploy the API to Fly.io |
+
+## Project layout
+
+```text
+Setlist-Builder/
+├── src/                      The React app
+│   ├── admin/                Console pages: Setlist Builder, Song Library, Chord Builder, Team Members…
+│   ├── pages/StageView.jsx   Stage View for band members
+│   ├── api/                  API client, and where the API lives (apiBase.js)
+│   ├── components/           Shared pieces: the logo, notices, the error screen
+│   ├── db/                   Offline storage on the device (IndexedDB)
+│   ├── hooks/                Live sync, appearance, navigation
+│   └── utils/                ChordPro parsing and transposing, gig packs, undo
+├── public/                   Icons, app manifests, the service worker, Cloudflare headers
+├── cloudflare/               The Worker behind bandbook.co: serves the app, forwards /api
+├── backend/
+│   ├── cmd/server/           The API
+│   ├── cmd/stage-relay/      The offline stage relay (it embeds the web app)
+│   ├── internal/             Configuration, database, HTTP handlers, rate limiting
+│   ├── ws/                   Live sync hub (WebSocket)
+│   └── Dockerfile, fly.toml  The API's image and Fly.io settings
+├── docs/                     Guides and the images in this README
+├── DESIGN.md                 Design system: colours, type, components, brand
+├── wrangler.jsonc            Cloudflare settings
+└── vite.config.js            Build, code splitting, and the offline file list
+```
+
+## Testing
+
+```bash
+npm test                      # React app, utilities, app manifests, Cloudflare Worker
+cd backend && go test ./...   # API, accounts, rate limiting, stage relay
+```
+
+> [!NOTE]
+> On Windows, `go test -race` needs a C compiler (cgo). Run the tests without `-race` unless you have one installed.
+
+## Deploying
+
+The live app runs on **Cloudflare** (the web app, at bandbook.co) and **Fly.io** (the API), with the data on **MongoDB Atlas**. For a band-sized app this fits in Cloudflare's free tier and Fly.io's Free plan.
+
+Once everything is set up, shipping a change is two commands:
+
+```bash
+npm run deploy:web              # web app, from the repository root
+cd backend && fly deploy        # API
+```
+
+The first-time setup (accounts, secrets, the domain, the database's network access) is in **[docs/deploy.md](docs/deploy.md)**.
+
+## Troubleshooting
+
+<details>
+<summary><b>Signing in says "Could not reach Bandbook"</b></summary>
+
+<br>
+
+The app could not reach the API.
+
+1. Check the API is running: `curl http://localhost:8080/health` (or your `SERVER_PORT`).
+2. Check where the app is looking. `npm run dev` uses `VITE_ADMIN_API_BASE_URL` from `.env.development.local`; a production build or `vite preview` does not read that file and uses the same computer on port 8080.
+3. If you changed the API's port, make sure `.env.development.local` matches it, and restart `npm run dev`.
+
+</details>
+
+<details>
+<summary><b>The API stops with "TEAM_CODE_ENCRYPTION_KEY must be 64 hexadecimal characters"</b></summary>
+
+<br>
+
+Generate a key as in [step 3](#3-configure-the-api) and put it in `backend/.env`. Run the API from the `backend/` folder so it finds that file.
+
+</details>
+
+<details>
+<summary><b>The API stops with "connect to MongoDB"</b></summary>
+
+<br>
+
+MongoDB is not reachable. Start the container (`docker start bandbook-mongo`), or check `MONGODB_URI`. For Atlas, also check that your current IP address is allowed under *Network Access*.
+
+</details>
+
+<details>
+<summary><b>The stage relay shows an old version of the app</b></summary>
+
+<br>
+
+The relay serves the copy of the app that was built into it. Run `npm run build:stage-relay` before building or running the relay.
+
+</details>
+
+<details>
+<summary><b>The app looks out of date after a change</b></summary>
+
+<br>
+
+Bandbook saves itself for offline use. Reload once more, or in the browser's developer tools open *Application → Service workers* and choose *Update* (or *Unregister* while developing).
+
+</details>
+
+## More documentation
+
+| Guide | What's in it |
+| --- | --- |
+| [docs/deploy.md](docs/deploy.md) | Hosting on Cloudflare and Fly.io: first-time setup, redeploying, secrets, costs, logs |
+| [docs/stage-relay.md](docs/stage-relay.md) | Playing a gig without internet: the relay on an Android hotspot, live sync |
+| [docs/api.md](docs/api.md) | Accounts and roles, security, and every API route |
+| [docs/configuration.md](docs/configuration.md) | Every setting for the API, the web app, the Worker and the relay |
+| [DESIGN.md](DESIGN.md) | The design system: colours, type, components and the brand |
+
+## Credits
+
+- Lyrics lookups use [LRCLIB](https://lrclib.net) and [lyrics.ovh](https://lyrics.ovh).
+- Icons are from [Lucide](https://lucide.dev). The logo's wordmark is set in [Outfit](https://fonts.google.com/specimen/Outfit).
+
+This is a private repository. No licence is granted to copy or reuse its code.
