@@ -28,12 +28,16 @@ const teamCodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 const teamCodeLength = 10
 
 var (
-	ErrInvalidCredentials  = errors.New("invalid phone number or password")
-	ErrInvalidTeamCode     = errors.New("invalid team code")
-	ErrAlreadyExists       = errors.New("an account with this phone number already exists")
-	ErrTeamCodeUnavailable = errors.New("team code has not been encrypted for display")
-	ErrAdminPasswordNotSet = errors.New("set the shared Admin password before granting Admin access")
-	legacyDataMu           sync.Mutex
+	ErrInvalidCredentials = errors.New("invalid phone number or password")
+	ErrInvalidTeamCode    = errors.New("invalid team code")
+	ErrAlreadyExists      = errors.New("an account with this phone number already exists")
+	// ErrPasswordSignInRequired refuses Join band for a number that is this
+	// band's Leader or an Admin. The team code is shared with every member,
+	// so it must never open an account that a password protects.
+	ErrPasswordSignInRequired = errors.New("this number is a Leader or Admin of this band, so it signs in with a password on the Log in tab")
+	ErrTeamCodeUnavailable    = errors.New("team code has not been encrypted for display")
+	ErrAdminPasswordNotSet    = errors.New("set the shared Admin password before granting Admin access")
+	legacyDataMu              sync.Mutex
 	// timingEqualizerHash is compared against when no account matches, so a
 	// login for an unknown phone takes as long as one for a known phone and
 	// response time does not reveal which numbers are registered.
@@ -52,39 +56,19 @@ func spendPasswordCheckTime(password string) {
 	_ = bcrypt.CompareHashAndPassword(timingEqualizerHash, []byte(password))
 }
 
-func NormalizePhone(phone string) (string, error) {
-	var normalized strings.Builder
-	plusSeen := false
-	for _, character := range strings.TrimSpace(phone) {
-		switch {
-		case character >= '0' && character <= '9':
-			normalized.WriteRune(character)
-		case character == '+':
-			if plusSeen || normalized.Len() > 0 {
-				return "", errors.New("plus sign must appear only at the start of the phone number")
-			}
-			plusSeen = true
-		case character == '-' || character == '(' || character == ')' || character == ' ' || character == '.':
-		default:
-			return "", errors.New("phone number contains an unsupported character")
-		}
-	}
-	value := normalized.String()
-	if len(value) < 8 || len(value) > 15 {
-		return "", errors.New("phone number must contain 8 to 15 digits")
-	}
-	return value, nil
-}
-
 func (db *MongoDB) RegisterLeader(ctx context.Context, name, bandName, phone, password string) (models.User, models.Band, string, error) {
-	phoneNormalized, err := NormalizePhone(phone)
+	phoneNormalized, err := db.NormalizePhone(phone)
+	if err != nil {
+		return models.User{}, models.Band{}, "", err
+	}
+	lookupKeys, err := db.phoneLookupKeys(phone)
 	if err != nil {
 		return models.User{}, models.Band{}, "", err
 	}
 	var existing models.User
 	err = db.Database.Collection("users").FindOne(ctx, bson.M{
 		"role":            "leader",
-		"phoneNormalized": phoneNormalized,
+		"phoneNormalized": bson.M{"$in": lookupKeys},
 	}).Decode(&existing)
 	if err == nil {
 		return models.User{}, models.Band{}, "", ErrAlreadyExists
@@ -180,40 +164,51 @@ func (db *MongoDB) adoptLegacyBandData(ctx context.Context, bandID string) error
 	return nil
 }
 
+// AuthenticateLeader tries the number as typed first, then its international
+// form (phoneLookupKeys), so a Leader the phone migration had to leave in the
+// old form still reaches their own band, not one whose Leader holds the new
+// form.
 func (db *MongoDB) AuthenticateLeader(ctx context.Context, phone, password string) (models.User, error) {
-	phoneNormalized, err := NormalizePhone(phone)
+	lookupKeys, err := db.phoneLookupKeys(phone)
 	if err != nil {
 		return models.User{}, ErrInvalidCredentials
 	}
-	var user models.User
-	err = db.Database.Collection("users").FindOne(ctx, bson.M{
-		"role":            "leader",
-		"phoneNormalized": phoneNormalized,
-	}).Decode(&user)
-	if errors.Is(err, mongo.ErrNoDocuments) {
+	found := false
+	for _, key := range lookupKeys {
+		var user models.User
+		err := db.Database.Collection("users").FindOne(ctx, bson.M{
+			"role":            "leader",
+			"phoneNormalized": key,
+		}).Decode(&user)
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			continue
+		}
+		if err != nil {
+			return models.User{}, fmt.Errorf("find leader account: %w", err)
+		}
+		found = true
+		if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) != nil {
+			continue
+		}
+		if err := db.adoptLegacyBandData(ctx, user.BandID); err != nil {
+			return models.User{}, err
+		}
+		return user, nil
+	}
+	if !found {
 		spendPasswordCheckTime(password)
-		return models.User{}, ErrInvalidCredentials
 	}
-	if err != nil {
-		return models.User{}, fmt.Errorf("find leader account: %w", err)
-	}
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)); err != nil {
-		return models.User{}, ErrInvalidCredentials
-	}
-	if err := db.adoptLegacyBandData(ctx, user.BandID); err != nil {
-		return models.User{}, err
-	}
-	return user, nil
+	return models.User{}, ErrInvalidCredentials
 }
 
 func (db *MongoDB) AuthenticateBandAdmin(ctx context.Context, phone, password string) (models.User, error) {
-	phoneNormalized, err := NormalizePhone(phone)
+	lookupKeys, err := db.phoneLookupKeys(phone)
 	if err != nil {
 		return models.User{}, ErrInvalidCredentials
 	}
 	cursor, err := db.Database.Collection("users").Find(ctx, bson.M{
 		"role":            "admin",
-		"phoneNormalized": phoneNormalized,
+		"phoneNormalized": bson.M{"$in": lookupKeys},
 	})
 	if err != nil {
 		return models.User{}, fmt.Errorf("find band admin accounts: %w", err)
@@ -249,7 +244,7 @@ func (db *MongoDB) AuthenticateBandAdmin(ctx context.Context, phone, password st
 }
 
 func (db *MongoDB) JoinBand(ctx context.Context, name, phone, teamCode string) (models.User, models.Band, error) {
-	phoneNormalized, err := NormalizePhone(phone)
+	phoneNormalized, err := db.NormalizePhone(phone)
 	if err != nil {
 		return models.User{}, models.Band{}, err
 	}
@@ -273,47 +268,73 @@ func (db *MongoDB) JoinBand(ctx context.Context, name, phone, teamCode string) (
 	}
 
 	band := models.Band{ID: storedBand.ID, Name: storedBand.Name}
-	var user models.User
-	err = db.Database.Collection("users").FindOne(ctx, bson.M{
-		"bandId":          band.ID,
-		"phoneNormalized": phoneNormalized,
-	}).Decode(&user)
-	switch {
-	case err == nil && user.Role != "member":
-		return models.User{}, models.Band{}, ErrAlreadyExists
-	case err == nil:
-		user.Name = strings.TrimSpace(name)
-		user.Phone = strings.TrimSpace(phone)
-		user.UpdatedAt = time.Now().UTC()
-		if _, err := db.Database.Collection("users").UpdateOne(ctx,
-			bson.M{"_id": user.ID, "bandId": band.ID, "role": "member"},
-			bson.M{"$set": bson.M{"name": user.Name, "phone": user.Phone, "updatedAt": user.UpdatedAt}},
-		); err != nil {
-			return models.User{}, models.Band{}, fmt.Errorf("update member profile: %w", err)
+	accounts, err := db.findBandAccounts(ctx, band.ID, phone)
+	if err != nil {
+		return models.User{}, models.Band{}, err
+	}
+	for _, account := range accounts {
+		if account.Role != "member" {
+			return models.User{}, models.Band{}, ErrPasswordSignInRequired
 		}
-	case errors.Is(err, mongo.ErrNoDocuments):
-		now := time.Now().UTC()
-		user = models.User{
-			ID:              newID(),
-			Username:        "member:" + band.ID + ":" + phoneNormalized,
-			Name:            strings.TrimSpace(name),
-			Phone:           strings.TrimSpace(phone),
-			PhoneNormalized: phoneNormalized,
-			Role:            "member",
-			BandID:          band.ID,
-			CreatedAt:       now,
-			UpdatedAt:       now,
-		}
-		if _, err := db.Database.Collection("users").InsertOne(ctx, user); err != nil {
-			if mongo.IsDuplicateKeyError(err) {
-				return models.User{}, models.Band{}, ErrAlreadyExists
-			}
-			return models.User{}, models.Band{}, fmt.Errorf("join band: %w", err)
-		}
-	default:
-		return models.User{}, models.Band{}, fmt.Errorf("find existing band member: %w", err)
+	}
+	if len(accounts) == 0 {
+		user, err := db.createMember(ctx, band.ID, name, phone, phoneNormalized)
+		return user, band, err
+	}
+	user := accounts[0]
+	user.Name = strings.TrimSpace(name)
+	user.Phone = strings.TrimSpace(phone)
+	user.UpdatedAt = time.Now().UTC()
+	if _, err := db.Database.Collection("users").UpdateOne(ctx,
+		bson.M{"_id": user.ID, "bandId": band.ID, "role": "member"},
+		bson.M{"$set": bson.M{"name": user.Name, "phone": user.Phone, "updatedAt": user.UpdatedAt}},
+	); err != nil {
+		return models.User{}, models.Band{}, fmt.Errorf("update member profile: %w", err)
 	}
 	return user, band, nil
+}
+
+// findBandAccounts finds every account in a band under the typed number,
+// in its old or its international form, oldest first.
+func (db *MongoDB) findBandAccounts(ctx context.Context, bandID, phone string) ([]models.User, error) {
+	lookupKeys, err := db.phoneLookupKeys(phone)
+	if err != nil {
+		return nil, err
+	}
+	cursor, err := db.Database.Collection("users").Find(ctx,
+		bson.M{"bandId": bandID, "phoneNormalized": bson.M{"$in": lookupKeys}},
+		options.Find().SetSort(bson.D{{Key: "createdAt", Value: 1}, {Key: "_id", Value: 1}}))
+	if err != nil {
+		return nil, fmt.Errorf("find existing band member: %w", err)
+	}
+	defer cursor.Close(ctx)
+	accounts := make([]models.User, 0)
+	if err := cursor.All(ctx, &accounts); err != nil {
+		return nil, fmt.Errorf("decode existing band member: %w", err)
+	}
+	return accounts, nil
+}
+
+func (db *MongoDB) createMember(ctx context.Context, bandID, name, phone, phoneNormalized string) (models.User, error) {
+	now := time.Now().UTC()
+	user := models.User{
+		ID:              newID(),
+		Username:        "member:" + bandID + ":" + phoneNormalized,
+		Name:            strings.TrimSpace(name),
+		Phone:           strings.TrimSpace(phone),
+		PhoneNormalized: phoneNormalized,
+		Role:            "member",
+		BandID:          bandID,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+	if _, err := db.Database.Collection("users").InsertOne(ctx, user); err != nil {
+		if mongo.IsDuplicateKeyError(err) {
+			return models.User{}, ErrAlreadyExists
+		}
+		return models.User{}, fmt.Errorf("join band: %w", err)
+	}
+	return user, nil
 }
 
 func (db *MongoDB) RotateTeamCode(ctx context.Context, bandID string) (string, error) {

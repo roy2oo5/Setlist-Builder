@@ -36,7 +36,7 @@ func registerLeaderHandler(db *database.MongoDB) http.HandlerFunc {
 			writeError(w, http.StatusBadRequest, errors.New("name is too long"))
 			return
 		}
-		if _, err := database.NormalizePhone(input.Phone); err != nil {
+		if _, err := db.NormalizePhone(input.Phone); err != nil {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
@@ -109,7 +109,7 @@ func joinBandHandler(db *database.MongoDB) http.HandlerFunc {
 			writeError(w, http.StatusBadRequest, errors.New("name is required and must be at most 80 characters"))
 			return
 		}
-		if _, err := database.NormalizePhone(input.Phone); err != nil {
+		if _, err := db.NormalizePhone(input.Phone); err != nil {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
@@ -121,6 +121,10 @@ func joinBandHandler(db *database.MongoDB) http.HandlerFunc {
 		user, band, err := db.JoinBand(r.Context(), input.Name, input.Phone, input.TeamCode)
 		if errors.Is(err, database.ErrInvalidTeamCode) {
 			writeError(w, http.StatusUnauthorized, err)
+			return
+		}
+		if errors.Is(err, database.ErrPasswordSignInRequired) {
+			writeErrorWithCode(w, http.StatusConflict, errorCodePasswordSignIn, err)
 			return
 		}
 		if errors.Is(err, database.ErrAlreadyExists) {

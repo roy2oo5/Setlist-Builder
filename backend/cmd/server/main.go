@@ -34,6 +34,17 @@ func main() {
 	if err := db.EnsureCollections(context.Background()); err != nil {
 		log.Fatalf("initialize MongoDB collections: %v", err)
 	}
+	// Before serving, so members are matched in the new form from the first
+	// request. A failure does not stop the API: sign-in still finds accounts
+	// in their old form, and the migration tries again at the next start.
+	phoneReport, err := db.MigratePhoneNumbers(context.Background())
+	if err != nil {
+		log.Printf("warning: migrating stored phone numbers stopped part way (it will run again at the next start): %v", err)
+	}
+	if phoneReport.Changed() {
+		log.Printf("phone numbers (region %s): %d rewritten to the international form, %d duplicate accounts merged %v, %d left unchanged because another band's Leader holds the number %v",
+			cfg.PhoneRegion, phoneReport.Updated, len(phoneReport.Merged), phoneReport.Merged, len(phoneReport.Skipped), phoneReport.Skipped)
+	}
 	defer func() {
 		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()

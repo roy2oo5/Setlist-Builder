@@ -1,7 +1,7 @@
 import { APP_NAME } from '../brand';
 import { leaveGuard } from '../utils/leaveGuard';
-import { toSentence } from '../utils/messages';
 import { resolveApiBase } from './apiBase';
+import { apiRequestError } from './requestError';
 
 const API_BASE = resolveApiBase(import.meta.env.VITE_ADMIN_API_BASE_URL, window.location);
 
@@ -73,9 +73,6 @@ export async function adminRequest(path, options = {}) {
   }
   if (response.status === 204) return null;
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const serverMessage = typeof body.error === 'string' ? toSentence(body.error) : '';
-    throw new Error(serverMessage || 'Something went wrong on the server. Try again in a moment.');
-  }
+  if (!response.ok) throw apiRequestError(response.status, body);
   return body;
 }

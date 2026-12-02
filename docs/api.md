@@ -20,6 +20,9 @@ A **band** is one private workspace. Everything (songs, setlists, members, the s
 
 - The **team code** is created with the band. Leaders and Admins can view it or replace it from **Team code** in the console; replacing it makes the old code stop working.
 - The **shared Admin password** is set by the Leader under Team Members, and must be set before anyone can be made an Admin. Because it is shared, an Admin who knows another Admin's phone number could sign in as them.
+- **Members sign in again** the way they joined: Join band, with the team code (the current one, if it was replaced) and their number. The same number always finds the same account, however it is typed.
+- **Join band refuses a Leader's or an Admin's number** with `409` and `"code": "password_sign_in"`, because the team code is shared with every member and must never open an account a password protects. The login screen sends them to Log in. Making a member an Admin signs them out for this reason.
+- **Phone numbers are matched in international form** (E.164): `98450 00002`, `098450 00002`, `0091 98450 00002` and `+91 98450 00002` are one number. Numbers without a country code are read in `DEFAULT_PHONE_REGION` ([configuration](configuration.md)).
 
 ## Signing in
 
@@ -111,6 +114,12 @@ On startup the API creates any of these MongoDB collections that are missing, wi
 | `system_migrations` | Which one-off data upgrades have run |
 
 Indexes keep Leader phone numbers unique, member phone numbers unique within a band, and team codes and session tokens unique.
+
+At start-up the API rewrites stored phone numbers into international form, once per `DEFAULT_PHONE_REGION` (recorded in `system_migrations`). One person with two accounts in a band, from typing their number two ways before this rule, is merged into one: the Leader or Admin account is kept, otherwise the oldest, and the others are deleted and signed out. Sessions are never moved onto the kept account, so an account opened with only the team code can't inherit a password-protected one's access.
+
+- **Every change can be undone.** Each account is copied, exactly as it was, into `phone_migration_backup` (with `action` and, for merges, `keptId`) before it is rewritten or removed. The server log lists every merge by account ID, never by number.
+- **Nothing is locked out.** Sign-in looks a number up by the digits as typed first, then by the international form, so an account the migration had to leave alone signs in exactly as before. That happens when two bands' Leaders turn out to share one number (Leader numbers are unique), or when an account has no stored typed number.
+- **A failed run does not stop the API.** It logs a warning and runs again at the next start; finished steps are safe to repeat.
 
 > [!NOTE]
 > The database is named `setlist_builder` by default, from before the app was renamed Bandbook. The name is kept so existing data stays where it is.

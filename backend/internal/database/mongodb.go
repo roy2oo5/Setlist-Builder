@@ -16,6 +16,9 @@ type MongoDB struct {
 	Client                *mongo.Client
 	Database              *mongo.Database
 	TeamCodeEncryptionKey []byte
+	// PhoneRegion is the country (ISO 3166, such as "IN") assumed for phone
+	// numbers typed without a country code. Empty means config.DefaultPhoneRegion.
+	PhoneRegion string
 }
 
 func Connect(ctx context.Context, cfg config.Config) (*MongoDB, error) {
@@ -46,6 +49,7 @@ func Connect(ctx context.Context, cfg config.Config) (*MongoDB, error) {
 		Client:                client,
 		Database:              client.Database(cfg.MongoDatabase),
 		TeamCodeEncryptionKey: cfg.TeamCodeEncryptionKey,
+		PhoneRegion:           cfg.PhoneRegion,
 	}, nil
 }
 

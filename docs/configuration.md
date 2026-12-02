@@ -23,6 +23,7 @@ SERVER_PORT=8090 go run ./cmd/server
 | `MONGODB_DATABASE` | no | `setlist_builder` | Database name. Kept from before the rename so existing data stays put |
 | `TEAM_CODE_ENCRYPTION_KEY` | **yes** | | 64 hexadecimal characters (32 bytes). Encrypts team codes so the console can show them. Generate with `openssl rand -hex 32`, and keep a backup |
 | `SERVER_PORT` | no | `8080` | Port the API listens on |
+| `DEFAULT_PHONE_REGION` | no | `IN` | Country (ISO 3166 code, such as `IN` or `US`) assumed for phone numbers typed without a country code, so `98450 00002`, `098450 00002` and `+91 98450 00002` are one person. Changing it rewrites stored numbers once, at the next start |
 | `AUTH_RATE_LIMIT_BURST` | no | `10` | Sign-in, registration and join attempts allowed at once per visitor |
 | `AUTH_RATE_LIMIT_INTERVAL_SECONDS` | no | `6` | After the burst, one more attempt every this many seconds |
 | `TRUSTED_PROXY_SECRET` | production | | Shared with the Cloudflare Worker (`PROXY_SECRET`). At least 32 characters. Lets the rate limit tell visitors apart behind the Worker |

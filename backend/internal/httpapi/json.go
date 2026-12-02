@@ -73,3 +73,14 @@ func writeError(w http.ResponseWriter, status int, err error) {
 	}
 	writeJSON(w, status, map[string]string{"error": message})
 }
+
+// errorCodePasswordSignIn tells the login screen that Join band was refused
+// because the number signs in with a password (a Leader or an Admin).
+const errorCodePasswordSignIn = "password_sign_in"
+
+// writeErrorWithCode sends a client error with a stable code beside the
+// message, so the app can react to one failure without matching its wording.
+// Only for 4xx errors, whose messages are safe to show.
+func writeErrorWithCode(w http.ResponseWriter, status int, code string, err error) {
+	writeJSON(w, status, map[string]string{"error": err.Error(), "code": code})
+}

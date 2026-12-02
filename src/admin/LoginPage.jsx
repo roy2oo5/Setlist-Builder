@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Check, Eye, EyeOff } from 'lucide-react';
 import { adminRequest, setAdminToken } from '../api/adminClient';
+import { ERROR_CODES } from '../api/requestError';
 import { APP_NAME } from '../brand';
 import { BrandSymbol, BrandWordmark } from '../components/BrandLogo';
 import { useApplyConsoleTheme } from '../hooks/useConsoleTheme';
@@ -44,6 +45,16 @@ export function LoginPage({ onUnlock }) {
     return { phone: form.phone, password: form.password };
   }
 
+  // Join band was refused because this number signs in with a password: it is
+  // the band's Leader, or a member the Leader made an Admin (making someone an
+  // Admin ends their member sign-in). `message` already says to use Log in,
+  // and form.phone still holds the number they typed.
+  //
+  // TODO: decide how the screen answers. Until then it shows the message.
+  function showPasswordSignIn(message) {
+    setError(message);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setStatus('loading');
@@ -57,6 +68,10 @@ export function LoginPage({ onUnlock }) {
       else window.setTimeout(onUnlock, 300);
     } catch (requestError) {
       setStatus('idle');
+      if (mode === 'join' && requestError.code === ERROR_CODES.passwordSignIn) {
+        showPasswordSignIn(requestError.message);
+        return;
+      }
       setError(requestError.message || 'That did not go through. Check your details and try again.');
     }
   }
