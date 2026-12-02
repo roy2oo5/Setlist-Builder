@@ -21,6 +21,9 @@ type RouterOptions struct {
 	// then one more every AuthAttemptInterval.
 	AuthAttemptBurst    int
 	AuthAttemptInterval time.Duration
+	// ProxyTrust names the proxies in front of the API that may say who the
+	// client is. The zero value trusts none (the API is reached directly).
+	ProxyTrust httpx.ProxyTrust
 }
 
 func NewRouter(db *database.MongoDB, options RouterOptions) http.Handler {
@@ -32,7 +35,9 @@ func NewRouter(db *database.MongoDB, options RouterOptions) http.Handler {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler(db))
-	api := NewAPIHandler(db, httpx.NewIPRateLimiter(options.AuthAttemptInterval, options.AuthAttemptBurst))
+	authLimiter := httpx.NewIPRateLimiter(options.AuthAttemptInterval, options.AuthAttemptBurst,
+		httpx.WithClientIP(options.ProxyTrust.ClientIP))
+	api := NewAPIHandler(db, authLimiter)
 	mux.Handle("/api/", authenticationMiddleware(db, api))
 	adminMux := http.NewServeMux()
 	registerAdminRoutes(adminMux, db)

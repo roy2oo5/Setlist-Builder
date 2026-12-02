@@ -1,0 +1,37 @@
+# The Bandbook API on Fly.io. Deploy from this folder with
+#   fly deploy --ha=false
+# (one Machine: the sign-in rate limit is kept in memory, so a second Machine
+# would give everyone a second allowance). Settings that are secret
+# (MONGODB_*, TEAM_CODE_ENCRYPTION_KEY, TRUSTED_PROXY_SECRET) are set with
+# `fly secrets`, never here. See README.md, "Deploy".
+app = "bandbook-api"
+# Mumbai. Keep it in or near the region of the MongoDB Atlas cluster: every
+# request talks to the database.
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  SERVER_PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Sleep when nobody is using it and wake on the next request (about a
+  # second or two). Asleep, a Machine costs only its disk, well inside the
+  # Free plan's $5 a month.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

@@ -1,0 +1,12 @@
+# Never send local secrets to an image build (Fly's builder included). The
+# API gets its settings from `fly secrets` at run time.
+.env
+.env.*
+!.env.example
+*.local
+
+# Build output and the stage relay's embedded web app: the image builds only
+# cmd/server.
+bin/
+tmp/
+cmd/stage-relay/web/dist/

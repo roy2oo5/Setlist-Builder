@@ -1,10 +1,9 @@
 import { APP_NAME } from '../brand';
 import { leaveGuard } from '../utils/leaveGuard';
 import { toSentence } from '../utils/messages';
+import { resolveApiBase } from './apiBase';
 
-const API_BASE =
-  import.meta.env.VITE_ADMIN_API_BASE_URL ||
-  `${window.location.protocol}//${window.location.hostname}:8080`;
+const API_BASE = resolveApiBase(import.meta.env.VITE_ADMIN_API_BASE_URL, window.location);
 
 export function getAdminToken() {
   return localStorage.getItem('band_admin_token') || sessionStorage.getItem('band_admin_token');

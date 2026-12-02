@@ -12,3 +12,7 @@ bandbook-logo/
 
 # Per-machine Vite settings (.env.local, .env.development.local)
 *.local
+
+# Cloudflare: local secrets for `wrangler dev`, and Wrangler's local state
+.dev.vars*
+.wrangler/

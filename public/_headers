@@ -1,0 +1,17 @@
+# Cloudflare static asset headers (wrangler.jsonc). Rules that match the same
+# path add up.
+
+# The same protections the Go servers add (httpx.SecurityHeaders): no MIME
+# sniffing, no referrer sent to other sites, and no showing the app inside
+# another site's frame (the sign-in token lives in this browser's storage).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+
+# Build files carry a content hash in their names, so they never change and
+# can be cached for a year. Everything else keeps Cloudflare's default
+# (revalidate every time), which index.html and service-worker.js need to
+# pick up new builds.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

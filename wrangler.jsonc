@@ -1,0 +1,29 @@
+// Bandbook's web app on Cloudflare Workers (static assets plus a small
+// Worker). Build and deploy with `npm run deploy:web`. The API runs on Fly.io
+// (backend/fly.toml); /api requests reach it through cloudflare/worker.js.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bandbook",
+  "main": "cloudflare/worker.js",
+  // Newest date the installed Workers runtime supports (wrangler 4.170).
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    // Built by `npm run build:cloudflare`, which makes the app call /api on
+    // its own address (.env.cloudflare).
+    "directory": "./dist/",
+    "binding": "ASSETS",
+    // Page loads of app URLs (/admin/songs, /stage) get index.html without
+    // running the Worker.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // The Fly.io app from backend/fly.toml. PROXY_SECRET is a secret, set
+    // with `npx wrangler secret put PROXY_SECRET` (same value as the API's
+    // TRUSTED_PROXY_SECRET); never put it here.
+    "API_ORIGIN": "https://bandbook-api.fly.dev"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

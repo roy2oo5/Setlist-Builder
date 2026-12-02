@@ -22,11 +22,21 @@ type Config struct {
 	// client IP: a burst of attempts, then one more per interval.
 	AuthAttemptBurst    int
 	AuthAttemptInterval time.Duration
+	// TrustedProxySecret is shared with the Cloudflare Worker that passes
+	// requests on to the hosted API. Requests carrying it name the visitor's
+	// address for the rate limiter (httpx.ProxyTrust). Empty when the API is
+	// reached directly, as in development.
+	TrustedProxySecret string
+	// OnFly is true on Fly.io, which sets FLY_APP_NAME on every Machine. The
+	// rate limiter then believes the Fly-Client-IP header Fly's proxy adds.
+	OnFly bool
 }
 
 const (
 	defaultAuthAttemptBurst    = 10
 	defaultAuthAttemptInterval = 6 * time.Second
+	// minProxySecretLength keeps the Worker's secret too long to guess.
+	minProxySecretLength = 32
 )
 
 func Load() (Config, error) {
@@ -40,6 +50,12 @@ func Load() (Config, error) {
 		MongoPassword: os.Getenv("MONGODB_PASSWORD"),
 		MongoDatabase: os.Getenv("MONGODB_DATABASE"),
 		ServerPort:    os.Getenv("SERVER_PORT"),
+
+		TrustedProxySecret: os.Getenv("TRUSTED_PROXY_SECRET"),
+		OnFly:              os.Getenv("FLY_APP_NAME") != "",
+	}
+	if cfg.TrustedProxySecret != "" && len(cfg.TrustedProxySecret) < minProxySecretLength {
+		return Config{}, fmt.Errorf("TRUSTED_PROXY_SECRET must be at least %d characters", minProxySecretLength)
 	}
 	if cfg.MongoURI == "" {
 		return Config{}, errors.New("MONGODB_URI is required")

@@ -150,3 +150,74 @@ offline app-shell reloads, and wake-lock features over plain HTTP.
 For local development, run `npm run build:stage-relay` before building or
 running `go run ./cmd/stage-relay` from `backend/`; this places the Vite
 production assets in the relay's embedded web directory.
+
+## Deploy (Cloudflare and Fly.io)
+
+The hosted Bandbook is one address with two parts:
+
+- **Web app on Cloudflare Workers** (`wrangler.jsonc`, `cloudflare/worker.js`).
+  The built app is served as static files; the Worker passes every `/api`
+  request on to the API. The browser only ever talks to one site, so there
+  is no port to configure and no cross-site (CORS) setup.
+- **API on Fly.io** (`backend/fly.toml`, `backend/Dockerfile`). One small
+  Machine that sleeps when nobody is using it and wakes on the next request,
+  inside Fly's Free plan allowance. MongoDB stays on Atlas.
+
+The Stage Relay is not deployed: it stays on the phone hosting the venue's
+hotspot.
+
+The Worker names each visitor to the API with a shared secret
+(`PROXY_SECRET` on Cloudflare, `TRUSTED_PROXY_SECRET` on Fly), so the
+sign-in rate limit counts people rather than the Worker.
+
+### One-time setup
+
+1. Install [flyctl](https://fly.io/docs/flyctl/install/), run
+   `fly auth login`, and add a card in the Fly dashboard (the Free plan's
+   monthly allowance needs one).
+2. Run `npx wrangler login`.
+3. In MongoDB Atlas, Network Access, let Fly connect: `0.0.0.0/0` (the
+   database password and TLS protect it), or a static outgoing IP from Fly.
+4. From `backend/`, create the app: `fly apps create bandbook-api`. If the
+   name is taken, use another and change `app` in `backend/fly.toml` and
+   `API_ORIGIN` in `wrangler.jsonc` to match.
+5. From `backend/`, send the API its settings straight from `.env`, without
+   printing them (Fly sets `SERVER_PORT` itself in `fly.toml`):
+
+   ```bash
+   grep -E '^(MONGODB_URI|MONGODB_USERNAME|MONGODB_PASSWORD|MONGODB_DATABASE|TEAM_CODE_ENCRYPTION_KEY)=' .env | fly secrets import --stage
+   ```
+
+6. From the repository root, in one bash session (Git Bash on Windows):
+   deploy the web app, make the shared proxy secret, give it to both sides,
+   and deploy the API (one Machine, because the rate limit lives in memory).
+   The secret lives only in a shell variable, never a file or a command line:
+
+   ```bash
+   npm run deploy:web
+   SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+   echo "$SECRET" | npx wrangler secret put PROXY_SECRET
+   (cd backend && echo "TRUSTED_PROXY_SECRET=$SECRET" | fly secrets import --stage && fly deploy --ha=false)
+   unset SECRET
+   curl https://bandbook-api.fly.dev/health
+   ```
+
+   Until both sides have the secret, the site loads but sign-in answers
+   "Bandbook is not set up to reach its server yet" (no secret on the
+   Worker), or the API logs a warning and counts every visitor as one (no
+   secret on Fly).
+
+### Later deploys
+
+- API: `fly deploy` from `backend/`.
+- Web app: `npm run deploy:web` from the repository root. It builds with
+  `--mode cloudflare` (`.env.cloudflare`: the app calls `/api` on its own
+  address), unlike `npm run build`, which keeps the local defaults.
+
+### Try the Cloudflare setup locally
+
+Run the API, then create a git-ignored `.dev.vars` in the repository root
+with `API_ORIGIN=http://localhost:8090` and a `PROXY_SECRET` (the API checks
+it only if its own `TRUSTED_PROXY_SECRET` matches), and run
+`npm run preview:cloudflare`. It builds the Cloudflare version and serves it
+at `http://localhost:8787` through the same Worker.

@@ -25,6 +25,16 @@ type IPRateLimiter struct {
 	maxClients int
 	lastSweep  time.Time
 	now        func() time.Time
+	clientIP   func(*http.Request) string
+}
+
+// LimiterOption adjusts a new IPRateLimiter.
+type LimiterOption func(*IPRateLimiter)
+
+// WithClientIP sets how the middleware finds a request's client address. The
+// default is ClientIP, the TCP peer; behind a proxy pass ProxyTrust.ClientIP.
+func WithClientIP(clientIP func(*http.Request) string) LimiterOption {
+	return func(l *IPRateLimiter) { l.clientIP = clientIP }
 }
 
 type visitor struct {
@@ -34,8 +44,8 @@ type visitor struct {
 
 // NewIPRateLimiter allows burst requests at once, refilling one token every
 // interval for each client IP.
-func NewIPRateLimiter(interval time.Duration, burst int) *IPRateLimiter {
-	return &IPRateLimiter{
+func NewIPRateLimiter(interval time.Duration, burst int, options ...LimiterOption) *IPRateLimiter {
+	limiter := &IPRateLimiter{
 		visitors:   make(map[string]*visitor),
 		overflow:   rate.NewLimiter(rate.Every(interval), burst),
 		limit:      rate.Every(interval),
@@ -43,7 +53,12 @@ func NewIPRateLimiter(interval time.Duration, burst int) *IPRateLimiter {
 		idleAfter:  10 * time.Minute,
 		maxClients: maxTrackedClients,
 		now:        time.Now,
+		clientIP:   ClientIP,
 	}
+	for _, option := range options {
+		option(limiter)
+	}
+	return limiter
 }
 
 // maxTrackedClients bounds memory if an attacker cycles through addresses.
@@ -112,7 +127,7 @@ func (l *IPRateLimiter) sweepLocked(now time.Time, force bool) {
 // Middleware rejects over-limit requests with 429 and a Retry-After header.
 func (l *IPRateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		allowed, wait := l.Allow(ClientIP(r))
+		allowed, wait := l.Allow(l.clientIP(r))
 		if !allowed {
 			seconds := int(math.Ceil(wait.Seconds()))
 			w.Header().Set("Retry-After", strconv.Itoa(seconds))
@@ -140,12 +155,8 @@ func limiterKey(clientIP string) string {
 
 // ClientIP returns the TCP peer address. Forwarded headers are deliberately
 // ignored because clients can forge them. Behind a reverse proxy every user
-// would share the proxy's address, so read the proxy's client header there
-// (only from the trusted proxy) before relying on this limiter.
+// would share the proxy's address, so use ProxyTrust.ClientIP there, which
+// believes only the proxies it is told about (clientip.go).
 func ClientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
+	return ProxyTrust{}.ClientIP(r)
 }

@@ -13,12 +13,18 @@ import (
 	"setlist-builder/backend/internal/config"
 	"setlist-builder/backend/internal/database"
 	"setlist-builder/backend/internal/httpapi"
+	"setlist-builder/backend/internal/httpx"
 )
 
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("load configuration: %v", err)
+	}
+	if cfg.OnFly && cfg.TrustedProxySecret == "" {
+		// Behind the Cloudflare Worker every visitor would then share the
+		// Worker's address, and so one sign-in allowance.
+		log.Printf("warning: TRUSTED_PROXY_SECRET is not set; the sign-in rate limit cannot tell visitors apart behind the Cloudflare Worker")
 	}
 
 	db, err := database.Connect(context.Background(), cfg)
@@ -39,6 +45,7 @@ func main() {
 	router := httpapi.NewRouter(db, httpapi.RouterOptions{
 		AuthAttemptBurst:    cfg.AuthAttemptBurst,
 		AuthAttemptInterval: cfg.AuthAttemptInterval,
+		ProxyTrust:          httpx.ProxyTrust{Secret: cfg.TrustedProxySecret, Fly: cfg.OnFly},
 	})
 	server := &http.Server{
 		Addr:              ":" + cfg.ServerPort,
