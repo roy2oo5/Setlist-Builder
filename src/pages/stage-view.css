@@ -331,8 +331,7 @@
   gap: 8px;
 }
 .offline-stage-navigation button,
-.offline-stage-adjust-control button,
-.offline-stage-free-browse {
+.offline-stage-adjust-control button {
   background: var(--stage-surface-alt);
   border: 1px solid var(--stage-control-border);
   border-radius: var(--radius-control);
@@ -342,10 +341,34 @@
   padding: 0 12px;
 }
 .offline-stage-navigation {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  flex-wrap: nowrap;
 }
-.offline-stage-navigation button:last-child,
+.offline-stage-prev,
+.offline-stage-next {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+.offline-stage-follow {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+/* Browsing on its own: the way back to the leader stands out. */
+.offline-stage-navigation .offline-stage-follow.is-free {
+  border-color: var(--stage-amber);
+  color: var(--stage-amber);
+  font-weight: 700;
+}
+/* Phones only: opens the display options (see the max-width: 799px rules). */
+.offline-stage-navigation .offline-stage-display-toggle {
+  display: none;
+  flex: 0 0 auto;
+  font-weight: 700;
+}
+.offline-stage-display-toggle[aria-expanded="true"] {
+  background: var(--stage-control-active);
+  border-color: var(--stage-amber);
+}
+.offline-stage-navigation .offline-stage-next,
 .offline-stage-drawer-primary {
   background: var(--stage-amber);
   border-color: var(--stage-amber);
@@ -408,25 +431,6 @@
   accent-color: var(--stage-amber);
   max-width: 110px;
   width: 22vw;
-}
-.offline-stage-follow-bar {
-  align-items: center;
-  background: var(--stage-surface-alt);
-  border-bottom: 1px solid var(--stage-border);
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  padding: 7px 12px;
-}
-.offline-stage-free-browse {
-  background: transparent;
-  border: 0;
-  color: var(--stage-muted);
-  font-size: var(--text-small);
-  min-height: 32px;
-}
-.offline-stage-free-browse.is-active {
-  color: var(--stage-amber);
 }
 .offline-stage-empty {
   margin: auto;
@@ -627,7 +631,8 @@
   background: var(--stage-toast);
   border: 1px solid var(--stage-border);
   border-radius: var(--radius-panel);
-  bottom: 185px;
+  /* Just above the one-row footer. */
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   display: flex;
   font-size: var(--text-small);
   gap: 10px;
@@ -658,6 +663,46 @@
     justify-content: flex-end;
   }
 }
+/* Phones: one row (←, Following, Next →, Aa) so the lyrics keep the screen.
+   It used to stack four rows, a third of a phone. Chords, text size and key
+   open from Aa as a panel over the bottom of the lyrics, so opening it does
+   not move the song. */
+@media (max-width: 799px) {
+  .offline-stage-controls {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    padding-top: 8px;
+  }
+  .offline-stage-prev {
+    flex: 0 0 auto;
+  }
+  /* One row at normal text sizes. With very large system text the row may
+     wrap, so Aa moves down a line instead of off the screen. */
+  .offline-stage-navigation {
+    flex-wrap: wrap;
+  }
+  .offline-stage-nav-long {
+    display: none;
+  }
+  .offline-stage-navigation .offline-stage-display-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .offline-stage-performer-controls {
+    display: none;
+  }
+  .offline-stage-controls.is-display-open .offline-stage-performer-controls {
+    background: var(--stage-surface);
+    border-top: 1px solid var(--stage-border);
+    bottom: 100%;
+    display: flex;
+    gap: 10px 12px;
+    left: 0;
+    padding: 12px clamp(12px, 3vw, 28px);
+    position: absolute;
+    right: 0;
+  }
+}
 @media (max-width: 520px) {
   .offline-stage-topbar {
     min-height: 59px;
@@ -681,7 +726,7 @@
     padding: 0 8px;
   }
   .offline-stage-current {
-    padding: 16px 14px;
+    padding: 12px 14px 0;
   }
   .offline-stage-song-heading {
     gap: 8px;
@@ -693,7 +738,7 @@
     gap: 6px;
   }
   .offline-stage-reader {
-    padding-top: 16px;
+    padding-top: 12px;
   }
   .offline-stage-performer-controls {
     justify-content: space-between;
@@ -721,8 +766,7 @@
   .offline-stage-adjust-control button,
   .offline-stage-chords-toggle,
   .offline-stage-icon-button,
-  .offline-stage-logout-button,
-  .offline-stage-free-browse {
+  .offline-stage-logout-button {
     min-height: 44px;
     min-width: 44px;
   }
@@ -748,10 +792,9 @@
     grid-template-areas:
       "prompt prompt"
       "top top"
-      "current follow"
       "current controls";
     grid-template-columns: minmax(0, 1fr) clamp(220px, 32vw, 300px);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
   .offline-stage-ios-prompt,
   .offline-stage-prompt-spacer {
@@ -762,11 +805,6 @@
     min-height: 0;
     padding-bottom: 6px;
     padding-top: 6px;
-  }
-  .offline-stage-follow-bar {
-    border-bottom: 0;
-    border-left: 1px solid var(--stage-border);
-    grid-area: follow;
   }
   .offline-stage-current {
     grid-area: current;
@@ -789,17 +827,35 @@
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   }
   .offline-stage-navigation {
+    align-items: stretch;
+    flex-direction: column;
     gap: 8px;
-    grid-template-columns: 1fr;
     min-width: 0;
   }
+  .offline-stage-prev,
+  .offline-stage-next {
+    flex: 0 0 auto;
+  }
   /* Next is the most-tapped control on stage: first in the side column. */
-  .offline-stage-navigation button:last-child {
+  .offline-stage-next {
     order: -1;
   }
-  .offline-stage-performer-controls {
+  /* The side column has room for every control: no Aa panel here. */
+  .offline-stage-nav-long {
+    display: inline;
+  }
+  .offline-stage-navigation .offline-stage-display-toggle {
+    display: none;
+  }
+  .offline-stage-performer-controls,
+  .offline-stage-controls.is-display-open .offline-stage-performer-controls {
+    background: transparent;
+    border: 0;
+    display: flex;
     flex: 0 0 auto;
     justify-content: space-between;
+    padding: 0;
+    position: static;
   }
   .offline-stage-scroll-control {
     flex: 1 0 100%;

@@ -177,6 +177,9 @@ function isIOSBrowser() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
+  // Phones keep chords, text size and key behind the Aa button, so the
+  // lyrics get the screen.
+  const [displayOpen, setDisplayOpen] = useState(false);
 
 export default function StageView() {
   const isBandMember = getAdminUser()?.role === 'member';
@@ -189,6 +192,8 @@ export default function StageView() {
   const [entries, setEntries] = useState([]);
   const [activeSongId, setActiveSongId] = useState('');
   const [activeCategoryId, setActiveCategoryId] = useState('');
+  const controlsRef = useRef(null);
+  const displayToggleRef = useRef(null);
   const [leaderState, setLeaderState] = useState(null);
   // Key changes for this gig only: song id to semitones. They never touch the
   // song in the library or other setlists.
@@ -491,6 +496,26 @@ export default function StageView() {
         const maxScrollTop = Math.max(0, reader.scrollHeight - reader.clientHeight);
         // The leader scrolled by hand: continue from where they left it.
         if (Math.abs(reader.scrollTop - exactScrollTop) > 2) exactScrollTop = reader.scrollTop;
+  // The display panel covers the bottom of the lyrics: Escape or a tap
+  // anywhere outside the controls puts it away.
+  useEffect(() => {
+    if (!displayOpen) return undefined;
+    function handleKeyDown(event) {
+      if (event.key !== 'Escape') return;
+      setDisplayOpen(false);
+      displayToggleRef.current?.focus();
+    }
+    function handlePointerDown(event) {
+      if (!controlsRef.current?.contains(event.target)) setDisplayOpen(false);
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [displayOpen]);
+
         const nextScrollTop = Math.min(maxScrollTop, exactScrollTop + settings.scrollSpeed * elapsed / 35);
         if (nextScrollTop <= exactScrollTop) {
           frame = 0;
@@ -791,6 +816,9 @@ export default function StageView() {
             <label className="offline-stage-role">
               <span>Role</span>
               <select aria-label="Stage role" onChange={(event) => chooseRole(event.target.value)} value={settings.role}>
+  // Nothing to follow without a live connection, unless this device is
+  // browsing on its own and needs the way back.
+  const showFollowToggle = settings.role === 'follower' && (sync.connected || settings.freeBrowse);
                 <option value="leader">Leader</option>
                 <option value="follower">Follower</option>
               </select>
@@ -814,18 +842,6 @@ export default function StageView() {
       </header>
 
       {iosPromptVisible && <div className="offline-stage-prompt-spacer" />}
-
-      {settings.role === 'follower' && (
-        <div className="offline-stage-follow-bar">
-          <button
-            className={settings.freeBrowse ? 'offline-stage-free-browse is-active' : 'offline-stage-free-browse'}
-            onClick={() => settings.freeBrowse ? returnToLeaderSync() : updateSetting('freeBrowse', true)}
-            type="button"
-          >
-            {settings.freeBrowse ? 'Free Browse: On' : 'Free Browse'}
-          </button>
-        </div>
-      )}
 
       <section className="offline-stage-current">
         {!currentSong ? (
@@ -860,12 +876,40 @@ export default function StageView() {
         )}
       </section>
 
-      <footer className="offline-stage-controls">
+      <footer className={`offline-stage-controls${displayOpen ? ' is-display-open' : ''}`} ref={controlsRef}>
         <div className="offline-stage-navigation">
-          <button disabled={currentIndex <= 0} onClick={() => navigateBy(-1)} type="button">← Previous Song</button>
-          <button disabled={currentIndex < 0 || currentIndex >= entries.length - 1} onClick={() => navigateBy(1)} type="button">Next Song →</button>
+          <button aria-label="Previous song" className="offline-stage-prev" disabled={currentIndex <= 0} onClick={() => navigateBy(-1)} type="button">
+            <span aria-hidden="true">←</span><span className="offline-stage-nav-long" aria-hidden="true"> Previous Song</span>
+          </button>
+          {/* Following moves this device with the leader. Tapping it, or
+              moving to another song, browses freely until Follow leader. */}
+          {showFollowToggle && (
+            <button
+              aria-label={settings.freeBrowse ? 'Follow leader' : 'Following the leader. Tap to browse on your own'}
+              className={settings.freeBrowse ? 'offline-stage-follow is-free' : 'offline-stage-follow'}
+              onClick={() => settings.freeBrowse ? returnToLeaderSync() : updateSetting('freeBrowse', true)}
+              title={settings.freeBrowse ? 'Go back to the leader\'s song' : 'Browse on your own; the leader keeps going'}
+              type="button"
+            >
+              {settings.freeBrowse ? 'Follow leader' : 'Following'}
+            </button>
+          )}
+          <button aria-label="Next song" className="offline-stage-next" disabled={currentIndex < 0 || currentIndex >= entries.length - 1} onClick={() => navigateBy(1)} type="button">
+            <span aria-hidden="true">Next<span className="offline-stage-nav-long"> Song</span> →</span>
+          </button>
+          <button
+            aria-controls="offline-stage-display"
+            aria-expanded={displayOpen}
+            aria-label="Aa display options: chords, text size, key"
+            className="offline-stage-display-toggle"
+            onClick={() => setDisplayOpen((open) => !open)}
+            ref={displayToggleRef}
+            type="button"
+          >
+            Aa
+          </button>
         </div>
-        <div className="offline-stage-performer-controls">
+        <div className="offline-stage-performer-controls" id="offline-stage-display">
           <button
             aria-pressed={settings.viewMode === 'musician'}
             className={settings.viewMode === 'musician' ? 'offline-stage-chords-toggle is-selected' : 'offline-stage-chords-toggle'}
@@ -883,19 +927,21 @@ export default function StageView() {
             <b title="Applies to this song in this gig only">{currentTranspose > 0 ? `+${currentTranspose}` : currentTranspose}</b>
             <button aria-label="Transpose +1 semitone" onClick={() => changeTranspose(1)} type="button">+1</button>
           </div>
-          <label className="offline-stage-scroll-control">
-            <span><input checked={settings.autoScroll} disabled={settings.role !== 'leader'} onChange={(event) => changeAutoScroll(event.target.checked)} type="checkbox" /> Auto-scroll</span>
-            <input
-              aria-label="Auto-scroll speed"
-              disabled={settings.role !== 'leader'}
-              max="3"
-              min="0.5"
-              onChange={(event) => changeScrollSpeed(Number(event.target.value))}
-              step="0.5"
-              type="range"
-              value={settings.scrollSpeed}
-            />
-          </label>
+          {/* Followers scroll with the leader, so only a leader has this. */}
+          {settings.role === 'leader' && (
+            <label className="offline-stage-scroll-control">
+              <span><input checked={settings.autoScroll} onChange={(event) => changeAutoScroll(event.target.checked)} type="checkbox" /> Auto-scroll</span>
+              <input
+                aria-label="Auto-scroll speed"
+                max="3"
+                min="0.5"
+                onChange={(event) => changeScrollSpeed(Number(event.target.value))}
+                step="0.5"
+                type="range"
+                value={settings.scrollSpeed}
+              />
+            </label>
+          )}
         </div>
       </footer>
 
