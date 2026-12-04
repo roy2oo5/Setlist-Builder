@@ -65,7 +65,7 @@ Bandbook is a private workspace for one band. The leader keeps the song library 
 - **A view for each player**: chords and lyrics, chords only, or lyrics for vocalists.
 - **Stage-ready**: true black Dark mode, and the screen stays awake.
 - **Installs like an app** and keeps working offline.
-- **Live sync without internet**: a phone hotspot runs the [stage relay](docs/stage-relay.md); the leader moves to the next song and every phone follows.
+- **Live sync**: open a setlist in the stage player and every member's Stage View follows your song, key and scroll, and picks up song edits as you save them. Without internet, a phone hotspot runs the [stage relay](docs/stage-relay.md) for the same thing.
 
 </td>
 </tr>

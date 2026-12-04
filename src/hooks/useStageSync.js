@@ -1,32 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
+import { getAdminTokenFor, getApiBase } from '../api/adminClient';
+import { gigPackURL, liveSyncURL, messagesToSend, queueLiveMessage, shouldReconnect } from '../utils/stageLive';
 
 const MAX_SCROLL_BUFFERED_BYTES = 16 * 1024;
 
-function relayBaseURL() {
+// Where live sync and gig packs come from: VITE_STAGE_RELAY_URL if set, else
+// the API. On the hosted app that is this site (its Worker passes /api on to
+// the API); at a venue it is the hotspot relay, which serves the app too.
+function stageBaseURL() {
   const configuredURL = import.meta.env.VITE_STAGE_RELAY_URL;
   if (configuredURL) return configuredURL.replace(/\/+$/, '');
-  const url = new URL(window.location.href);
-  if (url.port === '5173') url.port = '8080';
-  return url.origin;
-}
-
-export function getGigPackURL() {
-  const configuredURL = import.meta.env.VITE_STAGE_GIG_PACK_URL;
-  return configuredURL || `${relayBaseURL()}/api/stage/gig-pack`;
-}
-
-function getWebSocketURL() {
-  const url = new URL(`${relayBaseURL()}/ws`);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  return url.toString();
+  return getApiBase() || window.location.origin;
 }
 
 /**
- * Live sync with the Stage Relay.
- * @param {(state: object) => void} onStateUpdate called for every relay state
+ * @param {string} [setlistId] the gig to download; omit for the band's newest
+ * @returns {string}
+ */
+export function getGigPackURL(setlistId) {
+  const configuredURL = import.meta.env.VITE_STAGE_GIG_PACK_URL;
+  return configuredURL || gigPackURL(stageBaseURL(), setlistId);
+}
+
+/**
+ * Live sync: on the hosted app with the band's other devices, at a venue
+ * with the hotspot relay.
+ * @param {(state: object) => void} onStateUpdate called for every live state
  * @param {(send: (message: object) => void) => void} [onOpen] called each time
  *   a connection opens, so a leader can re-announce its position after the
- *   relay restarts or the phone reconnects
+ *   server restarts or the phone reconnects
  */
 export default function useStageSync(onStateUpdate, onOpen) {
   const [connected, setConnected] = useState(false);
@@ -54,7 +56,7 @@ export default function useStageSync(onStateUpdate, onOpen) {
       scrollFlushTimer = window.setTimeout(() => {
         scrollFlushTimer = undefined;
         const socket = socketRef.current;
-        const message = pendingRef.current.SCROLL_POSITION;
+        const message = pendingRef.current.SCROLL_POSITION?.message;
         if (!message || !socket || socket.readyState !== WebSocket.OPEN) return;
         if (socket.bufferedAmount > MAX_SCROLL_BUFFERED_BYTES) {
           scheduleScrollFlush();
@@ -62,11 +64,20 @@ export default function useStageSync(onStateUpdate, onOpen) {
         }
         try {
           socket.send(JSON.stringify(message));
-          delete pendingRef.current.SCROLL_POSITION;
+          forgetPending('SCROLL_POSITION');
         } catch {
           socket.close();
         }
       }, 16);
+    }
+
+    function forgetPending(type) {
+      const { [type]: _sent, ...others } = pendingRef.current;
+      pendingRef.current = others;
+    }
+
+    function queuePending(message) {
+      pendingRef.current = queueLiveMessage(pendingRef.current, message, Date.now());
     }
 
     function connect() {
@@ -80,19 +91,33 @@ export default function useStageSync(onStateUpdate, onOpen) {
         currentSocket.readyState === WebSocket.OPEN
       )) return;
 
-      const socket = new WebSocket(getWebSocketURL());
+      const url = liveSyncURL(stageBaseURL());
+      const socket = new WebSocket(url);
       socketRef.current = socket;
+      // Both servers send the current state as soon as they accept a device,
+      // so the first state (not the open socket) proves the sign-in worked.
+      let accepted = false;
       socket.onopen = () => {
         if (disposed || socketRef.current !== socket) return socket.close();
-        reconnectAttempt = 0;
-        setConnected(true);
-        const pending = Object.values(pendingRef.current);
+        // A WebSocket cannot carry the Authorization header, so the first
+        // message signs in. The relay ignores it. Messages sent after it wait
+        // in order until the server has checked it.
+        const token = getAdminTokenFor(url);
+        if (token) {
+          try {
+            socket.send(JSON.stringify({ type: 'AUTH', token }));
+          } catch {
+            socket.close();
+            return;
+          }
+        }
+        const pending = messagesToSend(pendingRef.current, Date.now());
         pendingRef.current = {};
         for (const message of pending) {
           try {
             socket.send(JSON.stringify(message));
           } catch {
-            pendingRef.current[message.type] = message;
+            queuePending(message);
             socket.close();
             return;
           }
@@ -104,6 +129,11 @@ export default function useStageSync(onStateUpdate, onOpen) {
         }
       };
       socket.onmessage = (event) => {
+        if (!accepted && socketRef.current === socket) {
+          accepted = true;
+          reconnectAttempt = 0;
+          setConnected(true);
+        }
         try {
           const message = JSON.parse(event.data);
           if (message.type === 'STATE_UPDATE') callbackRef.current(message);
@@ -111,12 +141,16 @@ export default function useStageSync(onStateUpdate, onOpen) {
           console.warn('Ignoring an invalid Stage View sync message:', error);
         }
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         const wasCurrentSocket = socketRef.current === socket;
         if (!wasCurrentSocket) return;
         socketRef.current = null;
         setConnected(false);
         if (disposed || !navigator.onLine) return;
+        // An expired sign-in stays expired (the gig download tells the
+        // member), so no retry loop. Coming back to the page tries once more,
+        // in case they signed in again in another tab.
+        if (!shouldReconnect(event.code)) return;
         const delay = delays[Math.min(reconnectAttempt, delays.length - 1)];
         reconnectAttempt += 1;
         reconnectTimer = window.setTimeout(connect, delay);
@@ -157,20 +191,22 @@ export default function useStageSync(onStateUpdate, onOpen) {
       const socket = socketRef.current;
       if (socket && socket.readyState === WebSocket.OPEN) {
         if (message.type === 'SCROLL_POSITION' && socket.bufferedAmount > MAX_SCROLL_BUFFERED_BYTES) {
-          pendingRef.current[message.type] = message;
+          queuePending(message);
           scheduleScrollFlush();
           return false;
         }
         try {
           socket.send(JSON.stringify(message));
-          if (message.type === 'SCROLL_POSITION') delete pendingRef.current[message.type];
+          // A scroll still waiting is now stale: the newer one went out, or
+          // it belonged to the song this one replaces.
+          if (message.type === 'SCROLL_POSITION' || message.type === 'CHANGE_SONG') forgetPending('SCROLL_POSITION');
           return true;
         } catch {
-          pendingRef.current[message.type] = message;
+          queuePending(message);
           return false;
         }
       }
-      pendingRef.current[message.type] = message;
+      queuePending(message);
       return false;
     };
     window.addEventListener('online', handleOnline);

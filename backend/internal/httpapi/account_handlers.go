@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -172,6 +173,24 @@ func logoutHandler(db *database.MongoDB) http.HandlerFunc {
 	}
 }
 
+// findGigSetlist returns the band's setlist with the given id or, for a zero
+// id, the most recently saved active setlist (then any setlist). It returns
+// mongo.ErrNoDocuments when there is none.
+func findGigSetlist(ctx context.Context, db *database.MongoDB, bandID string, id primitive.ObjectID) (models.Setlist, error) {
+	var setlist models.Setlist
+	setlists := db.Database.Collection("setlists")
+	if !id.IsZero() {
+		err := setlists.FindOne(ctx, bson.M{"_id": id, "bandId": bandID}).Decode(&setlist)
+		return setlist, err
+	}
+	newest := options.FindOne().SetSort(bson.D{{Key: "updatedAt", Value: -1}})
+	err := setlists.FindOne(ctx, bson.M{"bandId": bandID, "isActive": true}, newest).Decode(&setlist)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		err = setlists.FindOne(ctx, bson.M{"bandId": bandID}, newest).Decode(&setlist)
+	}
+	return setlist, err
+}
+
 func bandGigPackHandler(db *database.MongoDB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, ok := userFromContext(r.Context())
@@ -180,16 +199,24 @@ func bandGigPackHandler(db *database.MongoDB) http.HandlerFunc {
 			return
 		}
 
-		var setlist models.Setlist
-		filter := bson.M{"bandId": user.BandID, "isActive": true}
-		err := db.Database.Collection("setlists").FindOne(r.Context(), filter,
-			options.FindOne().SetSort(bson.D{{Key: "updatedAt", Value: -1}})).Decode(&setlist)
-		if errors.Is(err, mongo.ErrNoDocuments) {
-			err = db.Database.Collection("setlists").FindOne(r.Context(), bson.M{"bandId": user.BandID},
-				options.FindOne().SetSort(bson.D{{Key: "updatedAt", Value: -1}})).Decode(&setlist)
+		// setlistId names the gig the band's leader is on; without it the
+		// newest setlist opens.
+		var requestedID primitive.ObjectID
+		if requested := strings.TrimSpace(r.URL.Query().Get("setlistId")); requested != "" {
+			id, err := primitive.ObjectIDFromHex(requested)
+			if err != nil {
+				writeError(w, http.StatusBadRequest, errors.New("setlistId is not a valid setlist id"))
+				return
+			}
+			requestedID = id
 		}
+		setlist, err := findGigSetlist(r.Context(), db, user.BandID, requestedID)
 		if errors.Is(err, mongo.ErrNoDocuments) {
-			writeError(w, http.StatusNotFound, errors.New("this band has no setlists yet"))
+			message := "this band has no setlists yet"
+			if !requestedID.IsZero() {
+				message = "that setlist no longer exists"
+			}
+			writeError(w, http.StatusNotFound, errors.New(message))
 			return
 		}
 		if err != nil {

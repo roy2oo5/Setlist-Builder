@@ -39,7 +39,7 @@ Vite reads these when it starts or builds, from `.env` files in the repository r
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `VITE_ADMIN_API_BASE_URL` | not set | Where the console finds the API. **Not set**: the same computer on port 8080 (how the stage relay and a single server work). **Set but empty**: this site itself, which the Cloudflare build uses. **A URL**: that address, for example `http://localhost:8090` |
-| `VITE_STAGE_RELAY_URL` | the page's own address | Where Stage View finds the stage relay (port 5173 is swapped for 8080 in development) |
+| `VITE_STAGE_RELAY_URL` | the API's address (`VITE_ADMIN_API_BASE_URL`), else the page's own | Where Stage View and the admin stage player find live sync and gig packs. The API and the stage relay both serve them, so this is only needed to point at a relay on another address |
 | `VITE_STAGE_GIG_PACK_URL` | `<relay>/api/stage/gig-pack` | Where Stage View loads and saves the gig pack |
 
 Which file is read depends on the command:

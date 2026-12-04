@@ -82,6 +82,8 @@
   --night-surface: #141414;
   --night-edge: #252525;
   --night-line: #49423b;
+  /* Status text on black (the console's dark --success). */
+  --night-success: #9bd3a4;
 
   /* Printed setlists: black on white reads best on paper under stage light. */
   --print-paper: #fff;

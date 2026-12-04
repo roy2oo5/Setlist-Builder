@@ -17,7 +17,17 @@ import { adminRequest, clearAdminToken, getAdminAuthHeaders, getAdminUser } from
 import { APP_NAME } from '../brand';
 import { overrideHeadTags } from '../utils/headOverrides';
 import { queueNoticeForNextPage } from '../utils/noticeStore';
+import { applyReaderScrollAnchor, getReaderScrollAnchor } from '../utils/scrollAnchor';
+import { packRefreshFor, RETRY_CONTENT_REFRESH } from '../utils/stageLive';
 import './stage-view.css';
+
+// Saving several songs in a row sends several changes; download once.
+const CONTENT_REFRESH_DELAY_MS = 400;
+// After a failed download of an Admin's change, wait this long to retry.
+const CONTENT_RETRY_DELAY_MS = 5000;
+// A leader switching gigs repeats its state with every scroll update; fetch
+// the new gig once while it downloads.
+const SETLIST_SWITCH_RETRY_MS = 15000;
 
 // The browser bar color in index.html, restored when Stage View closes.
 const APP_THEME_COLOR = '#5a4637';
@@ -57,33 +67,6 @@ function getSetlistEntries(pack) {
       } : null;
     }).filter(Boolean)
   );
-}
-
-function getReaderScrollAnchor(reader, lines) {
-  if (!lines.length) return null;
-  const readerTop = reader.getBoundingClientRect().top + reader.clientTop;
-  let lineIndex = lines.length - 1;
-  for (let index = 0; index < lines.length; index += 1) {
-    if (lines[index].getBoundingClientRect().bottom > readerTop) {
-      lineIndex = index;
-      break;
-    }
-  }
-  const lineRect = lines[lineIndex].getBoundingClientRect();
-  const offset = lineRect.height > 0
-    ? Math.min(1, Math.max(0, (readerTop - lineRect.top) / lineRect.height))
-    : 0;
-  return { lineIndex, offset };
-}
-
-function applyReaderScrollAnchor(reader, lines, anchor) {
-  if (!reader || !lines.length) return;
-  const line = lines[Math.min(anchor.line, lines.length - 1)];
-  if (!line) return;
-  const readerTop = reader.getBoundingClientRect().top + reader.clientTop;
-  const lineRect = line.getBoundingClientRect();
-  const target = reader.scrollTop + lineRect.top - readerTop + lineRect.height * anchor.offset;
-  reader.scrollTop = Math.max(0, Math.min(reader.scrollHeight - reader.clientHeight, target));
 }
 
 function getChordLineSegments(line) {
@@ -177,9 +160,6 @@ function isIOSBrowser() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
-  // Phones keep chords, text size and key behind the Aa button, so the
-  // lyrics get the screen.
-  const [displayOpen, setDisplayOpen] = useState(false);
 
 export default function StageView() {
   const isBandMember = getAdminUser()?.role === 'member';
@@ -192,13 +172,14 @@ export default function StageView() {
   const [entries, setEntries] = useState([]);
   const [activeSongId, setActiveSongId] = useState('');
   const [activeCategoryId, setActiveCategoryId] = useState('');
-  const controlsRef = useRef(null);
-  const displayToggleRef = useRef(null);
   const [leaderState, setLeaderState] = useState(null);
   // Key changes for this gig only: song id to semitones. They never touch the
   // song in the library or other setlists.
   const [gigTransposes, setGigTransposes] = useState({});
   const [setupOpen, setSetupOpen] = useState(false);
+  // Phones keep chords, text size and key behind the Aa button, so the
+  // lyrics get the screen.
+  const [displayOpen, setDisplayOpen] = useState(false);
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [songSearch, setSongSearch] = useState('');
   const [loadingPack, setLoadingPack] = useState(true);
@@ -211,6 +192,8 @@ export default function StageView() {
     !loadDeviceSettings().dismissedIOSPrompt
   ));
   const fileInputRef = useRef(null);
+  const controlsRef = useRef(null);
+  const displayToggleRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const wakeLockRef = useRef(null);
   const wakeVideoRef = useRef(null);
@@ -240,6 +223,14 @@ export default function StageView() {
   const lastRemoteRef = useRef(null);
   const gigTransposesRef = useRef(gigTransposes);
   const lastRefreshRef = useRef({ setlistId: '', at: 0 });
+  // The live content version last seen (undefined until the first update).
+  const seenContentVersionRef = useRef(undefined);
+  const contentRefreshTimerRef = useRef(0);
+  const lastContentFailureRef = useRef(0);
+  // Numbers gig downloads, and remembers the newest one applied: a slow
+  // older answer (the page's first download) cannot replace the leader's gig.
+  const downloadCountRef = useRef(0);
+  const appliedDownloadRef = useRef(0);
   packRef.current = pack;
   settingsRef.current = settings;
   positionRef.current = { songId: activeSongId, categoryId: activeCategoryId };
@@ -320,15 +311,37 @@ export default function StageView() {
       ) return current;
       return remoteState;
     });
-    if (remoteState.setlistId && packRef.current?.setlist?.id !== remoteState.setlistId) {
-      // Fetch the leader's new gig once, not on every message (scrolling
-      // sends several per second) while it downloads or if the relay lags.
+    const refresh = packRefreshFor({
+      packSetlistId: packRef.current?.setlist?.id || '',
+      seenContentVersion: seenContentVersionRef.current,
+    }, remoteState);
+    seenContentVersionRef.current = remoteState.contentVersion || 0;
+    if (refresh?.switchSetlist) {
+      // The leader opened another gig. A waiting edit download for the old
+      // one would undo the switch, so it is dropped (the new gig is fresh).
+      window.clearTimeout(contentRefreshTimerRef.current);
+      // Download it once, not on every message (scrolling sends several per
+      // second) while it downloads. applyPack then moves to the leader's song.
       const last = lastRefreshRef.current;
-      if (last.setlistId === remoteState.setlistId && Date.now() - last.at < 15000) return;
-      lastRefreshRef.current = { setlistId: remoteState.setlistId, at: Date.now() };
-      void refreshPack(false).catch(() => {});
-      return;
+      if (last.setlistId !== refresh.setlistId || Date.now() - last.at >= SETLIST_SWITCH_RETRY_MS) {
+        lastRefreshRef.current = { setlistId: refresh.setlistId, at: Date.now() };
+        void refreshPack(false, refresh.setlistId).catch(() => {});
+      }
+    } else if (refresh) {
+      // An Admin saved a song or setlist: download this gig again. After a
+      // failure, a later update tries again, at most once per retry delay.
+      window.clearTimeout(contentRefreshTimerRef.current);
+      const delay = Math.max(CONTENT_REFRESH_DELAY_MS, lastContentFailureRef.current + CONTENT_RETRY_DELAY_MS - Date.now());
+      contentRefreshTimerRef.current = window.setTimeout(() => {
+        // The gig this device holds now, not when the change was announced.
+        void refreshPack(false, packRef.current?.setlist?.id || refresh.setlistId).catch(() => {
+          lastContentFailureRef.current = Date.now();
+          seenContentVersionRef.current = RETRY_CONTENT_REFRESH;
+        });
+      }, delay);
     }
+    // Follow whatever this gig can show, even while the leader's gig is
+    // still downloading (or cannot be): a song can be in both gigs.
     applyRemoteState(remoteState);
   }, (send) => {
     // The leader ignores relay echoes, so after the relay restarts (back on
@@ -342,8 +355,9 @@ export default function StageView() {
     send({ type: 'AUTO_SCROLL', autoScroll: current.autoScroll, scrollSpeed: current.scrollSpeed });
   });
 
+  // Shows the pack, then saves it for offline use. Showing first keeps the
+  // order of two quick downloads, and shows lyrics even if saving fails.
   const applyPack = useCallback(async (nextPack) => {
-    const storedAs = await saveGigPack(nextPack);
     const nextSetlistId = nextPack.setlist?.id || '';
     const sameSetlist = packRef.current?.setlist?.id === nextSetlistId;
     const nextEntries = getSetlistEntries(nextPack);
@@ -381,13 +395,17 @@ export default function StageView() {
         updatedAt: Math.floor(Date.now() / 1000),
       }));
     }
-    return storedAs;
+    return saveGigPack(nextPack);
   }, []);
 
-  const refreshPack = useCallback(async (showFeedback = true) => {
+  // setlistId asks for that gig (the one the leader is on); without it the
+  // server sends the band's newest.
+  const refreshPack = useCallback(async (showFeedback = true, setlistId = '') => {
     if (showFeedback) setSyncing(true);
+    downloadCountRef.current += 1;
+    const download = downloadCountRef.current;
     try {
-      const gigPackURL = getGigPackURL();
+      const gigPackURL = getGigPackURL(setlistId);
       const response = await fetch(gigPackURL, { cache: 'no-store', headers: getAdminAuthHeaders(gigPackURL) });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
@@ -401,6 +419,10 @@ export default function StageView() {
       if (!nextPack?.setlist?.id || !Array.isArray(nextPack.songs) || !Array.isArray(nextPack.setlist.categories)) {
         throw new Error('The relay sent an invalid gig pack; keeping the saved one.');
       }
+      // A newer download (the leader switched gigs, or an Admin saved again)
+      // already arrived: this older answer must not replace it.
+      if (download < appliedDownloadRef.current) return packRef.current;
+      appliedDownloadRef.current = download;
       const storedAs = await applyPack(nextPack);
       if (showFeedback) setStatusMessage(`Gig synced and saved to ${storedAs}.`);
       return nextPack;
@@ -474,6 +496,26 @@ export default function StageView() {
     saveGigTransposes(pack?.setlist?.id, gigTransposes);
   }, [pack?.setlist?.id, gigTransposes]);
 
+  // The display panel covers the bottom of the lyrics: Escape or a tap
+  // anywhere outside the controls puts it away.
+  useEffect(() => {
+    if (!displayOpen) return undefined;
+    function handleKeyDown(event) {
+      if (event.key !== 'Escape') return;
+      setDisplayOpen(false);
+      displayToggleRef.current?.focus();
+    }
+    function handlePointerDown(event) {
+      if (!controlsRef.current?.contains(event.target)) setDisplayOpen(false);
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [displayOpen]);
+
   useEffect(() => {
     if (!statusMessage) return undefined;
     const timer = window.setTimeout(() => setStatusMessage(''), STATUS_TOAST_MS);
@@ -496,26 +538,6 @@ export default function StageView() {
         const maxScrollTop = Math.max(0, reader.scrollHeight - reader.clientHeight);
         // The leader scrolled by hand: continue from where they left it.
         if (Math.abs(reader.scrollTop - exactScrollTop) > 2) exactScrollTop = reader.scrollTop;
-  // The display panel covers the bottom of the lyrics: Escape or a tap
-  // anywhere outside the controls puts it away.
-  useEffect(() => {
-    if (!displayOpen) return undefined;
-    function handleKeyDown(event) {
-      if (event.key !== 'Escape') return;
-      setDisplayOpen(false);
-      displayToggleRef.current?.focus();
-    }
-    function handlePointerDown(event) {
-      if (!controlsRef.current?.contains(event.target)) setDisplayOpen(false);
-    }
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('pointerdown', handlePointerDown);
-    };
-  }, [displayOpen]);
-
         const nextScrollTop = Math.min(maxScrollTop, exactScrollTop + settings.scrollSpeed * elapsed / 35);
         if (nextScrollTop <= exactScrollTop) {
           frame = 0;
@@ -558,6 +580,7 @@ export default function StageView() {
     if (remoteScrollFrameRef.current) {
       window.cancelAnimationFrame(remoteScrollFrameRef.current);
     }
+    window.clearTimeout(contentRefreshTimerRef.current);
   }, []);
 
   useEffect(() => {
@@ -793,6 +816,9 @@ export default function StageView() {
     : '-';
   // Spell chords for the key being played (Bb, not A#, in F).
   const preferFlats = currentSong?.defaultKey ? keyPrefersFlats(currentKey) : undefined;
+  // Nothing to follow without a live connection, unless this device is
+  // browsing on its own and needs the way back.
+  const showFollowToggle = settings.role === 'follower' && (sync.connected || settings.freeBrowse);
 
   return (
     <main className={`offline-stage${settings.theme === 'dark' ? ' offline-stage--dark' : ''}`}>
@@ -816,9 +842,6 @@ export default function StageView() {
             <label className="offline-stage-role">
               <span>Role</span>
               <select aria-label="Stage role" onChange={(event) => chooseRole(event.target.value)} value={settings.role}>
-  // Nothing to follow without a live connection, unless this device is
-  // browsing on its own and needs the way back.
-  const showFollowToggle = settings.role === 'follower' && (sync.connected || settings.freeBrowse);
                 <option value="leader">Leader</option>
                 <option value="follower">Follower</option>
               </select>

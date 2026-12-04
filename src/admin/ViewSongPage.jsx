@@ -6,8 +6,10 @@ import { AArrowDown, AArrowUp, ChevronLeft, ChevronRight, Moon, Pause, Play, Sea
 import { adminRequest } from '../api/adminClient';
 import { APP_NAME } from '../brand';
 import { loadDeviceSettings, saveDeviceSettings } from '../db/stageStore';
+import useStageLeader from '../hooks/useStageLeader';
 import { applyConsoleTheme, currentConsoleTheme } from '../utils/consoleTheme';
 import { transposeChord, transposeContent } from '../utils/chordPro';
+import { clampTranspose } from '../utils/gigTranspose';
 import { StageSongLyrics } from './StageSongLyrics';
 import '../styles.css';
 
@@ -44,6 +46,8 @@ export function ViewSongPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const setlistID = location.pathname.split('/')[3] || '';
+  // Band members' Stage View follows this player: song, key and scroll.
+  const leader = useStageLeader(setlistID);
 
   useEffect(() => {
     let cancelled = false;
@@ -128,6 +132,8 @@ export function ViewSongPage() {
     setTransposeByEntry({});
     setSearch('');
     if (readerRef.current) readerRef.current.scrollTop = 0;
+    // Opening a setlist brings the band to its first song.
+    leader.announceJump(firstEntry, 0);
   }, [selectedSetlist, setlistID]);
 
   useEffect(() => {
@@ -141,20 +147,61 @@ export function ViewSongPage() {
     setActiveEntryKey(entry.key);
     setActiveCategoryID(entry.category.id);
     setSearch('');
+    leader.announceJump(entry, transposeByEntry[entry.key] || 0);
     songNodes.current.get(entry.key)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function handleReaderScroll(event) {
-    const threshold = event.currentTarget.getBoundingClientRect().top + 48;
+  // The entry whose card has reached the top of the reader.
+  function visibleEntryIn(reader) {
+    const threshold = reader.getBoundingClientRect().top + 48;
     let visibleEntry = entries[0];
     entries.forEach((entry) => {
       const node = songNodes.current.get(entry.key);
       if (node && node.getBoundingClientRect().top <= threshold) visibleEntry = entry;
     });
+    return visibleEntry;
+  }
+
+  // One element per lyric line, the same lines members' Stage View lists.
+  function lyricLinesOf(entry) {
+    const lyrics = songNodes.current.get(entry.key)?.querySelector('.stage-live-lyrics');
+    return lyrics ? Array.from(lyrics.children) : [];
+  }
+
+  function handleReaderScroll(event) {
+    const reader = event.currentTarget;
+    const visibleEntry = visibleEntryIn(reader);
     if (visibleEntry) {
       setActiveEntryKey(visibleEntry.key);
       setActiveCategoryID(visibleEntry.category.id);
+      leader.announceScroll(visibleEntry, transposeByEntry[visibleEntry.key] || 0, reader, lyricLinesOf(visibleEntry));
     }
+  }
+
+  // Once a scroll stops (a jump's smooth scroll included), tell the band
+  // exactly where the player landed. Read through a ref: the listener stays
+  // while entries and keys change.
+  const scrollEndRef = useRef(() => {});
+  scrollEndRef.current = () => {
+    const reader = readerRef.current;
+    const visibleEntry = reader && visibleEntryIn(reader);
+    if (visibleEntry) leader.announceScrollEnd(visibleEntry, transposeByEntry[visibleEntry.key] || 0, reader, lyricLinesOf(visibleEntry));
+  };
+  const readerReady = Boolean(selectedSetlist) && !loading && !loadError;
+  useEffect(() => {
+    const reader = readerRef.current;
+    if (!readerReady || !reader) return undefined;
+    const handleScrollEnd = () => scrollEndRef.current();
+    reader.addEventListener('scrollend', handleScrollEnd);
+    return () => reader.removeEventListener('scrollend', handleScrollEnd);
+  }, [readerReady]);
+
+  function changeTranspose(entry, transpose) {
+    // The band's devices keep within an octave either way, as Stage View does.
+    const next = clampTranspose(transpose);
+    if (next === (transposeByEntry[entry.key] || 0)) return;
+    setTransposeByEntry((current) => ({ ...current, [entry.key]: next }));
+    leader.announceTranspose(entry, next);
   }
 
   const activeEntryIndex = entries.findIndex((entry) => entry.key === activeEntryKey);
@@ -170,6 +217,11 @@ export function ViewSongPage() {
           <div className="stage-toolbar__left">
             <button className="stage-back" onClick={() => navigate('/admin/stage')} type="button"><ChevronLeft {...TOOL_ICON} size={18} />All setlists</button>
             <h1>{selectedSetlist?.gigName || 'Stage View'}</h1>
+            {selectedSetlist && (
+              <span className={leader.connected ? 'stage-live-badge is-live' : 'stage-live-badge'} role="status" title="Band members' Stage View follows this player while it is live">
+                {leader.connected ? 'Live' : 'Not live'}
+              </span>
+            )}
             {selectedSetlist && (
               <button aria-controls="stage-options" aria-expanded={optionsOpen} className="stage-control stage-options-toggle" onClick={() => setOptionsOpen((open) => !open)} type="button">
                 <SlidersHorizontal {...TOOL_ICON} />Options
@@ -264,9 +316,9 @@ export function ViewSongPage() {
                         <span className="stage-song-scale">Scale <strong>{displayedKey}</strong></span>
                         <div className="stage-transpose-control">
                           <span>Transpose</span>
-                          <button aria-label={`Transpose ${entry.song.title} down one semitone`} onClick={() => setTransposeByEntry((current) => ({ ...current, [entry.key]: transposeBy - 1 }))} type="button">−</button>
+                          <button aria-label={`Transpose ${entry.song.title} down one semitone`} onClick={() => changeTranspose(entry, transposeBy - 1)} type="button">−</button>
                           <output>{transposeBy > 0 ? `+${transposeBy}` : transposeBy}</output>
-                          <button aria-label={`Transpose ${entry.song.title} up one semitone`} onClick={() => setTransposeByEntry((current) => ({ ...current, [entry.key]: transposeBy + 1 }))} type="button">+</button>
+                          <button aria-label={`Transpose ${entry.song.title} up one semitone`} onClick={() => changeTranspose(entry, transposeBy + 1)} type="button">+</button>
                         </div>
                       </div>
                     </header>

@@ -20,10 +20,28 @@ export function getAdminUser() {
   }
 }
 
-export function getAdminAuthHeaders(url) {
-  const targetOrigin = new URL(url, window.location.href).origin;
+/** The API's origin, or "" when it is this site (the hosted app). */
+export function getApiBase() {
+  return API_BASE;
+}
+
+/**
+ * The sign-in token, but only for an address on the API's own origin, so it
+ * is never sent to another server (such as a relay on another device).
+ * WebSocket addresses (ws:, wss:) count as the API's http:, https: origin.
+ * @param {string} url
+ * @returns {string | null}
+ */
+export function getAdminTokenFor(url) {
+  const target = new URL(url, window.location.href);
+  if (target.protocol === 'ws:') target.protocol = 'http:';
+  if (target.protocol === 'wss:') target.protocol = 'https:';
   const apiOrigin = new URL(API_BASE, window.location.href).origin;
-  const token = targetOrigin === apiOrigin ? getAdminToken() : null;
+  return target.origin === apiOrigin ? getAdminToken() : null;
+}
+
+export function getAdminAuthHeaders(url) {
+  const token = getAdminTokenFor(url);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

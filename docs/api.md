@@ -50,7 +50,21 @@ Sessions last **30 days**. `POST /api/auth/logout` ends the session on the serve
 
 | Method | Route | Who | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/api/stage/gig-pack` | signed in | The band's active setlist with all its songs, for Stage View |
+| `GET` | `/api/stage/gig-pack` | signed in | A setlist with all its songs, for Stage View: `?setlistId=` names one, otherwise the band's most recently saved active setlist |
+| `GET` | `/api/stage/live` | signed in (see below) | Live sync (WebSocket). Leaders and Admins steer the band's Stage View; Members follow |
+
+**Live sync sign-in.** A browser cannot send the `Authorization` header on a WebSocket, so the first message signs in, within 5 seconds: `{"type": "AUTH", "token": "<session token>"}`. After that the messages are the [stage relay's](stage-relay.md): the leader sends `CHANGE_SONG`, `TRANSPOSE`, `AUTO_SCROLL` and `SCROLL_POSITION`, and every device of the band receives `STATE_UPDATE`. A Member's commands are ignored. `STATE_UPDATE` also carries `contentVersion`, which changes when an Admin saves or deletes a song or setlist; devices then download the gig pack again.
+
+The sign-in is checked again every minute. Close codes:
+
+| Code | Meaning | The app |
+| --- | --- | --- |
+| `4401` | No sign-in, or it expired or ended (signed out, removed) | Stops reconnecting |
+| `4403` | The account is not in a band | Stops reconnecting |
+| `4409` | The same account opened Stage View on a sixth screen; the oldest closes | Stops reconnecting |
+| `1012` | The account's role changed | Reconnects, with the new role |
+
+Connection attempts are limited per client IP (20 at once, then one every 3 seconds).
 
 ### Songs
 

@@ -41,7 +41,7 @@ Things worth knowing:
 - **One address.** The browser only talks to bandbook.co, so there is no port to configure and no cross-site (CORS) setup. The `workers.dev` address is turned off on purpose: sign-in, the offline copy and the installed app all belong to one address.
 - **The API sleeps when nobody is using it.** The first request after a quiet spell takes about **4 seconds** while it wakes and reconnects to the database. After that, requests take about **0.3 seconds**.
 - **Why Singapore?** It is the nearest region on Fly's Free plan to the database in Mumbai. Fly's Mumbai region (`bom`) needs the Pay As You Go plan; switching is one line in `backend/fly.toml`.
-- **The stage relay is not hosted.** It runs on the phone hosting the venue's hotspot ([docs/stage-relay.md](stage-relay.md)). On bandbook.co, Stage View uses saved gig packs without live sync.
+- **Live sync runs in the API.** On bandbook.co, members' Stage View follows the Leader or Admin who has a setlist open in the stage player, over a WebSocket (`/api/stage/live`) that the Worker passes on to Fly. Each open Stage View holds a connection, which keeps the Fly Machine awake while anyone has it open; it can sleep again once no device is connected. For venues without internet, the stage relay runs on the phone hosting the hotspot ([docs/stage-relay.md](stage-relay.md)).
 
 ## What it costs
 

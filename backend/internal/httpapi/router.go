@@ -11,6 +11,7 @@ import (
 
 	"setlist-builder/backend/internal/database"
 	"setlist-builder/backend/internal/httpx"
+	stagews "setlist-builder/backend/ws"
 )
 
 const healthCheckTimeout = 2 * time.Second
@@ -39,9 +40,18 @@ func NewRouter(db *database.MongoDB, options RouterOptions) http.Handler {
 		httpx.WithClientIP(options.ProxyTrust.ClientIP))
 	api := NewAPIHandler(db, authLimiter)
 	mux.Handle("/api/", authenticationMiddleware(db, api))
+	// Live sync checks the sign-in itself (a WebSocket cannot carry the
+	// Authorization header), so it sits outside authenticationMiddleware.
+	// Attempts are limited per client IP, so one visitor cannot hold the
+	// sign-in slots everyone shares. A venue's phones often share one IP, and
+	// they reconnect together after a Wi-Fi drop: the burst allows for that.
+	stageHubs := stagews.NewBandHubs()
+	liveLimiter := httpx.NewIPRateLimiter(stageLiveAttemptInterval, stageLiveAttemptBurst,
+		httpx.WithClientIP(options.ProxyTrust.ClientIP))
+	mux.Handle("GET /api/stage/live", liveLimiter.Middleware(stageLiveHandler(db.GetSessionUser, stageHubs)))
 	adminMux := http.NewServeMux()
 	registerAdminRoutes(adminMux, db)
-	mux.Handle("/api/admin/", authenticationMiddleware(db, requireAdmin(adminMux)))
+	mux.Handle("/api/admin/", authenticationMiddleware(db, requireAdmin(notifyStageOnContentChange(stageHubs, adminMux))))
 	return httpx.SecurityHeaders(httpx.Gzip(corsMiddleware(noStoreAPI(limitRequestBody(mux)))))
 }
 

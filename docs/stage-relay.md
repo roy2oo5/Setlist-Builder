@@ -118,4 +118,5 @@ go run ./cmd/stage-relay            # or: go build ./cmd/stage-relay
 | `GET /stage` (and other pages) | The Bandbook app |
 | `GET /api/stage/gig-pack` | The current gig pack |
 | `POST /api/stage/gig-pack` | Replace the gig pack (Import Gig Pack) |
-| `/ws` | Live sync (WebSocket): the leader's position, shared with followers |
+| `/api/stage/live` | Live sync (WebSocket): the leader's position, shared with followers. The hosted API serves the same messages per band |
+| `/ws` | The same live sync, for pages built before `/api/stage/live` |

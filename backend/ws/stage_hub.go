@@ -38,6 +38,10 @@ type StageState struct {
 	ScrollLine   int     `json:"scrollLine"`
 	ScrollOffset float64 `json:"scrollOffset"`
 	UpdatedAt    int64   `json:"updatedAt"`
+	// ContentVersion changes whenever the band's songs or setlists change
+	// (or the relay gets a new gig pack): devices that see a new value
+	// download the gig again. Zero means no change since the hub started.
+	ContentVersion int64 `json:"contentVersion,omitempty"`
 }
 
 type command struct {
@@ -56,6 +60,9 @@ type stageClient struct {
 	connection *websocket.Conn
 	outbound   chan []byte
 	done       chan struct{}
+	// canLead is false for devices that may only follow (band members on
+	// the hosted app): their commands are read and dropped.
+	canLead bool
 }
 
 type StageHub struct {
@@ -121,31 +128,84 @@ func (h *StageHub) SetState(state StageState) {
 	}
 	state.UpdatedAt = time.Now().Unix()
 	h.mu.Lock()
+	// A new gig pack is new content, even for the same setlist.
+	state.ContentVersion = nextContentVersion(h.state.ContentVersion)
 	h.state = state
 	h.broadcastLocked(state)
 	h.mu.Unlock()
 }
 
-func (h *StageHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+// MarkContentChanged tells every device that the band's songs or setlists
+// changed, so they download the gig again.
+func (h *StageHub) MarkContentChanged() {
 	h.mu.Lock()
-	if len(h.clients)+h.pending >= maxClients {
-		h.mu.Unlock()
+	h.state.ContentVersion = nextContentVersion(h.state.ContentVersion)
+	h.state.UpdatedAt = time.Now().Unix()
+	h.broadcastLocked(h.state)
+	h.mu.Unlock()
+}
+
+// nextContentVersion is newer than previous. Using the clock keeps versions
+// increasing across restarts of the hub, so a device that saw a version
+// before a restart still notices the next change.
+func nextContentVersion(previous int64) int64 {
+	return max(previous+1, time.Now().UnixMilli())
+}
+
+// ServeHTTP is the stage relay's endpoint: on the hotspot every device may
+// lead, as the band chooses roles in Stage View.
+func (h *StageHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if !h.reserve() {
 		http.Error(w, "too many Stage View devices are connected", http.StatusServiceUnavailable)
 		return
 	}
-	h.pending++
-	h.mu.Unlock()
 	connection, err := h.upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		h.mu.Lock()
-		h.pending--
-		h.mu.Unlock()
+		h.release()
 		return
 	}
+	h.serve(connection, true)
+}
+
+// Attach serves a connection the caller already upgraded and authenticated,
+// until it closes. canLead false makes it follow-only. A full hub closes the
+// connection with "try again later" and returns false.
+func (h *StageHub) Attach(connection *websocket.Conn, canLead bool) bool {
+	if !h.reserve() {
+		message := websocket.FormatCloseMessage(websocket.CloseTryAgainLater, "too many Stage View devices are connected")
+		_ = connection.WriteControl(websocket.CloseMessage, message, time.Now().Add(writeWait))
+		_ = connection.Close()
+		return false
+	}
+	h.serve(connection, canLead)
+	return true
+}
+
+// reserve holds a place for a connection that is still upgrading, so the
+// client cap holds even when many devices connect at the same moment.
+func (h *StageHub) reserve() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if len(h.clients)+h.pending >= maxClients {
+		return false
+	}
+	h.pending++
+	return true
+}
+
+func (h *StageHub) release() {
+	h.mu.Lock()
+	h.pending--
+	h.mu.Unlock()
+}
+
+// serve takes over a reserved place and runs the connection until it closes.
+func (h *StageHub) serve(connection *websocket.Conn, canLead bool) {
 	client := &stageClient{
 		connection: connection,
 		outbound:   make(chan []byte, 8),
 		done:       make(chan struct{}),
+		canLead:    canLead,
 	}
 	h.mu.Lock()
 	h.pending--
@@ -206,6 +266,9 @@ func (c *stageClient) readPump(h *StageHub) {
 		_, payload, err := c.connection.ReadMessage()
 		if err != nil {
 			return
+		}
+		if !c.canLead {
+			continue
 		}
 		var incoming command
 		if err := json.Unmarshal(payload, &incoming); err != nil {

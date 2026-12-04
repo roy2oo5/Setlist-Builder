@@ -2055,6 +2055,11 @@
   .stage-options .stage-song-search { order: -1; }
   /* Phones only (it is also a .stage-control, so it needs both classes). */
   .stage-control.stage-options-toggle { display: none; }
+  /* Whether members' Stage View is following this player. Status is text
+     only (DESIGN.md), with a dot drawn in the same color. */
+  .stage-live-badge { align-items: center; color: var(--brown-2); display: inline-flex; flex: 0 0 auto; font: 600 var(--text-small) var(--font-ui); gap: 6px; white-space: nowrap; }
+  .stage-live-badge::before { background: currentColor; border-radius: 50%; content: ""; height: 8px; width: 8px; }
+  .stage-live-badge.is-live { color: var(--success); }
   .stage-back, .stage-control {
     align-items: center;
     background: var(--cream);
@@ -2160,6 +2165,8 @@
   .view-stage--dark { background: var(--night); color: var(--paper); }
   .view-stage--dark .stage-toolbar { background: var(--night); border-color: var(--night-line); color: var(--paper); }
   .view-stage--dark .stage-toolbar__left h1 { color: var(--paper); }
+  .view-stage--dark .stage-live-badge { color: var(--leather-ink-2); }
+  .view-stage--dark .stage-live-badge.is-live { color: var(--night-success); }
   .view-stage--dark .stage-back { color: var(--leather-ink); }
   .view-stage--dark .stage-back:hover, .view-stage--dark .stage-control:hover:not(:disabled) { background: var(--night-edge); color: var(--paper); }
   .view-stage--dark .stage-control, .view-stage--dark .stage-song-search input { background: var(--night-surface); border-color: var(--night-line); color: var(--paper); }

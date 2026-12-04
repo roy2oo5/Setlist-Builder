@@ -66,10 +66,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("open embedded Stage View frontend: %v", err)
 	}
-	mux := http.NewServeMux()
-	mux.Handle("/ws", hub)
-	mux.HandleFunc("/api/stage/gig-pack", gigPackHandler(packStore, hub))
-	mux.Handle("/", staticHandler(frontend))
+	mux := relayRoutes(packStore, hub, frontend)
 
 	listenAddr := os.Getenv("STAGE_RELAY_ADDR")
 	if listenAddr == "" {
@@ -104,6 +101,17 @@ func main() {
 		}
 		cancel()
 	}
+}
+
+func relayRoutes(packStore *gigPackStore, hub *stagews.StageHub, frontend fs.FS) *http.ServeMux {
+	mux := http.NewServeMux()
+	// /api/stage/live is the path the app uses, here and on the hosted API;
+	// /ws stays for pages built before it.
+	mux.Handle("/api/stage/live", hub)
+	mux.Handle("/ws", hub)
+	mux.HandleFunc("/api/stage/gig-pack", gigPackHandler(packStore, hub))
+	mux.Handle("/", staticHandler(frontend))
+	return mux
 }
 
 func gigPackHandler(store *gigPackStore, hub *stagews.StageHub) http.HandlerFunc {
